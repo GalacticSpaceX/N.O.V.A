@@ -102,6 +102,14 @@
   function normalizarCampanha(dados = {}) {
     const usuario = getUsuarioAtual();
     const agora = new Date().toISOString();
+    const criadorUid = dados.criadorUid || getUidAtual();
+
+    const membrosSet = new Set(
+      Array.isArray(dados.membrosUids) ? dados.membrosUids.filter(Boolean) : []
+    );
+    if (criadorUid && criadorUid !== 'visitante') {
+      membrosSet.add(criadorUid);
+    }
 
     return {
       id: dados.id || gerarId('camp'),
@@ -109,7 +117,8 @@
       nome: (dados.nome || 'Campanha Sem Título').trim(),
       temporadaId: dados.temporadaId || 'temp1',
       descricao: (dados.descricao || '').trim(),
-      criadorUid: dados.criadorUid || getUidAtual(),
+      criadorUid,
+      membrosUids: Array.from(membrosSet),
       mestreNome: (dados.mestreNome || usuario.nome || 'Visitante').trim(),
       maculadosIds: Array.isArray(dados.maculadosIds) ? Array.from(new Set(dados.maculadosIds)) : [],
       tabuleiro: {
@@ -131,7 +140,7 @@
       rolagens: Array.isArray(dados.rolagens) ? dados.rolagens.slice(0, LIMITE_ROLAGENS) : [],
       diario: Array.isArray(dados.diario) ? dados.diario : [],
       criadoEm: dados.criadoEm || agora,
-      atualizadoEm: agora
+      atualizadoEm: dados.atualizadoEm || agora
     };
   }
 
@@ -155,7 +164,10 @@
   }
 
   function salvar(dados) {
-    const registro = normalizarCampanha(dados);
+    const registro = normalizarCampanha({
+      ...dados,
+      atualizadoEm: new Date().toISOString()
+    });
     const lista = lerTodasBruto();
     const indice = lista.findIndex((c) => c.id === registro.id);
 
@@ -341,7 +353,7 @@
           criarEl(
             'p',
             'texto-suave',
-            'Digite o código de 6 caracteres de uma campanha salva neste dispositivo para abrir a sala.'
+            'Digite o código de 6 caracteres da campanha para entrar na sala.'
           )
         );
 
@@ -354,8 +366,25 @@
 
         const btnEntrar = criarEl('button', 'btn btn-dourado btn-bloco', 'Abrir Campanha');
         btnEntrar.type = 'button';
-        btnEntrar.addEventListener('click', () => {
-          const camp = obterPorCodigo(inp.value);
+        btnEntrar.addEventListener('click', async () => {
+          const codigo = inp.value.trim().toUpperCase();
+          if (!codigo) {
+            window.NOVA?.toast?.('Digite o código da mesa.');
+            return;
+          }
+
+          let camp = obterPorCodigo(codigo);
+          if (!camp && window.NOVA?.sync?.buscarCampanhaPorCodigo) {
+            btnEntrar.disabled = true;
+            btnEntrar.textContent = 'Buscando...';
+            try {
+              camp = await window.NOVA.sync.buscarCampanhaPorCodigo(codigo);
+            } finally {
+              btnEntrar.disabled = false;
+              btnEntrar.textContent = 'Abrir Campanha';
+            }
+          }
+
           if (!camp) {
             window.NOVA?.toast?.('Nenhuma campanha encontrada com esse código.');
             return;
