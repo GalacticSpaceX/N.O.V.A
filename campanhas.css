@@ -1,0 +1,751 @@
+/* =========================================================
+   N.O.V.A • COROA DE CINZAS — ABA CAMPANHAS (SALA DE MESA)
+   Arquivo: css/campanhas.css
+   Compatível com: css/tema-livro.css e css/layout.css
+   ========================================================= */
+
+/* ---------- Utilitários Locais ---------- */
+.btn-compacto {
+  padding: 0.44rem 0.7rem;
+  font-size: 0.8rem;
+  line-height: 1.2;
+}
+
+.camp-cabecalho {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.camp-cabecalho-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.camp-acoes-topo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+/* ---------- Lista de Campanhas ---------- */
+.camp-lista {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.85rem;
+}
+
+.camp-card {
+  background: var(--bg-superficie);
+  border: 1px solid var(--borda-dourada);
+  border-radius: var(--raio-md);
+  padding: 0.95rem;
+  box-shadow: var(--sombra-card);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  transition: border-color var(--transicao);
+}
+
+.camp-card:hover {
+  border-color: var(--dourado-claro);
+}
+
+.camp-card-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.55rem;
+}
+
+.camp-card-titulo {
+  font-family: var(--fonte-titulo);
+  font-size: 1.1rem;
+  color: var(--dourado-claro);
+}
+
+.camp-card-selos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.camp-selo-mestre {
+  border-color: rgba(235, 208, 140, 0.85);
+  background: rgba(201, 162, 85, 0.22);
+  color: var(--dourado-claro);
+}
+
+.camp-card-acoes {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  margin-top: 0.15rem;
+}
+
+.camp-card-acoes .btn-entrar {
+  flex: 1;
+}
+
+/* ---------- Cabeçalho da Sala Aberta ---------- */
+.camp-sala-topo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  background:
+    radial-gradient(circle at top right, rgba(201, 162, 85, 0.12), transparent 62%),
+    var(--bg-superficie);
+}
+
+.camp-sala-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.camp-sala-titulo {
+  font-family: var(--fonte-titulo);
+  font-size: 1.32rem;
+  line-height: 1.2;
+  color: var(--dourado-claro);
+}
+
+.camp-codigo-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.24rem 0.55rem;
+  border-radius: var(--raio-sm);
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-sutil);
+  font-size: 0.78rem;
+  color: var(--texto-secundario);
+}
+
+.camp-codigo-box strong {
+  color: var(--dourado-claro);
+  letter-spacing: 0.08em;
+}
+
+/* ---------- Navegação das 5 Abas da Sala ---------- */
+.camp-abas-nav {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+  scrollbar-width: thin;
+}
+
+.camp-aba-btn {
+  flex: 1 0 auto;
+  min-width: 82px;
+  padding: 0.6rem 0.72rem;
+  border-radius: var(--raio-sm);
+  border: 1px solid var(--borda-sutil);
+  background: var(--bg-elevado);
+  color: var(--texto-secundario);
+  font-family: var(--fonte-titulo);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-align: center;
+  cursor: pointer;
+  transition: background var(--transicao), border-color var(--transicao), color var(--transicao);
+}
+
+.camp-aba-btn:hover {
+  border-color: var(--borda-dourada);
+  color: var(--texto-principal);
+}
+
+.camp-aba-btn.ativa {
+  background: var(--dourado-suave);
+  border-color: var(--dourado-claro);
+  color: var(--dourado-claro);
+}
+
+/* ---------- Aba 1: Grupo & Painel do Mestre ---------- */
+.mestre-painel {
+  background: rgba(201, 162, 85, 0.07);
+  border: 1px solid var(--borda-dourada);
+  border-radius: var(--raio-md);
+  padding: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.mestre-painel-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.grupo-lista {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.7rem;
+}
+
+.grupo-card {
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-md);
+  padding: 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.grupo-card-topo {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.grupo-avatar {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 2px solid var(--dourado);
+  background: var(--bg-input);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--fonte-titulo);
+  font-size: 1.1rem;
+  color: var(--dourado-claro);
+}
+
+.grupo-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.grupo-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.grupo-nome {
+  font-family: var(--fonte-titulo);
+  font-size: 1rem;
+  color: var(--dourado-claro);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.grupo-mini-barras {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.grupo-mini-item {
+  background: var(--bg-input);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-sm);
+  padding: 0.35rem 0.45rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
+.grupo-mini-rotulo {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--texto-secundario);
+}
+
+.grupo-mini-item .barra-trilho {
+  height: 6px;
+}
+
+.grupo-controles-mestre {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--borda-sutil);
+}
+
+.selo-raridade-comum {
+  border-color: var(--borda-sutil);
+  color: var(--texto-secundario);
+}
+
+.selo-raridade-raro {
+  border-color: rgba(102, 153, 255, 0.7);
+  color: #a3c2ff;
+  background: rgba(70, 115, 210, 0.16);
+}
+
+.selo-raridade-oculto {
+  border-color: rgba(168, 95, 224, 0.75);
+  color: #dbb0ff;
+  background: rgba(130, 65, 190, 0.18);
+}
+
+/* ---------- Aba 2: Tabuleiro Tático (1,5m / quadrado) ---------- */
+.tab-controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.tab-viewport {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: auto;
+  max-height: 68vh;
+  border: 1px solid var(--borda-dourada);
+  border-radius: var(--raio-md);
+  background: #101013;
+  padding: 0.35rem;
+}
+
+.tab-grid {
+  display: grid;
+  gap: 1px;
+  background-color: rgba(201, 162, 85, 0.2);
+  background-size: cover;
+  background-position: center;
+  margin: 0 auto;
+  touch-action: manipulation;
+}
+
+.tab-celula {
+  aspect-ratio: 1 / 1;
+  background: rgba(16, 16, 20, 0.56);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.12s ease;
+}
+
+.tab-celula:hover {
+  background: rgba(201, 162, 85, 0.16);
+}
+
+.tab-celula.destino-ativo {
+  box-shadow: inset 0 0 0 1px rgba(235, 208, 140, 0.35);
+}
+
+.tab-token {
+  width: 82%;
+  height: 82%;
+  border-radius: 50%;
+  border: 2.5px solid var(--dourado);
+  background: var(--bg-elevado);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--fonte-titulo);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--dourado-claro);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.tab-token img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.tab-token.inimigo {
+  border-color: #d9534f;
+  color: #ffb8ba;
+  background: #2b1417;
+}
+
+.tab-token.npc {
+  border-color: #5ca4d6;
+  color: #b7dcf5;
+  background: #14222c;
+}
+
+.tab-token.oculto-jogadores {
+  opacity: 0.55;
+  border-style: dashed;
+}
+
+.tab-token.selecionado {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 3px rgba(235, 208, 140, 0.75), 0 0 14px rgba(235, 208, 140, 0.45);
+}
+
+.tab-token-barra {
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-dourada);
+  border-radius: var(--raio-sm);
+  padding: 0.65rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.tab-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  font-size: 0.76rem;
+  color: var(--texto-secundario);
+}
+
+/* ---------- Aba 3: Combate & Fases de Chefe ---------- */
+.comb-topo-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-dourada);
+  border-radius: var(--raio-sm);
+  padding: 0.65rem 0.75rem;
+}
+
+.comb-rodada-badge {
+  font-family: var(--fonte-titulo);
+  font-size: 0.96rem;
+  color: var(--dourado-claro);
+}
+
+.comb-iniciativa-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.comb-combatente {
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-md);
+  padding: 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.comb-combatente.ativo {
+  border-color: var(--dourado-claro);
+  background: rgba(201, 162, 85, 0.1);
+  box-shadow: 0 0 0 1px rgba(235, 208, 140, 0.25);
+}
+
+.comb-combatente.derrotado {
+  opacity: 0.5;
+  border-color: rgba(201, 50, 58, 0.4);
+}
+
+.comb-comb-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+}
+
+.comb-inic-num {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--raio-sm);
+  flex-shrink: 0;
+  border: 1px solid var(--borda-dourada);
+  background: var(--bg-input);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--fonte-titulo);
+  font-size: 1.05rem;
+  color: var(--dourado-claro);
+}
+
+.comb-inic-num span {
+  font-family: var(--fonte-texto);
+  font-size: 0.58rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+.comb-comb-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.comb-comb-nome {
+  font-family: var(--fonte-titulo);
+  font-size: 0.98rem;
+  color: var(--dourado-claro);
+}
+
+.comb-pv-linha {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.comb-pv-btn {
+  padding: 0.28rem 0.5rem;
+  border-radius: var(--raio-sm);
+  border: 1px solid var(--borda-sutil);
+  background: var(--bg-input);
+  color: var(--texto-principal);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.comb-chefe-fases {
+  background: rgba(201, 50, 58, 0.09);
+  border: 1px solid rgba(201, 50, 58, 0.45);
+  border-radius: var(--raio-sm);
+  padding: 0.58rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
+.comb-fase-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.comb-fase-btn {
+  padding: 0.3rem 0.58rem;
+  border-radius: var(--raio-sm);
+  border: 1px solid var(--borda-sutil);
+  background: var(--bg-input);
+  color: var(--texto-secundario);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.comb-fase-btn.ativa {
+  background: rgba(201, 50, 58, 0.25);
+  border-color: #d9534f;
+  color: #ffd0d2;
+}
+
+.comb-ataques-mini {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+  padding-top: 0.38rem;
+  border-top: 1px solid var(--borda-sutil);
+}
+
+.comb-atk-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+  background: var(--bg-input);
+  border-radius: var(--raio-sm);
+  padding: 0.4rem 0.55rem;
+}
+
+/* ---------- Aba 4: Registro de Rolagens ---------- */
+.roll-form {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.55rem;
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-md);
+  padding: 0.8rem;
+}
+
+.roll-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.roll-chip {
+  padding: 0.36rem 0.62rem;
+  border-radius: var(--raio-sm);
+  border: 1px solid var(--borda-sutil);
+  background: var(--bg-input);
+  color: var(--texto-secundario);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.roll-chip.ativo {
+  background: var(--dourado-suave);
+  border-color: var(--dourado-claro);
+  color: var(--dourado-claro);
+}
+
+.roll-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.roll-item {
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-sutil);
+  border-left: 3px solid var(--borda-dourada);
+  border-radius: 0 var(--raio-sm) var(--raio-sm) 0;
+  padding: 0.6rem 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.roll-item.critico {
+  border-left-color: var(--dourado-claro);
+  background: rgba(201, 162, 85, 0.09);
+}
+
+.roll-item.falha {
+  border-left-color: #d9534f;
+  background: rgba(201, 50, 58, 0.1);
+}
+
+.roll-item-total {
+  font-family: var(--fonte-titulo);
+  font-size: 1.4rem;
+  color: var(--dourado-claro);
+  min-width: 42px;
+  text-align: right;
+}
+
+/* ---------- Aba 5: Diário de Pistas & Notas ---------- */
+.diario-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.diario-card {
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-md);
+  padding: 0.78rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+}
+
+.diario-card.secreto {
+  border-color: rgba(168, 95, 224, 0.6);
+  background: rgba(130, 65, 190, 0.08);
+}
+
+.diario-card-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.diario-card-titulo {
+  font-family: var(--fonte-titulo);
+  font-size: 0.96rem;
+  color: var(--dourado-claro);
+}
+
+/* ---------- Modal Reutilizável ---------- */
+.camp-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(5, 5, 7, 0.8);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0.75rem;
+}
+
+.camp-modal-backdrop.oculto {
+  display: none;
+}
+
+.camp-modal {
+  width: 100%;
+  max-width: 560px;
+  max-height: 88vh;
+  overflow-y: auto;
+  background: var(--bg-superficie);
+  border: 1px solid var(--borda-dourada);
+  border-radius: var(--raio-md);
+  padding: 1rem;
+  box-shadow: var(--sombra-card);
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.camp-modal-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--borda-sutil);
+}
+
+.modal-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.catalogo-opcao {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.65rem;
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-sm);
+}
+
+/* ---------- Responsivo (Tablet / Desktop) ---------- */
+@media (min-width: 640px) {
+  .camp-lista {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .grupo-lista {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .camp-modal-backdrop {
+    align-items: center;
+  }
+}

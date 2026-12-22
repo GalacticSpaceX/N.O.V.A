@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b0b0c">
+  <title>Ficha • N.O.V.A — Coroa de Cinzas</title>
+
+  <!-- Fontes de Grimório (com fallback offline em tema-livro.css) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  >
+
+  <!-- Estilos -->
+  <link rel="stylesheet" href="css/tema-livro.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/ficha.css">
+</head>
+<body data-pagina="maculados">
+  <!-- Cabeçalho e Gaveta Lateral são injetados por js/menu-atalhos.js -->
+
+  <main class="conteudo-principal">
+    <!-- ==================== FICHA NÃO ENCONTRADA ==================== -->
+    <section id="ficha-nao-encontrada" class="card-livro estado-vazio pilha-sm oculto">
+      <h2>Maculado não encontrado</h2>
+      <p class="texto-suave">
+        O personagem solicitado não está salvo neste navegador ou o link está incompleto.
+      </p>
+      <a href="maculados.html" class="btn btn-dourado">Voltar para Maculados</a>
+    </section>
+
+    <!-- ==================== FICHA ABERTA ==================== -->
+    <section id="ficha-app" class="pilha oculto">
+      <!-- Barra Superior de Navegação -->
+      <div class="card-livro ficha-topo-nav">
+        <a href="maculados.html" class="btn btn-fantasma btn-compacto">← Maculados</a>
+        <div class="ficha-topo-acoes">
+          <button id="btn-ficha-historico" type="button" class="btn btn-contorno btn-compacto">
+            Histórico
+          </button>
+          <button id="btn-ficha-backup" type="button" class="btn btn-fantasma btn-compacto">
+            Backup JSON
+          </button>
+        </div>
+      </div>
+
+      <!-- Cabeçalho / Retrato / Token -->
+      <div id="ficha-heroi-container" class="card-livro ficha-heroi"></div>
+
+      <!-- Barras PV / PM / EST, Defesa, Movimento, Carga, Chroma, Frascos e Condições -->
+      <div id="ficha-recursos-container" class="card-livro pilha"></div>
+
+      <!-- Modo de Rolagem e Último Resultado -->
+      <div id="ficha-rolagem-container" class="card-livro pilha-sm"></div>
+
+      <!-- Navegação e Conteúdo das 5 Abas Internas -->
+      <div class="card-livro pilha">
+        <nav
+          id="ficha-abas-nav"
+          class="ficha-abas-nav"
+          aria-label="Abas da ficha do Maculado"
+        ></nav>
+        <div id="ficha-aba-conteudo" class="pilha"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Reutilizável (Retrato, Edição, Condições, Catálogo, Histórico, Backup) -->
+  <div
+    id="ficha-modal-backdrop"
+    class="ficha-modal-backdrop oculto"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="ficha-modal-titulo"
+  >
+    <div class="ficha-modal">
+      <div class="ficha-modal-cab">
+        <h3 id="ficha-modal-titulo">Janela</h3>
+        <button
+          id="ficha-modal-fechar"
+          type="button"
+          class="btn btn-fantasma btn-compacto"
+          aria-label="Fechar janela"
+        >
+          Fechar
+        </button>
+      </div>
+      <div id="ficha-modal-corpo" class="pilha-sm"></div>
+    </div>
+  </div>
+
+  <footer class="rodape-nova">
+    N.O.V.A • Coroa de Cinzas — Ficha de Maculado
+  </footer>
+
+  <!-- 1. Base e Autenticação -->
+  <script src="js/firebase-config.js"></script>
+  <script src="js/menu-atalhos.js"></script>
+
+  <!-- 2. Motor de Regras e Dados -->
+  <script src="dados/sistema-config.js"></script>
+  <script src="dados/temporadas.js"></script>
+  <script src="dados/origens.js"></script>
+
+  <!-- 3. As 9 Classes Base (Temporada 1) -->
+  <script src="dados/classes/registro.js"></script>
+  <script src="dados/classes/barbaro.js"></script>
+  <script src="dados/classes/guerreiro.js"></script>
+  <script src="dados/classes/feiticeiro.js"></script>
+  <script src="dados/classes/druida.js"></script>
+  <script src="dados/classes/mago.js"></script>
+  <script src="dados/classes/sacerdote.js"></script>
+  <script src="dados/classes/paladino.js"></script>
+  <script src="dados/classes/arqueiro.js"></script>
+  <script src="dados/classes/assassino.js"></script>
+
+  <!-- 4. Pacote de Teste do Homebrew -->
+  <script src="dados/homebrew/pacote-teste.js"></script>
+
+  <!-- 5. Armazenamento de Maculados & Lógica da Ficha Aberta -->
+  <script src="js/maculados-lista.js"></script>
+  <script src="js/ficha-core.js"></script>
+  <script src="js/ficha-abas.js"></script>
+</body>
+</html>

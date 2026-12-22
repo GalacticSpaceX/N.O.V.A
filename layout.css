@@ -1,0 +1,427 @@
+/* =========================================================
+   N.O.V.A • COROA DE CINZAS — LAYOUT & MENU LATERAL
+   Arquivo: css/layout.css
+   ========================================================= */
+
+/* ---------- Cabeçalho Fixo ---------- */
+.topo-nova {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.7rem 0.9rem;
+  background: rgba(11, 11, 12, 0.94);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--borda-dourada);
+}
+
+.topo-esquerda {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.btn-menu {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background: var(--bg-superficie);
+  border: 1px solid var(--borda-dourada);
+  border-radius: var(--raio-sm);
+  cursor: pointer;
+  transition: background var(--transicao);
+}
+
+.btn-menu:hover,
+.btn-menu:active {
+  background: var(--dourado-suave);
+}
+
+.btn-menu span {
+  display: block;
+  width: 18px;
+  height: 2px;
+  background: var(--dourado-claro);
+  border-radius: 2px;
+}
+
+.marca-nova {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  color: inherit;
+}
+
+.marca-emblema {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--dourado-claro);
+}
+
+.marca-emblema svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.marca-textos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.marca-titulo {
+  font-family: var(--fonte-titulo);
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+  color: var(--dourado-claro);
+  line-height: 1.1;
+}
+
+.marca-subtitulo {
+  font-size: 0.64rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--texto-secundario);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topo-conta {
+  flex-shrink: 0;
+  max-width: 118px;
+  padding: 0.35rem 0.65rem;
+  background: var(--bg-superficie);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-sm);
+  color: var(--texto-principal);
+  font-size: 0.78rem;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: border-color var(--transicao);
+}
+
+.topo-conta:hover {
+  border-color: var(--borda-dourada);
+}
+
+.topo-conta.logado {
+  border-color: var(--borda-dourada);
+  color: var(--dourado-claro);
+}
+
+/* ---------- Overlay e Gaveta Lateral ---------- */
+body.menu-aberto {
+  overflow: hidden;
+}
+
+.menu-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.72);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--transicao);
+}
+
+.menu-overlay.aberto {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.menu-gaveta {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 70;
+  width: min(84vw, 310px);
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+  background: linear-gradient(180deg, #12110f 0%, #0b0b0c 100%);
+  border-right: 1px solid var(--borda-dourada);
+  box-shadow: 10px 0 32px rgba(0, 0, 0, 0.72);
+  transform: translateX(-102%);
+  transition: transform 0.24s ease;
+  overflow-y: auto;
+}
+
+.menu-gaveta.aberto {
+  transform: translateX(0);
+}
+
+.menu-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--borda-sutil);
+}
+
+.menu-titulo {
+  font-family: var(--fonte-titulo);
+  font-size: 1.05rem;
+  letter-spacing: 0.06em;
+  color: var(--dourado-claro);
+}
+
+.btn-fechar-menu {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-sm);
+  color: var(--texto-principal);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.btn-fechar-menu:hover {
+  border-color: var(--borda-dourada);
+  color: var(--dourado-claro);
+}
+
+/* Cartão da Conta dentro da Gaveta */
+.menu-conta-card {
+  margin: 0.9rem 0;
+  padding: 0.85rem;
+  background: var(--bg-superficie);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-md);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.menu-conta-status {
+  font-size: 0.74rem;
+  color: var(--texto-suave);
+  letter-spacing: 0.03em;
+}
+
+.menu-conta-linha {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.menu-conta-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--borda-dourada);
+  background: var(--bg-elevado);
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--fonte-titulo);
+  font-size: 0.9rem;
+  color: var(--dourado-claro);
+}
+
+.menu-conta-info {
+  min-width: 0;
+}
+
+.menu-conta-nome {
+  font-family: var(--fonte-titulo);
+  font-size: 0.98rem;
+  color: var(--dourado-claro);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menu-conta-email {
+  font-size: 0.76rem;
+  color: var(--texto-secundario);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menu-conta-acoes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+/* Lista de Atalhos */
+.menu-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.25rem;
+}
+
+.menu-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.72rem 0.8rem;
+  border-radius: var(--raio-sm);
+  border: 1px solid transparent;
+  color: var(--texto-principal);
+  font-family: var(--fonte-titulo);
+  font-size: 0.9rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  transition: background var(--transicao), border-color var(--transicao), color var(--transicao);
+}
+
+.menu-link:hover {
+  background: var(--bg-elevado);
+  border-color: var(--borda-sutil);
+  color: var(--dourado-claro);
+}
+
+.menu-link.ativo {
+  background: var(--dourado-suave);
+  border-color: var(--borda-dourada);
+  color: var(--dourado-claro);
+}
+
+.menu-link-tag {
+  font-family: var(--fonte-texto);
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  color: var(--texto-suave);
+  text-transform: uppercase;
+}
+
+.menu-link.ativo .menu-link-tag {
+  color: var(--dourado-claro);
+}
+
+.menu-rodape {
+  margin-top: auto;
+  padding-top: 1rem;
+  border-top: 1px solid var(--borda-sutil);
+  font-size: 0.72rem;
+  color: var(--texto-suave);
+  text-align: center;
+  letter-spacing: 0.05em;
+}
+
+/* ---------- Contêiner Principal e Utilitários ---------- */
+.conteudo-principal {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 1rem 0.9rem 2.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.pilha {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.pilha-sm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.linha {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.linha-espacada {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+/* ---------- Rodapé ---------- */
+.rodape-nova {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 1rem 0.9rem 2rem;
+  text-align: center;
+  border-top: 1px solid var(--borda-sutil);
+  color: var(--texto-suave);
+  font-size: 0.78rem;
+}
+
+/* ---------- Toast (Aviso Flutuante) ---------- */
+.toast-nova {
+  position: fixed;
+  left: 50%;
+  bottom: 1.15rem;
+  z-index: 90;
+  max-width: calc(100vw - 2rem);
+  padding: 0.6rem 1rem;
+  border-radius: var(--raio-sm);
+  border: 1px solid var(--borda-dourada);
+  background: rgba(20, 20, 24, 0.96);
+  color: var(--texto-principal);
+  font-size: 0.86rem;
+  box-shadow: var(--sombra-card);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 10px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.toast-nova.visivel {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ---------- Ajuste para Telas Maiores ---------- */
+@media (min-width: 768px) {
+  .topo-nova {
+    padding: 0.75rem 1.4rem;
+  }
+
+  .conteudo-principal {
+    padding: 1.4rem 1.2rem 3rem;
+    gap: 1.2rem;
+  }
+}

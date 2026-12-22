@@ -1,0 +1,565 @@
+/* =========================================================
+   N.O.V.A • COROA DE CINZAS — ABA MACULADOS (LISTA & CRIADOR)
+   Arquivo: css/maculados.css
+   ========================================================= */
+
+/* ---------- Cabeçalho da Aba ---------- */
+.mac-cabecalho {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.mac-cabecalho-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.mac-busca-linha {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+/* ---------- Lista de Cartões de Maculados ---------- */
+.mac-lista {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.85rem;
+}
+
+.mac-card {
+  background: var(--bg-superficie);
+  border: 1px solid var(--borda-dourada);
+  border-radius: var(--raio-md);
+  padding: 0.95rem;
+  box-shadow: var(--sombra-card);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  transition: border-color var(--transicao), transform 0.15s ease;
+}
+
+.mac-card:hover {
+  border-color: var(--dourado-claro);
+}
+
+.mac-card-topo {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-width: 0;
+}
+
+.mac-avatar {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 2px solid var(--dourado);
+  background: var(--bg-elevado);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--fonte-titulo);
+  font-size: 1.25rem;
+  color: var(--dourado-claro);
+}
+
+.mac-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.mac-card-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.mac-card-nome {
+  font-family: var(--fonte-titulo);
+  font-size: 1.08rem;
+  color: var(--dourado-claro);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mac-card-sub {
+  font-size: 0.84rem;
+  color: var(--texto-secundario);
+  margin-top: 0.12rem;
+}
+
+.mac-card-selos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}
+
+/* Mini Barras de Recurso no Cartão */
+.mac-mini-barras {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.mac-mini-item {
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-sm);
+  padding: 0.42rem 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.mac-mini-rotulo {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--texto-secundario);
+}
+
+.mac-mini-item .barra-trilho {
+  height: 7px;
+}
+
+.mac-card-acoes {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.mac-card-acoes .btn-acessar {
+  flex: 1;
+}
+
+.btn-icone {
+  padding: 0.62rem 0.75rem;
+  font-size: 0.84rem;
+}
+
+/* ---------- Tela do Criador em 4 Etapas ---------- */
+.criador-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+/* Abas Clicáveis das 4 Etapas */
+.criador-etapas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.etapa-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.6rem 0.68rem;
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-sm);
+  color: var(--texto-secundario);
+  font-family: var(--fonte-titulo);
+  font-size: 0.78rem;
+  letter-spacing: 0.03em;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--transicao), border-color var(--transicao), color var(--transicao);
+}
+
+.etapa-btn:hover {
+  border-color: var(--borda-dourada);
+  color: var(--texto-principal);
+}
+
+.etapa-btn.ativa {
+  background: var(--dourado-suave);
+  border-color: var(--dourado);
+  color: var(--dourado-claro);
+}
+
+.etapa-btn.concluida {
+  border-color: rgba(58, 167, 109, 0.5);
+  color: var(--texto-principal);
+}
+
+.etapa-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--fonte-texto);
+  font-size: 0.74rem;
+  font-weight: 700;
+  background: var(--bg-input);
+  border: 1px solid var(--borda-sutil);
+  color: var(--texto-secundario);
+}
+
+.etapa-btn.ativa .etapa-num {
+  background: var(--dourado);
+  border-color: var(--dourado-claro);
+  color: #11100c;
+}
+
+.etapa-btn.concluida .etapa-num {
+  background: rgba(58, 167, 109, 0.22);
+  border-color: var(--cor-sucesso);
+  color: #8ce5b4;
+}
+
+.criador-painel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.campo-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+/* Etapa 1: Retrato do Maculado */
+.retrato-editor {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.8rem;
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-md);
+}
+
+.retrato-preview {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 2px solid var(--dourado);
+  background: var(--bg-input);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--fonte-titulo);
+  font-size: 1.5rem;
+  color: var(--dourado-claro);
+}
+
+.retrato-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.retrato-controles {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.input-arquivo-oculto {
+  display: none;
+}
+
+/* Etapa 2: Divisórias de Temporada */
+.temp-abas {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding-bottom: 0.35rem;
+  scrollbar-width: thin;
+}
+
+.temp-chip {
+  flex-shrink: 0;
+  padding: 0.45rem 0.72rem;
+  border-radius: 999px;
+  border: 1px solid var(--borda-sutil);
+  background: var(--bg-elevado);
+  color: var(--texto-secundario);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--transicao), border-color var(--transicao), color var(--transicao);
+}
+
+.temp-chip.ativa {
+  background: var(--dourado-suave);
+  border-color: var(--dourado);
+  color: var(--dourado-claro);
+}
+
+/* Cartões de Seleção (Classes & Origens) */
+.opcoes-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.7rem;
+}
+
+.opcao-card {
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-md);
+  padding: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  transition: border-color var(--transicao), background var(--transicao);
+}
+
+.opcao-card:hover {
+  border-color: var(--borda-dourada);
+}
+
+.opcao-card.selecionada {
+  background: rgba(201, 162, 85, 0.10);
+  border-color: var(--dourado-claro);
+  box-shadow: 0 0 0 1px rgba(235, 208, 140, 0.35);
+}
+
+.opcao-titulo-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.opcao-nome {
+  font-family: var(--fonte-titulo);
+  font-size: 1rem;
+  color: var(--dourado-claro);
+}
+
+.opcao-stats-mini {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.stat-pilula {
+  padding: 0.16rem 0.45rem;
+  border-radius: var(--raio-sm);
+  background: var(--bg-input);
+  border: 1px solid var(--borda-sutil);
+  font-size: 0.73rem;
+  color: var(--texto-principal);
+}
+
+.stat-pilula.destaque {
+  border-color: var(--borda-dourada);
+  color: var(--dourado-claro);
+}
+
+.opcao-lista-tracos {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+  padding-top: 0.2rem;
+  border-top: 1px solid var(--borda-sutil);
+}
+
+.opcao-lista-tracos li {
+  font-size: 0.82rem;
+  color: var(--texto-secundario);
+}
+
+.opcao-lista-tracos strong {
+  color: var(--texto-principal);
+}
+
+/* Subescolhas (Linhagem Aristocrata / Perícia Livre Humano) */
+.subescolha-box {
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-dourada);
+  border-radius: var(--raio-md);
+  padding: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.chips-escolha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.chip-opcao {
+  padding: 0.42rem 0.72rem;
+  border-radius: var(--raio-sm);
+  border: 1px solid var(--borda-sutil);
+  background: var(--bg-input);
+  color: var(--texto-principal);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chip-opcao.ativo {
+  background: var(--dourado-suave);
+  border-color: var(--dourado-claro);
+  color: var(--dourado-claro);
+}
+
+/* Etapa 4: Resumo de Recursos e Editor de 8 Stats */
+.resumo-recursos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.recurso-box {
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-sm);
+  padding: 0.55rem 0.45rem;
+  text-align: center;
+}
+
+.recurso-box.pv { border-color: rgba(201, 50, 58, 0.55); }
+.recurso-box.pm { border-color: rgba(108, 92, 231, 0.55); }
+.recurso-box.est { border-color: rgba(47, 158, 102, 0.55); }
+
+.recurso-rotulo {
+  display: block;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--texto-secundario);
+}
+
+.recurso-valor {
+  display: block;
+  font-family: var(--fonte-titulo);
+  font-size: 1.12rem;
+  color: var(--dourado-claro);
+  margin-top: 0.1rem;
+}
+
+.stats-editor-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.stat-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-sm);
+}
+
+.stat-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.stat-nome-linha {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.stat-sigla {
+  font-family: var(--fonte-titulo);
+  font-size: 0.92rem;
+  color: var(--dourado-claro);
+}
+
+.stat-nome {
+  font-size: 0.82rem;
+  color: var(--texto-secundario);
+}
+
+.stat-escala {
+  font-size: 0.74rem;
+  color: var(--texto-suave);
+  margin-top: 0.15rem;
+}
+
+.stat-controles {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+
+.stat-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--raio-sm);
+  border: 1px solid var(--borda-dourada);
+  background: var(--bg-input);
+  color: var(--dourado-claro);
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.stat-btn:active {
+  transform: scale(0.95);
+}
+
+.stat-valor {
+  min-width: 30px;
+  text-align: center;
+  font-family: var(--fonte-titulo);
+  font-size: 1.05rem;
+  color: var(--texto-principal);
+}
+
+/* Rodapé de Navegação do Criador */
+.criador-rodape {
+  display: flex;
+  gap: 0.6rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--borda-sutil);
+}
+
+.criador-rodape .btn {
+  flex: 1;
+}
+
+/* ---------- Responsivo ---------- */
+@media (min-width: 640px) {
+  .mac-lista {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .criador-etapas {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .opcoes-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

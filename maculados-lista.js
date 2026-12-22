@@ -1,0 +1,559 @@
+/* =========================================================
+   N.O.V.A • COROA DE CINZAS — STORAGE & LISTA DE MACULADOS
+   Arquivo: js/maculados-lista.js
+   Depende de: js/menu-atalhos.js, dados/sistema-config.js,
+               dados/temporadas.js, dados/origens.js,
+               dados/classes/registro.js
+   Exporta: window.NOVA_MACULADOS e window.NOVA.maculados
+   ========================================================= */
+
+(function () {
+  'use strict';
+
+  const CHAVE_STORAGE = 'nova_maculados_v1';
+
+  /* ---------- Utilitários Base ---------- */
+  function gerarId(prefixo = 'mac') {
+    const aleat = Math.random().toString(36).slice(2, 8);
+    return `${prefixo}_${Date.now().toString(36)}_${aleat}`;
+  }
+
+  function getUsuarioAtual() {
+    if (window.NOVA && window.NOVA.auth && typeof window.NOVA.auth.getUsuario === 'function') {
+      return window.NOVA.auth.getUsuario();
+    }
+    return { uid: null, isVisitante: true, nome: 'Visitante', email: '' };
+  }
+
+  function lerTodosBruto() {
+    try {
+      const bruto = localStorage.getItem(CHAVE_STORAGE);
+      const lista = JSON.parse(bruto || '[]');
+      return Array.isArray(lista) ? lista : [];
+    } catch (erro) {
+      console.warn('[N.O.V.A] Falha ao ler Maculados do armazenamento local:', erro);
+      return [];
+    }
+  }
+
+  function gravarTodosBruto(lista) {
+    try {
+      localStorage.setItem(CHAVE_STORAGE, JSON.stringify(lista));
+      return true;
+    } catch (erro) {
+      console.warn('[N.O.V.A] Falha ao salvar Maculados (limite de espaço?):', erro);
+      if (window.NOVA && window.NOVA.toast) {
+        window.NOVA.toast('Erro ao salvar localmente. Tente usar uma imagem menor.');
+      }
+      return false;
+    }
+  }
+
+  /* ---------- Cálculo de Bônus de Equipamentos & Recursos ---------- */
+  function somarBonusEquipados(maculado) {
+    const extras = {
+      pv: 0,
+      pm: 0,
+      est: 0,
+      armadura: 0,
+      escudo: 0,
+      defesaOutros: Number(maculado?.defesaOutros || 0),
+      carga: 0,
+      movimento: 0
+    };
+
+    const inventario = Array.isArray(maculado?.inventario) ? maculado.inventario : [];
+    inventario.forEach((item) => {
+      if (!item || !item.equipado || !item.bonus || typeof item.bonus !== 'object') return;
+      extras.pv += Number(item.bonus.pv || 0);
+      extras.pm += Number(item.bonus.pm || 0);
+      extras.est += Number(item.bonus.est || 0);
+      extras.armadura += Number(item.bonus.armadura || 0);
+      extras.escudo += Number(item.bonus.escudo || 0);
+      extras.defesaOutros += Number(item.bonus.defesaOutros || 0);
+      extras.carga += Number(item.bonus.carga || 0);
+      extras.movimento += Number(item.bonus.movimento || 0);
+    });
+
+    return extras;
+  }
+
+  function calcularResumo(maculado) {
+    const sistema = window.NOVA_SISTEMA;
+    const stats = sistema
+      ? sistema.criarStatsPadrao(maculado?.stats || {})
+      : (maculado?.stats || {});
+
+    const extras = somarBonusEquipados(maculado);
+    const recursos = sistema
+      ? sistema.calcularRecursos(stats, extras, maculado?.origemId || '')
+      : {
+          pvMax: (stats.VIG || 10) * 5 + extras.pv,
+          pmMax: (stats.MEN || 10) * 3 + extras.pm,
+          estMax: (stats.FTD || 10) * 3 + extras.est,
+          defesa: 10 + extras.armadura + extras.escudo + extras.defesaOutros,
+          movimentoMetros: maculado?.origemId === 'elfo' ? 12 : 9,
+          movimentoQuadrados: maculado?.origemId === 'elfo' ? 8 : 6,
+          cargaMax: (stats.FTD || 10) * 5
+        };
+
+    const pvAtual = maculado?.recursosAtuais?.pv !== undefined
+      ? Number(maculado.recursosAtuais.pv)
+      : recursos.pvMax;
+    const pmAtual = maculado?.recursosAtuais?.pm !== undefined
+      ? Number(maculado.recursosAtuais.pm)
+      : recursos.pmMax;
+    const estAtual = maculado?.recursosAtuais?.est !== undefined
+      ? Number(maculado.recursosAtuais.est)
+      : recursos.estMax;
+
+    const inventario = Array.isArray(maculado?.inventario) ? maculado.inventario : [];
+    const pesoAtual = inventario.reduce((acc, item) => {
+      const qtd = Number(item?.quantidade ?? 1);
+      const peso = Number(item?.peso ?? 0);
+      return acc + (Number.isFinite(qtd) && Number.isFinite(peso) ? qtd * peso : 0);
+    }, 0);
+
+    return {
+      stats,
+      extras,
+      recursos,
+      pvAtual: Math.max(0, pvAtual),
+      pmAtual: Math.max(0, pmAtual),
+      estAtual: Math.max(0, estAtual),
+      pesoAtual: Math.round(pesoAtual * 10) / 10
+    };
+  }
+
+  /* ---------- Normalização de Registro ---------- */
+  function normalizarMaculado(dados = {}) {
+    const usuario = getUsuarioAtual();
+    const agora = new Date().toISOString();
+    const id = dados.id || gerarId('mac');
+
+    const base = {
+      id,
+      donoUid: dados.donoUid || usuario.uid || 'visitante',
+      nome: (dados.nome || 'Maculado Sem Nome').trim(),
+      jogador: (dados.jogador || usuario.nome || 'Visitante').trim(),
+      objetivo: (dados.objetivo || '').trim(),
+      temporadaId: dados.temporadaId || 'temp1',
+      classeId: dados.classeId || 'guerreiro',
+      classeNome: dados.classeNome || '',
+      origemId: dados.origemId || 'humano',
+      origemNome: dados.origemNome || '',
+      linhagemElemental: dados.linhagemElemental || '',
+      periciaLivreHumano: dados.periciaLivreHumano || '',
+      nivel: Math.max(1, Math.floor(Number(dados.nivel) || 1)),
+      chroma: Math.max(0, Math.floor(Number(dados.chroma) || 0)),
+      retrato: dados.retrato || '',
+      tokenImagem: dados.tokenImagem || '',
+      tokenBorda: dados.tokenBorda || '#c9a255',
+      stats: window.NOVA_SISTEMA
+        ? window.NOVA_SISTEMA.criarStatsPadrao(dados.stats || {})
+        : { ...(dados.stats || {}) },
+      defesaOutros: Number(dados.defesaOutros || 0),
+      bloqueioBonus: Number(dados.bloqueioBonus || 0),
+      esquivaBonus: Number(dados.esquivaBonus || 0),
+      protecao: (dados.protecao || '').trim(),
+      resistencias: (dados.resistencias || '').trim(),
+      proficiencias: (dados.proficiencias || '').trim(),
+      pericias: dados.pericias && typeof dados.pericias === 'object' ? { ...dados.pericias } : {},
+      frascos: {
+        vidaAtual: Number(dados.frascos?.vidaAtual ?? 3),
+        vidaMax: Number(dados.frascos?.vidaMax ?? 3),
+        focoAtual: Number(dados.frascos?.focoAtual ?? 2),
+        focoMax: Number(dados.frascos?.focoMax ?? 2)
+      },
+      ataques: Array.isArray(dados.ataques) ? dados.ataques : [],
+      habilidades: Array.isArray(dados.habilidades) ? dados.habilidades : [],
+      gracas: Array.isArray(dados.gracas) ? dados.gracas : [],
+      inventario: Array.isArray(dados.inventario) ? dados.inventario : [],
+      condicoes: Array.isArray(dados.condicoes) ? dados.condicoes : [],
+      notasMestre: dados.notasMestre || '',
+      criadoEm: dados.criadoEm || agora,
+      atualizadoEm: agora
+    };
+
+    const resumo = calcularResumo(base);
+    base.recursosAtuais = {
+      pv: dados.recursosAtuais?.pv !== undefined ? Number(dados.recursosAtuais.pv) : resumo.recursos.pvMax,
+      pm: dados.recursosAtuais?.pm !== undefined ? Number(dados.recursosAtuais.pm) : resumo.recursos.pmMax,
+      est: dados.recursosAtuais?.est !== undefined ? Number(dados.recursosAtuais.est) : resumo.recursos.estMax
+    };
+
+    return base;
+  }
+
+  /* ---------- CRUD Local ---------- */
+  function listarTodos() {
+    return lerTodosBruto().sort((a, b) =>
+      String(b.atualizadoEm || '').localeCompare(String(a.atualizadoEm || ''))
+    );
+  }
+
+  function listarDoUsuario() {
+    const usuario = getUsuarioAtual();
+    const todos = listarTodos();
+
+    if (!usuario.isVisitante && usuario.uid) {
+      return todos.filter((m) =>
+        m.donoUid === usuario.uid || !m.donoUid || m.donoUid === 'visitante'
+      );
+    }
+
+    return todos.filter((m) => !m.donoUid || m.donoUid === 'visitante');
+  }
+
+  function obterPorId(id) {
+    if (!id) return null;
+    return lerTodosBruto().find((m) => m.id === id) || null;
+  }
+
+  function salvar(dados) {
+    const registro = normalizarMaculado(dados);
+    const lista = lerTodosBruto();
+    const indice = lista.findIndex((m) => m.id === registro.id);
+
+    if (indice >= 0) {
+      lista[indice] = registro;
+    } else {
+      lista.unshift(registro);
+    }
+
+    if (!gravarTodosBruto(lista)) return null;
+    window.dispatchEvent(new CustomEvent('nova:maculados-mudou', { detail: { id: registro.id } }));
+    return registro;
+  }
+
+  function remover(id) {
+    const lista = lerTodosBruto();
+    const novaLista = lista.filter((m) => m.id !== id);
+    if (novaLista.length === lista.length) return false;
+    const ok = gravarTodosBruto(novaLista);
+    if (ok) {
+      window.dispatchEvent(new CustomEvent('nova:maculados-mudou', { detail: { removidoId: id } }));
+    }
+    return ok;
+  }
+
+  function duplicar(id) {
+    const original = obterPorId(id);
+    if (!original) return null;
+    const copia = JSON.parse(JSON.stringify(original));
+    copia.id = gerarId('mac');
+    copia.nome = `${original.nome} (Cópia)`;
+    copia.criadoEm = new Date().toISOString();
+    return salvar(copia);
+  }
+
+  /* ---------- Compressor Leve de Imagem (Galeria Mobile) ---------- */
+  function comprimirImagemArquivo(arquivo, maxLado = 320, qualidade = 0.78) {
+    return new Promise((resolve, reject) => {
+      if (!arquivo || !arquivo.type || !arquivo.type.startsWith('image/')) {
+        reject(new Error('Selecione um arquivo de imagem válido.'));
+        return;
+      }
+
+      const leitor = new FileReader();
+      leitor.onerror = () => reject(new Error('Falha ao ler a imagem selecionada.'));
+      leitor.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Formato de imagem não suportado.'));
+        img.onload = () => {
+          let largura = img.width;
+          let altura = img.height;
+
+          if (largura > maxLado || altura > maxLado) {
+            if (largura >= altura) {
+              altura = Math.round((altura * maxLado) / largura);
+              largura = maxLado;
+            } else {
+              largura = Math.round((largura * maxLado) / altura);
+              altura = maxLado;
+            }
+          }
+
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, largura);
+          canvas.height = Math.max(1, altura);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          try {
+            const dataUrl = canvas.toDataURL('image/jpeg', qualidade);
+            resolve(dataUrl);
+          } catch (e) {
+            reject(new Error('Não foi possível comprimir a imagem.'));
+          }
+        };
+        img.src = leitor.result;
+      };
+      leitor.readAsDataURL(arquivo);
+    });
+  }
+
+  /* ---------- Exporta API de Dados ---------- */
+  const API_MACULADOS = {
+    CHAVE_STORAGE,
+    gerarId,
+    listarTodos,
+    listarDoUsuario,
+    obterPorId,
+    salvar,
+    remover,
+    duplicar,
+    somarBonusEquipados,
+    calcularResumo,
+    comprimirImagemArquivo
+  };
+
+  window.NOVA_MACULADOS = API_MACULADOS;
+  window.NOVA = Object.assign(window.NOVA || {}, { maculados: API_MACULADOS });
+
+  /* =========================================================
+     INTERFACE DA TELA DE LISTA (somente em maculados.html)
+     ========================================================= */
+  let els = {};
+  let termoBusca = '';
+
+  function criarEl(tag, classe, texto) {
+    const el = document.createElement(tag);
+    if (classe) el.className = classe;
+    if (texto !== undefined) el.textContent = texto;
+    return el;
+  }
+
+  function percentual(atual, max) {
+    if (!max || max <= 0) return 0;
+    return Math.max(0, Math.min(100, Math.round((atual / max) * 100)));
+  }
+
+  function resolverNomeClasse(maculado) {
+    if (maculado.classeNome) return maculado.classeNome;
+    const cls = window.NOVA_CLASSES?.obterPorId(maculado.classeId);
+    return cls ? cls.nome : (maculado.classeId || 'Sem classe');
+  }
+
+  function resolverNomeOrigem(maculado) {
+    if (maculado.origemNome) return maculado.origemNome;
+    const orig = window.NOVA_ORIGENS?.obterPorId(maculado.origemId);
+    return orig ? orig.nome : (maculado.origemId || 'Sem origem');
+  }
+
+  function criarMiniBarra(rotulo, classeTipo, atual, max) {
+    const item = criarEl('div', `mac-mini-item ${classeTipo}`);
+    const cab = criarEl('div', 'mac-mini-rotulo');
+    cab.appendChild(criarEl('span', '', rotulo));
+    cab.appendChild(criarEl('span', '', `${atual}/${max}`));
+
+    const trilho = criarEl('div', 'barra-trilho');
+    const preench = criarEl('div', 'barra-preenchimento');
+    preench.style.width = `${percentual(atual, max)}%`;
+    trilho.appendChild(preench);
+
+    item.appendChild(cab);
+    item.appendChild(trilho);
+    return item;
+  }
+
+  function criarCartaoMaculado(maculado) {
+    const resumo = calcularResumo(maculado);
+    const nomeClasse = resolverNomeClasse(maculado);
+    const nomeOrigem = resolverNomeOrigem(maculado);
+    const temp = window.NOVA_TEMPORADAS?.obterPorId(maculado.temporadaId);
+
+    const card = criarEl('article', 'mac-card');
+
+    /* Topo com retrato e metadados */
+    const topo = criarEl('div', 'mac-card-topo');
+    const avatar = criarEl('div', 'mac-avatar');
+
+    if (maculado.retrato) {
+      const img = document.createElement('img');
+      img.src = maculado.retrato;
+      img.alt = maculado.nome;
+      img.addEventListener('error', () => {
+        avatar.textContent = (maculado.nome || 'M').charAt(0).toUpperCase();
+      }, { once: true });
+      avatar.appendChild(img);
+    } else {
+      avatar.textContent = (maculado.nome || 'M').charAt(0).toUpperCase();
+    }
+
+    const meta = criarEl('div', 'mac-card-meta');
+    meta.appendChild(criarEl('div', 'mac-card-nome', maculado.nome));
+    meta.appendChild(criarEl('div', 'mac-card-sub', `${nomeClasse} • ${nomeOrigem}`));
+
+    const selos = criarEl('div', 'mac-card-selos');
+    selos.appendChild(criarEl('span', 'selo selo-dourado', `Nív. ${maculado.nivel || 1}`));
+    if (temp) {
+      selos.appendChild(criarEl('span', 'selo', `Temp. ${temp.numeroRomano}`));
+    }
+    if (maculado.jogador) {
+      selos.appendChild(criarEl('span', 'selo', maculado.jogador));
+    }
+    meta.appendChild(selos);
+
+    topo.appendChild(avatar);
+    topo.appendChild(meta);
+
+    /* Mini barras PV / PM / EST */
+    const miniBarras = criarEl('div', 'mac-mini-barras');
+    miniBarras.appendChild(criarMiniBarra('PV', 'barra-pv', resumo.pvAtual, resumo.recursos.pvMax));
+    miniBarras.appendChild(criarMiniBarra('PM', 'barra-pm', resumo.pmAtual, resumo.recursos.pmMax));
+    miniBarras.appendChild(criarMiniBarra('EST', 'barra-est', resumo.estAtual, resumo.recursos.estMax));
+
+    /* Ações */
+    const acoes = criarEl('div', 'mac-card-acoes');
+
+    const linkFicha = criarEl('a', 'btn btn-dourado btn-acessar', 'Acessar Ficha');
+    linkFicha.href = `ficha.html?id=${encodeURIComponent(maculado.id)}`;
+
+    const btnDup = criarEl('button', 'btn btn-fantasma btn-icone', 'Duplicar');
+    btnDup.type = 'button';
+    btnDup.addEventListener('click', () => {
+      const novo = duplicar(maculado.id);
+      if (novo) {
+        renderizarLista();
+        window.NOVA?.toast?.(`Cópia criada: ${novo.nome}`);
+      }
+    });
+
+    const btnDel = criarEl('button', 'btn btn-perigo btn-icone', 'Excluir');
+    btnDel.type = 'button';
+    btnDel.addEventListener('click', () => {
+      const ok = window.confirm(`Deseja realmente excluir o Maculado "${maculado.nome}"?`);
+      if (!ok) return;
+      if (remover(maculado.id)) {
+        renderizarLista();
+        window.NOVA?.toast?.(`"${maculado.nome}" foi removido.`);
+      }
+    });
+
+    acoes.appendChild(linkFicha);
+    acoes.appendChild(btnDup);
+    acoes.appendChild(btnDel);
+
+    card.appendChild(topo);
+    card.appendChild(miniBarras);
+    card.appendChild(acoes);
+    return card;
+  }
+
+  function renderizarLista() {
+    if (!els.lista) return;
+
+    const todos = listarDoUsuario();
+    const busca = termoBusca.trim().toLowerCase();
+
+    const filtrados = busca
+      ? todos.filter((m) => {
+          const texto = [
+            m.nome,
+            m.jogador,
+            resolverNomeClasse(m),
+            resolverNomeOrigem(m)
+          ].join(' ').toLowerCase();
+          return texto.includes(busca);
+        })
+      : todos;
+
+    if (els.contador) {
+      els.contador.textContent = `${todos.length} ${todos.length === 1 ? 'Maculado' : 'Maculados'}`;
+    }
+
+    els.lista.textContent = '';
+
+    if (filtrados.length === 0) {
+      const vazio = criarEl('div', 'estado-vazio pilha-sm');
+      vazio.appendChild(
+        criarEl(
+          'p',
+          '',
+          todos.length === 0
+            ? 'Nenhum Maculado forjado ainda nesta conta.'
+            : 'Nenhum Maculado encontrado para essa busca.'
+        )
+      );
+
+      if (todos.length === 0) {
+        const btnCriarVazio = criarEl('button', 'btn btn-dourado', '+ Criar Primeiro Maculado');
+        btnCriarVazio.type = 'button';
+        btnCriarVazio.addEventListener('click', () => abrirCriador());
+        vazio.appendChild(btnCriarVazio);
+      }
+
+      els.lista.appendChild(vazio);
+      return;
+    }
+
+    filtrados.forEach((maculado) => {
+      els.lista.appendChild(criarCartaoMaculado(maculado));
+    });
+  }
+
+  /* ---------- Alternância entre Lista e Criador ---------- */
+  function mostrarLista() {
+    if (els.telaLista) els.telaLista.classList.remove('oculto');
+    if (els.telaCriador) els.telaCriador.classList.add('oculto');
+    renderizarLista();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function abrirCriador() {
+    if (els.telaLista) els.telaLista.classList.add('oculto');
+    if (els.telaCriador) els.telaCriador.classList.remove('oculto');
+    window.dispatchEvent(new CustomEvent('nova:abrir-criador-maculado'));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  window.NOVA_MACULADOS_UI = {
+    mostrarLista,
+    abrirCriador,
+    renderizarLista
+  };
+
+  /* ---------- Inicialização (somente quando a página possui a lista) ---------- */
+  function iniciarTelaLista() {
+    const listaEl = document.getElementById('mac-lista-container');
+    if (!listaEl) return;
+
+    els = {
+      telaLista: document.getElementById('tela-lista-maculados'),
+      telaCriador: document.getElementById('tela-criador-maculado'),
+      busca: document.getElementById('mac-busca'),
+      contador: document.getElementById('mac-contador'),
+      lista: listaEl,
+      btnNovo: document.getElementById('btn-novo-maculado')
+    };
+
+    if (els.busca) {
+      els.busca.addEventListener('input', (e) => {
+        termoBusca = e.target.value || '';
+        renderizarLista();
+      });
+    }
+
+    if (els.btnNovo) {
+      els.btnNovo.addEventListener('click', abrirCriador);
+    }
+
+    window.addEventListener('nova:auth-mudou', renderizarLista);
+    window.addEventListener('nova:maculados-mudou', renderizarLista);
+
+    /* Permite abrir direto o criador via URL: maculados.html?novo=1 */
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('novo') === '1') {
+      abrirCriador();
+    } else {
+      renderizarLista();
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', iniciarTelaLista);
+  } else {
+    iniciarTelaLista();
+  }
+})();

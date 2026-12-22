@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b0b0c">
+  <title>Códice • N.O.V.A — Coroa de Cinzas</title>
+
+  <!-- Fontes de Grimório (com fallback offline em tema-livro.css) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  >
+
+  <!-- Estilos -->
+  <link rel="stylesheet" href="css/tema-livro.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/codice.css">
+</head>
+<body data-pagina="codice">
+  <!-- Cabeçalho e Gaveta Lateral são injetados por js/menu-atalhos.js -->
+
+  <main class="conteudo-principal">
+    <section class="pilha">
+      <div class="card-livro cod-cabecalho">
+        <div class="cod-cabecalho-topo">
+          <div>
+            <h1>Códice</h1>
+            <p class="texto-suave">
+              Bestiário, chefes de múltiplas fases, NPCs e registros de lore por temporada.
+            </p>
+          </div>
+          <span id="cod-contador" class="selo selo-dourado">0 Registros</span>
+        </div>
+
+        <input
+          id="cod-busca"
+          type="search"
+          placeholder="Buscar por nome, local, chefe, NPC ou lore..."
+          aria-label="Buscar no Códice"
+        >
+
+        <div class="cod-acoes-topo">
+          <button id="btn-cod-novo" type="button" class="btn btn-dourado">
+            + Novo Registro
+          </button>
+        </div>
+
+        <!-- Trilha de navegação (Temporadas > Lista > Ficha) -->
+        <nav
+          id="cod-breadcrumb"
+          class="cod-breadcrumb"
+          aria-label="Navegação do Códice"
+        ></nav>
+      </div>
+
+      <!-- Conteúdo dinâmico dos 3 níveis -->
+      <div id="cod-conteudo" class="pilha"></div>
+    </section>
+  </main>
+
+  <!-- Modal de Criação / Edição de Registro Local -->
+  <div
+    id="cod-modal-backdrop"
+    class="cod-modal-backdrop oculto"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="cod-modal-titulo"
+  >
+    <div class="cod-modal">
+      <div class="cod-modal-cab">
+        <h3 id="cod-modal-titulo">Novo Registro</h3>
+        <button
+          id="cod-modal-fechar"
+          type="button"
+          class="btn btn-fantasma btn-compacto"
+          aria-label="Fechar janela"
+        >
+          Fechar
+        </button>
+      </div>
+      <div id="cod-modal-corpo" class="pilha-sm"></div>
+    </div>
+  </div>
+
+  <footer class="rodape-nova">
+    N.O.V.A • Coroa de Cinzas — Códice do Mundo
+  </footer>
+
+  <!-- 1. Base e Autenticação -->
+  <script src="js/firebase-config.js"></script>
+  <script src="js/menu-atalhos.js"></script>
+
+  <!-- 2. Motor de Regras e Temporadas -->
+  <script src="dados/sistema-config.js"></script>
+  <script src="dados/temporadas.js"></script>
+
+  <!-- 3. Arquivos de Dados do Códice (adicione futuras temporadas aqui) -->
+  <script src="dados/codice/temp1-camelot.js"></script>
+
+  <!-- 4. Lógica da Tela do Códice -->
+  <script src="js/codice.js"></script>
+</body>
+</html>

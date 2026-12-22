@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b0b0c">
+  <title>Homebrew • N.O.V.A — Coroa de Cinzas</title>
+
+  <!-- Fontes de Grimório (com fallback offline em tema-livro.css) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  >
+
+  <!-- Estilos -->
+  <link rel="stylesheet" href="css/tema-livro.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/homebrew.css">
+</head>
+<body data-pagina="homebrew">
+  <!-- Cabeçalho e Gaveta Lateral são injetados por js/menu-atalhos.js -->
+
+  <main class="conteudo-principal">
+    <section class="pilha">
+      <div class="card-livro hb-cabecalho">
+        <div class="hb-cabecalho-topo">
+          <div>
+            <h1>Homebrew</h1>
+            <p class="texto-suave">
+              Itens, equipamentos, magias, orações e habilidades extras da sua mesa — classificados por raridade.
+            </p>
+          </div>
+          <span id="hb-contador" class="selo selo-dourado">0 Registros</span>
+        </div>
+
+        <input
+          id="hb-busca"
+          type="search"
+          placeholder="Buscar por nome, categoria, raridade, dano ou efeito..."
+          aria-label="Buscar no Homebrew"
+        >
+
+        <div class="hb-acoes-topo">
+          <button id="btn-hb-novo" type="button" class="btn btn-dourado">
+            + Criar Homebrew
+          </button>
+        </div>
+
+        <!-- Filtros de Categoria e Raridade -->
+        <div class="hb-filtros-bloco">
+          <div id="hb-filtros-categoria" class="hb-filtros" aria-label="Filtrar por categoria"></div>
+          <div id="hb-filtros-raridade" class="hb-filtros" aria-label="Filtrar por raridade"></div>
+        </div>
+      </div>
+
+      <!-- Grade dinâmica de Homebrews -->
+      <div id="hb-lista" class="hb-lista"></div>
+    </section>
+  </main>
+
+  <!-- Modal de Detalhes, Criação/Edição e Envio para Maculado -->
+  <div
+    id="hb-modal-backdrop"
+    class="hb-modal-backdrop oculto"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="hb-modal-titulo"
+  >
+    <div class="hb-modal">
+      <div class="hb-modal-cab">
+        <h3 id="hb-modal-titulo">Homebrew</h3>
+        <button
+          id="hb-modal-fechar"
+          type="button"
+          class="btn btn-fantasma hb-btn-compacto"
+          aria-label="Fechar janela"
+        >
+          Fechar
+        </button>
+      </div>
+      <div id="hb-modal-corpo" class="pilha-sm"></div>
+    </div>
+  </div>
+
+  <footer class="rodape-nova">
+    N.O.V.A • Coroa de Cinzas — Oficina Homebrew
+  </footer>
+
+  <!-- 1. Base e Autenticação -->
+  <script src="js/firebase-config.js"></script>
+  <script src="js/menu-atalhos.js"></script>
+
+  <!-- 2. Motor de Regras e Integração com Maculados (para o botão + Ficha) -->
+  <script src="dados/sistema-config.js"></script>
+  <script src="js/maculados-lista.js"></script>
+
+  <!-- 3. Pacotes de Dados Homebrew (adicione seus arquivos definitivos aqui) -->
+  <script src="dados/homebrew/itens.js"></script>
+
+  <!-- 4. Lógica da Tela Homebrew -->
+  <script src="js/homebrew.js"></script>
+</body>
+</html>

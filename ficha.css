@@ -1,0 +1,966 @@
+/* =========================================================
+   N.O.V.A • COROA DE CINZAS — FICHA ABERTA DO MACULADO
+   Arquivo: css/ficha.css
+   Compatível com: css/tema-livro.css e css/layout.css
+   ========================================================= */
+
+/* ---------- Barra Superior da Ficha ---------- */
+.ficha-topo-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.ficha-topo-acoes {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.btn-compacto {
+  padding: 0.45rem 0.72rem;
+  font-size: 0.8rem;
+  line-height: 1.2;
+}
+
+/* ---------- Cabeçalho / Identidade do Maculado ---------- */
+.ficha-heroi {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  background:
+    radial-gradient(circle at top right, rgba(201, 162, 85, 0.12), transparent 60%),
+    var(--bg-superficie);
+}
+
+.ficha-heroi-topo {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.ficha-retrato-btn {
+  width: 78px;
+  height: 78px;
+  padding: 0;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 2.5px solid var(--dourado);
+  background: var(--bg-elevado);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--fonte-titulo);
+  font-size: 1.75rem;
+  color: var(--dourado-claro);
+  cursor: pointer;
+  position: relative;
+  transition: transform 0.15s ease, box-shadow var(--transicao);
+}
+
+.ficha-retrato-btn:hover {
+  box-shadow: 0 0 14px rgba(201, 162, 85, 0.35);
+}
+
+.ficha-retrato-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ficha-identidade {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.ficha-nome-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.ficha-nome {
+  font-family: var(--fonte-titulo);
+  font-size: 1.32rem;
+  line-height: 1.2;
+  color: var(--dourado-claro);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ficha-subtitulo {
+  font-size: 0.88rem;
+  color: var(--texto-secundario);
+}
+
+.ficha-selos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.2rem;
+}
+
+.ficha-objetivo {
+  padding: 0.55rem 0.75rem;
+  border-left: 2px solid var(--borda-dourada);
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 0 var(--raio-sm) var(--raio-sm) 0;
+  font-style: italic;
+  font-size: 0.9rem;
+  color: var(--texto-secundario);
+}
+
+/* ---------- Barras Interativas PV / PM / EST ---------- */
+.ficha-barras-wrap {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.65rem;
+}
+
+.ficha-barra-card {
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-md);
+  padding: 0.68rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.ficha-barra-card.barra-pv { border-color: rgba(201, 50, 58, 0.5); }
+.ficha-barra-card.barra-pm { border-color: rgba(108, 92, 231, 0.5); }
+.ficha-barra-card.barra-est { border-color: rgba(47, 158, 102, 0.5); }
+
+.ficha-barra-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.ficha-barra-rotulo {
+  font-family: var(--fonte-titulo);
+  font-size: 0.85rem;
+  letter-spacing: 0.05em;
+  color: var(--texto-principal);
+}
+
+.ficha-barra-valor-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.ficha-barra-numeros {
+  font-family: var(--fonte-titulo);
+  font-size: 0.98rem;
+  color: var(--dourado-claro);
+}
+
+.ficha-barra-bonus {
+  font-size: 0.72rem;
+  color: #8ce5b4;
+}
+
+.ficha-barra-card .barra-trilho {
+  height: 12px;
+}
+
+.ficha-barra-controles {
+  display: flex;
+  align-items: center;
+  gap: 0.32rem;
+  flex-wrap: wrap;
+}
+
+.btn-recurso {
+  min-width: 36px;
+  padding: 0.32rem 0.48rem;
+  border-radius: var(--raio-sm);
+  border: 1px solid var(--borda-sutil);
+  background: var(--bg-input);
+  color: var(--texto-principal);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color var(--transicao), background var(--transicao);
+}
+
+.btn-recurso:hover {
+  border-color: var(--borda-dourada);
+}
+
+.btn-recurso.cheio {
+  margin-left: auto;
+  border-color: var(--borda-dourada);
+  color: var(--dourado-claro);
+}
+
+.input-recurso-atual {
+  width: 58px;
+  padding: 0.28rem 0.38rem;
+  text-align: center;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+/* ---------- Status Secundários (Defesa, Mov., Carga, Chroma) ---------- */
+.ficha-grade-status {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.status-box {
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-sm);
+  padding: 0.6rem 0.65rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.15rem;
+}
+
+.status-box.sobrecarga {
+  border-color: rgba(217, 83, 79, 0.8);
+  background: rgba(201, 50, 58, 0.12);
+}
+
+.status-rotulo {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--texto-suave);
+}
+
+.status-valor {
+  font-family: var(--fonte-titulo);
+  font-size: 1.18rem;
+  color: var(--dourado-claro);
+}
+
+.status-detalhe {
+  font-size: 0.72rem;
+  color: var(--texto-secundario);
+}
+
+.chroma-controles {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.1rem;
+}
+
+.chroma-controles input {
+  width: 72px;
+  padding: 0.22rem 0.35rem;
+  text-align: center;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+/* ---------- Frascos e Descansos ---------- */
+.ficha-frascos-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.frasco-box {
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-sm);
+  padding: 0.62rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.frasco-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.frasco-nome {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--texto-principal);
+}
+
+.frasco-qtd {
+  font-family: var(--fonte-titulo);
+  font-size: 0.92rem;
+  color: var(--dourado-claro);
+}
+
+.frasco-acoes {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.frasco-acoes .btn-recurso {
+  flex: 1;
+  min-width: 0;
+}
+
+.descansos-linha {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+/* ---------- Condições Ativas ---------- */
+.ficha-condicoes-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.condicao-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid rgba(201, 50, 58, 0.55);
+  background: rgba(201, 50, 58, 0.14);
+  color: #f3b4b7;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.condicao-chip button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 0.88rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+
+/* ---------- Barra de Modo de Rolagem ---------- */
+.rolagem-modo-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.modo-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.modo-chip {
+  padding: 0.38rem 0.65rem;
+  border-radius: var(--raio-sm);
+  border: 1px solid var(--borda-sutil);
+  background: var(--bg-elevado);
+  color: var(--texto-secundario);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--transicao), border-color var(--transicao), color var(--transicao);
+}
+
+.modo-chip.ativo {
+  background: var(--dourado-suave);
+  border-color: var(--dourado-claro);
+  color: var(--dourado-claro);
+}
+
+.modo-chip.critico.ativo {
+  background: rgba(201, 50, 58, 0.22);
+  border-color: #d9534f;
+  color: #ffd0d2;
+}
+
+/* Painel do Último Resultado de Rolagem */
+.ficha-rolagem-painel {
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-dourada);
+  border-radius: var(--raio-md);
+  padding: 0.75rem 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.ficha-rolagem-painel.critico {
+  border-color: var(--dourado-claro);
+  box-shadow: 0 0 16px rgba(235, 208, 140, 0.22);
+}
+
+.ficha-rolagem-painel.falha-critica {
+  border-color: #d9534f;
+  background: rgba(201, 50, 58, 0.14);
+}
+
+.rolagem-detalhes {
+  min-width: 0;
+  flex: 1;
+}
+
+.rolagem-titulo {
+  font-family: var(--fonte-titulo);
+  font-size: 0.9rem;
+  color: var(--dourado-claro);
+}
+
+.rolagem-formula {
+  font-size: 0.8rem;
+  color: var(--texto-secundario);
+  margin-top: 0.12rem;
+  word-break: break-word;
+}
+
+.rolagem-total {
+  font-family: var(--fonte-titulo);
+  font-size: 1.85rem;
+  line-height: 1;
+  color: var(--texto-principal);
+  flex-shrink: 0;
+  min-width: 48px;
+  text-align: right;
+}
+
+/* ---------- Navegação das 5 Abas Internas ---------- */
+.ficha-abas-nav {
+  display: flex;
+  gap: 0.42rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+  scrollbar-width: thin;
+}
+
+.ficha-aba-btn {
+  flex: 1 0 auto;
+  min-width: 86px;
+  padding: 0.62rem 0.75rem;
+  border-radius: var(--raio-sm);
+  border: 1px solid var(--borda-sutil);
+  background: var(--bg-elevado);
+  color: var(--texto-secundario);
+  font-family: var(--fonte-titulo);
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-align: center;
+  cursor: pointer;
+  transition: background var(--transicao), border-color var(--transicao), color var(--transicao);
+}
+
+.ficha-aba-btn:hover {
+  border-color: var(--borda-dourada);
+  color: var(--texto-principal);
+}
+
+.ficha-aba-btn.ativa {
+  background: var(--dourado-suave);
+  border-color: var(--dourado-claro);
+  color: var(--dourado-claro);
+}
+
+/* ---------- Aba 1: Os 8 Atributos ---------- */
+.ficha-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.ficha-stat-card {
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-md);
+  padding: 0.7rem 0.62rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.ficha-stat-cab {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.3rem;
+}
+
+.ficha-stat-sigla {
+  font-family: var(--fonte-titulo);
+  font-size: 0.96rem;
+  color: var(--dourado-claro);
+}
+
+.ficha-stat-nome {
+  font-size: 0.74rem;
+  color: var(--texto-suave);
+}
+
+.ficha-stat-controle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+}
+
+.ficha-stat-num {
+  font-family: var(--fonte-titulo);
+  font-size: 1.45rem;
+  color: var(--texto-principal);
+}
+
+.ficha-stat-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--raio-sm);
+  border: 1px solid var(--borda-dourada);
+  background: var(--bg-input);
+  color: var(--dourado-claro);
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ficha-stat-escala {
+  font-size: 0.72rem;
+  color: var(--texto-secundario);
+  text-align: center;
+}
+
+.ficha-stat-acoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+
+.ficha-stat-acoes .btn {
+  padding: 0.36rem 0.3rem;
+  font-size: 0.72rem;
+}
+
+.ficha-campos-texto {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.65rem;
+}
+
+/* ---------- Aba 2: Perícias ---------- */
+.pericias-filtro-linha {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.pericias-filtro-linha input {
+  flex: 1 1 160px;
+}
+
+.pericias-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.pericia-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.45rem 0.6rem;
+  align-items: center;
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-sm);
+  padding: 0.6rem 0.7rem;
+}
+
+.pericia-info {
+  min-width: 0;
+}
+
+.pericia-nome {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--texto-principal);
+}
+
+.pericia-meta {
+  font-size: 0.74rem;
+  color: var(--texto-suave);
+}
+
+.pericia-total {
+  font-family: var(--fonte-titulo);
+  font-size: 1.15rem;
+  color: var(--dourado-claro);
+  text-align: right;
+  min-width: 42px;
+}
+
+.pericia-controles {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.pericia-controles select {
+  flex: 1 1 118px;
+  padding: 0.36rem 0.48rem;
+  font-size: 0.8rem;
+}
+
+.pericia-outros {
+  width: 66px;
+  padding: 0.36rem 0.4rem;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+/* ---------- Aba 3: Combate & Ações de Arma ---------- */
+.combate-resumo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.combate-bonus-box {
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-sm);
+  padding: 0.55rem 0.45rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.combate-bonus-box label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--texto-suave);
+}
+
+.combate-bonus-box input {
+  width: 62px;
+  padding: 0.28rem 0.35rem;
+  text-align: center;
+  font-weight: 700;
+}
+
+.lista-cards-ficha {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.ataque-card {
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-dourada);
+  border-radius: var(--raio-md);
+  padding: 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.ataque-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.ataque-nome {
+  font-family: var(--fonte-titulo);
+  font-size: 1rem;
+  color: var(--dourado-claro);
+}
+
+.ataque-selos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.ataque-acoes-btns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.acoes-arma-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--borda-sutil);
+}
+
+.acao-arma-subcard {
+  background: var(--bg-input);
+  border: 1px solid var(--borda-sutil);
+  border-left: 2px solid var(--dourado);
+  border-radius: 0 var(--raio-sm) var(--raio-sm) 0;
+  padding: 0.5rem 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.acao-arma-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--texto-principal);
+}
+
+/* ---------- Aba 4: Habilidades & Graças ---------- */
+.hab-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.hab-card {
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-md);
+  padding: 0.78rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
+.hab-card.fonte-graca {
+  border-color: rgba(108, 92, 231, 0.55);
+}
+
+.hab-card.fonte-origem {
+  border-color: rgba(58, 167, 109, 0.45);
+}
+
+.hab-cab {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.hab-nome {
+  font-family: var(--fonte-titulo);
+  font-size: 0.96rem;
+  color: var(--dourado-claro);
+}
+
+/* ---------- Aba 5: Inventário ---------- */
+.inv-resumo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  padding: 0.65rem 0.75rem;
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-sm);
+}
+
+.inv-item-card {
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-md);
+  padding: 0.78rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.48rem;
+}
+
+.inv-item-card.equipado {
+  border-color: var(--dourado-claro);
+  background: rgba(201, 162, 85, 0.08);
+}
+
+.inv-item-card.raridade-raro {
+  border-color: rgba(102, 153, 255, 0.6);
+}
+
+.inv-item-card.raridade-oculto {
+  border-color: rgba(168, 95, 224, 0.65);
+}
+
+.selo-raridade-comum {
+  border-color: var(--borda-sutil);
+  color: var(--texto-secundario);
+}
+
+.selo-raridade-raro {
+  border-color: rgba(102, 153, 255, 0.7);
+  color: #a3c2ff;
+  background: rgba(70, 115, 210, 0.16);
+}
+
+.selo-raridade-oculto {
+  border-color: rgba(168, 95, 224, 0.75);
+  color: #dbb0ff;
+  background: rgba(130, 65, 190, 0.18);
+}
+
+.inv-item-rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--borda-sutil);
+}
+
+.inv-qtd-controle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+}
+
+.inv-bonus-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.pilula-bonus {
+  padding: 0.15rem 0.44rem;
+  border-radius: var(--raio-sm);
+  border: 1px solid rgba(58, 167, 109, 0.5);
+  background: rgba(58, 167, 109, 0.14);
+  color: #8ce5b4;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+/* ---------- Modal Genérico da Ficha ---------- */
+.ficha-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(5, 5, 7, 0.8);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0.75rem;
+}
+
+.ficha-modal-backdrop.oculto {
+  display: none;
+}
+
+.ficha-modal {
+  width: 100%;
+  max-width: 560px;
+  max-height: 88vh;
+  overflow-y: auto;
+  background: var(--bg-superficie);
+  border: 1px solid var(--borda-dourada);
+  border-radius: var(--raio-md);
+  padding: 1rem;
+  box-shadow: var(--sombra-card);
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.ficha-modal-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--borda-sutil);
+}
+
+.modal-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.catalogo-opcao {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.65rem;
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-sm);
+}
+
+.historico-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.historico-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.55rem 0.68rem;
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-sm);
+  font-size: 0.84rem;
+}
+
+.historico-item strong {
+  font-family: var(--fonte-titulo);
+  font-size: 1.05rem;
+  color: var(--dourado-claro);
+}
+
+/* ---------- Responsivo (Tablet / Desktop) ---------- */
+@media (min-width: 640px) {
+  .ficha-barras-wrap {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .ficha-grade-status {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .ficha-stats-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .ficha-campos-texto {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ficha-modal-backdrop {
+    align-items: center;
+  }
+}

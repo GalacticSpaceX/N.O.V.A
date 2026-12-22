@@ -1,0 +1,312 @@
+/* =========================================================
+   N.O.V.A • COROA DE CINZAS — TEMA LIVRO VELHO (DARK)
+   Arquivo: css/tema-livro.css
+   ========================================================= */
+
+:root {
+  /* Paleta Principal */
+  --bg-principal: #0b0b0c;
+  --bg-superficie: #141418;
+  --bg-elevado: #1c1c22;
+  --bg-input: #101014;
+
+  /* Textos */
+  --texto-principal: #e6e7eb;
+  --texto-secundario: #a4a7b2;
+  --texto-suave: #757885;
+
+  /* Dourado (Títulos, Bordas de Destaque e Botões) */
+  --dourado: #c9a255;
+  --dourado-claro: #ebd08c;
+  --dourado-escuro: #8f6f32;
+  --dourado-suave: rgba(201, 162, 85, 0.16);
+
+  /* Bordas */
+  --borda-sutil: rgba(230, 231, 235, 0.10);
+  --borda-dourada: rgba(201, 162, 85, 0.38);
+
+  /* Cores Preservadas das Barras (PV / PM / EST) */
+  --cor-pv: #c9323a;
+  --cor-pv-fundo: rgba(201, 50, 58, 0.20);
+  --cor-pm: #6c5ce7;
+  --cor-pm-fundo: rgba(108, 92, 231, 0.22);
+  --cor-est: #2f9e66;
+  --cor-est-fundo: rgba(47, 158, 102, 0.20);
+
+  /* Estados e Selos */
+  --cor-perigo: #d64545;
+  --cor-sucesso: #3aa76d;
+  --cor-raro: #a970ff;
+  --cor-oculto: #d97706;
+
+  /* Tipografia (com fallback offline para mobile) */
+  --fonte-titulo: 'Cinzel', 'Georgia', 'Times New Roman', serif;
+  --fonte-grimorio: 'Crimson Text', 'Georgia', serif;
+  --fonte-texto: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Medidas e Sombras */
+  --raio-sm: 6px;
+  --raio-md: 10px;
+  --raio-lg: 14px;
+  --sombra-card: 0 6px 20px rgba(0, 0, 0, 0.55);
+  --transicao: 0.2s ease;
+}
+
+/* Reset Base */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background-color: var(--bg-principal);
+  background-image:
+    radial-gradient(circle at top center, rgba(201, 162, 85, 0.07), transparent 45%),
+    linear-gradient(180deg, #0b0b0c 0%, #0f0f12 100%);
+  color: var(--texto-principal);
+  font-family: var(--fonte-texto);
+  line-height: 1.55;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Tipografia */
+h1, h2, h3, h4, .titulo-livro {
+  font-family: var(--fonte-titulo);
+  color: var(--dourado-claro);
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+h1 { font-size: 1.65rem; }
+h2 { font-size: 1.3rem; }
+h3 { font-size: 1.08rem; }
+h4 { font-size: 0.96rem; }
+
+p {
+  color: var(--texto-principal);
+}
+
+.texto-suave {
+  color: var(--texto-secundario);
+  font-size: 0.92rem;
+}
+
+.texto-grimorio {
+  font-family: var(--fonte-grimorio);
+  font-size: 1.06rem;
+  line-height: 1.65;
+}
+
+a {
+  color: var(--dourado-claro);
+  text-decoration: none;
+  transition: color var(--transicao);
+}
+
+a:hover {
+  color: var(--dourado);
+}
+
+/* Cartões e Divisores */
+.card-livro {
+  background: var(--bg-superficie);
+  border: 1px solid var(--borda-dourada);
+  border-radius: var(--raio-md);
+  padding: 1rem;
+  box-shadow: var(--sombra-card);
+}
+
+.card-sutil {
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-md);
+  padding: 0.9rem;
+}
+
+.divisor-dourado {
+  border: 0;
+  height: 1px;
+  margin: 1rem 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--dourado),
+    transparent
+  );
+  opacity: 0.65;
+}
+
+/* Botões */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.65rem 1rem;
+  border-radius: var(--raio-sm);
+  border: 1px solid transparent;
+  font-family: var(--fonte-texto);
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--transicao), border-color var(--transicao), transform 0.1s ease;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-dourado {
+  background: linear-gradient(180deg, var(--dourado-claro) 0%, var(--dourado) 100%);
+  color: #11100c;
+  border-color: var(--dourado-claro);
+}
+
+.btn-dourado:hover {
+  filter: brightness(1.06);
+}
+
+.btn-contorno {
+  background: transparent;
+  color: var(--dourado-claro);
+  border-color: var(--borda-dourada);
+}
+
+.btn-contorno:hover {
+  background: var(--dourado-suave);
+}
+
+.btn-fantasma {
+  background: var(--bg-elevado);
+  color: var(--texto-principal);
+  border-color: var(--borda-sutil);
+}
+
+.btn-fantasma:hover {
+  border-color: var(--borda-dourada);
+}
+
+.btn-perigo {
+  background: rgba(214, 69, 69, 0.16);
+  color: #ff8f8f;
+  border-color: rgba(214, 69, 69, 0.45);
+}
+
+.btn-bloco {
+  width: 100%;
+}
+
+/* Campos de Formulário */
+input,
+select,
+textarea {
+  width: 100%;
+  background: var(--bg-input);
+  color: var(--texto-principal);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-sm);
+  padding: 0.65rem 0.75rem;
+  font-family: var(--fonte-texto);
+  font-size: 0.95rem;
+  transition: border-color var(--transicao);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--dourado);
+}
+
+label {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--texto-secundario);
+  margin-bottom: 0.3rem;
+}
+
+/* Selos e Etiquetas */
+.selo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border: 1px solid var(--borda-sutil);
+  background: var(--bg-elevado);
+  color: var(--texto-principal);
+}
+
+.selo-dourado {
+  border-color: var(--borda-dourada);
+  background: var(--dourado-suave);
+  color: var(--dourado-claro);
+}
+
+.selo-raro {
+  border-color: rgba(169, 112, 255, 0.5);
+  background: rgba(169, 112, 255, 0.15);
+  color: #d6bcff;
+}
+
+.selo-oculto {
+  border-color: rgba(217, 119, 6, 0.55);
+  background: rgba(217, 119, 6, 0.16);
+  color: #fcd34d;
+}
+
+/* Barras de Recurso Base (PV / PM / EST) */
+.barra-trilho {
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--borda-sutil);
+  background: var(--bg-input);
+}
+
+.barra-preenchimento {
+  height: 100%;
+  transition: width 0.25s ease;
+}
+
+.barra-pv .barra-trilho { background: var(--cor-pv-fundo); }
+.barra-pv .barra-preenchimento { background: var(--cor-pv); }
+
+.barra-pm .barra-trilho { background: var(--cor-pm-fundo); }
+.barra-pm .barra-preenchimento { background: var(--cor-pm); }
+
+.barra-est .barra-trilho { background: var(--cor-est-fundo); }
+.barra-est .barra-preenchimento { background: var(--cor-est); }
+
+/* Estado Vazio */
+.estado-vazio {
+  text-align: center;
+  padding: 1.75rem 1rem;
+  border: 1px dashed var(--borda-dourada);
+  border-radius: var(--raio-md);
+  color: var(--texto-secundario);
+}
+
+.oculto {
+  display: none !important;
+}

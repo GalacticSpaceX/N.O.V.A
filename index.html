@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b0b0c">
+  <title>N.O.V.A • Coroa de Cinzas</title>
+
+  <!-- Fontes de Grimório (com fallback offline em tema-livro.css) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  >
+
+  <!-- Estilos Base -->
+  <link rel="stylesheet" href="css/tema-livro.css">
+  <link rel="stylesheet" href="css/layout.css">
+
+  <style>
+    .hero-prefacio {
+      text-align: center;
+      padding: 1.45rem 1.1rem;
+      background:
+        radial-gradient(circle at top center, rgba(201, 162, 85, 0.12), transparent 62%),
+        var(--bg-superficie);
+    }
+
+    .hero-emblema {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 0.75rem;
+      color: var(--dourado-claro);
+      filter: drop-shadow(0 0 12px rgba(201, 162, 85, 0.25));
+    }
+
+    .hero-emblema svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .hero-subtitulo {
+      margin-top: 0.35rem;
+      font-size: 0.78rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--dourado);
+    }
+
+    .hero-citacao {
+      margin: 0.9rem auto 0;
+      max-width: 52ch;
+      font-style: italic;
+      color: var(--texto-secundario);
+    }
+
+    .sessao-status-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.65rem;
+    }
+
+    .sessao-celula {
+      background: var(--bg-elevado);
+      border: 1px solid var(--borda-sutil);
+      border-radius: var(--raio-sm);
+      padding: 0.7rem 0.75rem;
+    }
+
+    .sessao-rotulo {
+      display: block;
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--texto-suave);
+      margin-bottom: 0.2rem;
+    }
+
+    .sessao-valor {
+      display: block;
+      font-weight: 600;
+      font-size: 0.92rem;
+      color: var(--texto-principal);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .lista-prefacio {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .lista-prefacio li {
+      padding-left: 0.85rem;
+      border-left: 2px solid var(--borda-dourada);
+      color: var(--texto-secundario);
+      font-size: 0.94rem;
+    }
+
+    .lista-prefacio strong {
+      color: var(--dourado-claro);
+      font-weight: 600;
+    }
+
+    .resultado-dado {
+      padding: 0.65rem 0.85rem;
+      border-radius: var(--raio-sm);
+      background: var(--bg-elevado);
+      border: 1px solid var(--borda-dourada);
+      font-size: 0.95rem;
+      text-align: center;
+    }
+  </style>
+</head>
+<body data-pagina="inicio">
+  <!-- Cabeçalho e Gaveta Lateral são injetados por js/menu-atalhos.js -->
+
+  <main class="conteudo-principal">
+    <!-- Capa / Prefácio -->
+    <section class="card-livro hero-prefacio">
+      <div id="inicio-emblema" class="hero-emblema" aria-hidden="true"></div>
+      <h1>N.O.V.A</h1>
+      <p class="hero-subtitulo">Crônicas de Coroa de Cinzas</p>
+      <p class="texto-grimorio hero-citacao">
+        “Entre o brilho que se apaga e o peso das cinzas, cada Maculado grava seu nome
+        nas páginas que restam das Terras Intermédias.”
+      </p>
+      <hr class="divisor-dourado">
+      <div class="linha" style="justify-content: center;">
+        <button id="btn-inicio-menu" type="button" class="btn btn-dourado">
+          Abrir Grimório (Menu)
+        </button>
+      </div>
+    </section>
+
+    <!-- Status da Sessão e Conta -->
+    <section class="card-livro pilha">
+      <div class="linha-espacada">
+        <h2>Sessão do Grimório</h2>
+        <span class="selo selo-dourado">Mobile-First</span>
+      </div>
+
+      <div class="sessao-status-grid">
+        <div class="sessao-celula">
+          <span class="sessao-rotulo">Conta Atual</span>
+          <span id="inicio-conta" class="sessao-valor">Visitante</span>
+        </div>
+        <div class="sessao-celula">
+          <span class="sessao-rotulo">Firebase</span>
+          <span id="inicio-firebase-status" class="sessao-valor">Verificando...</span>
+        </div>
+      </div>
+
+      <p class="texto-suave">
+        Entre com sua conta Google para vincular suas fichas e mesas. O controle de
+        Mestre é reconhecido automaticamente nas campanhas criadas por você.
+      </p>
+
+      <div class="linha">
+        <button id="btn-inicio-entrar" type="button" class="btn btn-dourado btn-bloco">
+          Entrar com Google
+        </button>
+        <button id="btn-inicio-sair" type="button" class="btn btn-contorno btn-bloco oculto">
+          Sair da conta
+        </button>
+      </div>
+    </section>
+
+    <!-- Prefácio / Sobre o N.O.V.A -->
+    <section class="card-livro pilha">
+      <h2>Prefácio da Plataforma</h2>
+      <p class="texto-grimorio">
+        O <strong>N.O.V.A</strong> reúne em um único grimório de bolso tudo o que a mesa
+        precisa para atravessar as sete temporadas de <em>Coroa de Cinzas</em>. Toda a
+        navegação entre os módulos fica concentrada no menu lateral no topo da tela:
+      </p>
+
+      <ul class="lista-prefacio">
+        <li>
+          <strong>Códice:</strong> enciclopédia de NPCs e ameaças organizada por temporada,
+          com filtros combinados e fichas completas.
+        </li>
+        <li>
+          <strong>Maculados:</strong> criação guiada de personagens e ficha aberta com barras
+          de PV, PM e EST, 8 atributos, perícias medievais, combate, habilidades e inventário.
+        </li>
+        <li>
+          <strong>Campanhas:</strong> sala de mesa dividida em cinco frentes — grupo, tabuleiro
+          adaptativo com grade de 1,5m e tokens, combate com iniciativa automática, registro de
+          rolagens e diário de pistas.
+        </li>
+        <li>
+          <strong>Homebrew:</strong> catálogo unificado de equipamentos, magias, orações,
+          feitiçaria, habilidades, origens e classes, pronto para anexar às fichas ou conceder
+          pelo Painel do Mestre.
+        </li>
+      </ul>
+    </section>
+
+    <!-- Teste Rápido de Rolagem -->
+    <section class="card-livro pilha">
+      <div class="linha-espacada">
+        <h3>Teste Rápido de Dado</h3>
+        <span class="selo">1d20</span>
+      </div>
+      <p class="texto-suave">
+        Use o botão abaixo para confirmar que a camada interativa do grimório está ativa no seu navegador.
+      </p>
+      <button id="btn-rolar-d20" type="button" class="btn btn-contorno btn-bloco">
+        Rolar 1d20
+      </button>
+      <div id="resultado-d20" class="resultado-dado oculto" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="rodape-nova">
+    N.O.V.A • Universo Coroa de Cinzas — Grimório Modular Mobile
+  </footer>
+
+  <!-- Scripts na ordem obrigatória -->
+  <script src="js/firebase-config.js"></script>
+  <script src="js/menu-atalhos.js"></script>
+  <script src="js/inicio.js"></script>
+</body>
+</html>

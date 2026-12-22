@@ -1,0 +1,385 @@
+/* =========================================================
+   N.O.V.A • COROA DE CINZAS — ESTILOS DO CÓDICE (3 NÍVEIS)
+   Arquivo: css/codice.css
+   Depende de: css/tema-livro.css, css/layout.css
+   ========================================================= */
+
+.cod-cabecalho {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.cod-cabecalho-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.cod-acoes-topo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Trilha de navegação (Nível 1 > Nível 2 > Nível 3) */
+.cod-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  font-size: 0.84rem;
+  color: var(--texto-suave, #a9a49c);
+}
+
+.cod-crumb-btn {
+  background: none;
+  border: none;
+  padding: 0.15rem 0.25rem;
+  color: var(--ouro, #c9a255);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.cod-crumb-atual {
+  color: var(--texto, #ece7dc);
+  font-weight: 600;
+}
+
+/* ---------- Nível 1: Cards de Temporadas ---------- */
+.cod-temporadas-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.85rem;
+}
+
+@media (min-width: 680px) {
+  .cod-temporadas-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.cod-temp-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 1rem;
+  border-radius: 10px;
+  background: linear-gradient(160deg, rgba(28, 25, 22, 0.96), rgba(16, 16, 20, 0.96));
+  border: 1px solid var(--borda-dourada, rgba(201, 162, 85, 0.35));
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.cod-temp-card:hover,
+.cod-temp-card:focus-visible {
+  transform: translateY(-2px);
+  border-color: var(--ouro, #c9a255);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  outline: none;
+}
+
+.cod-temp-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.cod-temp-titulo {
+  font-family: var(--fonte-titulo, 'Cinzel', serif);
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--ouro-claro, #e3c27a);
+  margin: 0;
+}
+
+.cod-temp-contadores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: auto;
+}
+
+/* ---------- Nível 2: Filtros e Lista de Registros ---------- */
+.cod-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.cod-chip {
+  padding: 0.35rem 0.72rem;
+  border-radius: 999px;
+  border: 1px solid rgba(201, 162, 85, 0.28);
+  background: rgba(20, 20, 25, 0.85);
+  color: var(--texto-suave, #b7b1a6);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.cod-chip.ativo {
+  background: rgba(201, 162, 85, 0.2);
+  border-color: var(--ouro, #c9a255);
+  color: var(--ouro-claro, #f0d494);
+}
+
+.cod-lista {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+}
+
+@media (min-width: 720px) {
+  .cod-lista {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.cod-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.9rem;
+  border-radius: 10px;
+  background: rgba(19, 19, 24, 0.94);
+  border: 1px solid rgba(201, 162, 85, 0.22);
+  cursor: pointer;
+  transition: border-color 0.16s ease, transform 0.14s ease;
+}
+
+.cod-card:hover {
+  border-color: var(--ouro, #c9a255);
+  transform: translateY(-1px);
+}
+
+.cod-card.tipo-chefe {
+  border-color: rgba(196, 69, 69, 0.5);
+  background: linear-gradient(155deg, rgba(44, 18, 22, 0.55), rgba(18, 18, 22, 0.96));
+}
+
+.cod-card-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.cod-card-titulo {
+  font-family: var(--fonte-titulo, 'Cinzel', serif);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--texto, #f2ede3);
+}
+
+.cod-selos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.cod-selo-chefe {
+  background: rgba(185, 45, 55, 0.24);
+  border-color: rgba(220, 82, 92, 0.65);
+  color: #f6a4ab;
+}
+
+.cod-selo-ameaca {
+  background: rgba(168, 72, 48, 0.22);
+  border-color: rgba(210, 108, 74, 0.55);
+  color: #f0b69d;
+}
+
+.cod-selo-npc {
+  background: rgba(58, 106, 168, 0.22);
+  border-color: rgba(102, 156, 222, 0.55);
+  color: #b4d4f7;
+}
+
+.cod-selo-lore {
+  background: rgba(74, 138, 102, 0.2);
+  border-color: rgba(110, 184, 140, 0.5);
+  color: #b8e8ca;
+}
+
+.cod-mini-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 0.82rem;
+  color: var(--texto-suave, #b5afa4);
+}
+
+.cod-mini-stats strong {
+  color: var(--ouro-claro, #e3c27a);
+}
+
+/* ---------- Nível 3: Ficha Completa do Registro ---------- */
+.cod-detalhe-topo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.cod-detalhe-titulo-linha {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.cod-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem;
+}
+
+@media (min-width: 560px) {
+  .cod-stats-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.cod-stat-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.65rem 0.5rem;
+  border-radius: 8px;
+  background: rgba(12, 12, 16, 0.85);
+  border: 1px solid rgba(201, 162, 85, 0.24);
+  text-align: center;
+}
+
+.cod-stat-rotulo {
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--texto-suave, #a7a197);
+}
+
+.cod-stat-valor {
+  font-family: var(--fonte-titulo, 'Cinzel', serif);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--ouro-claro, #e8ca85);
+}
+
+.cod-atributos-linha {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.45rem;
+}
+
+@media (min-width: 560px) {
+  .cod-atributos-linha {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
+
+.cod-secao {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(201, 162, 85, 0.16);
+}
+
+.cod-secao h3 {
+  font-size: 0.95rem;
+  color: var(--ouro-claro, #e3c27a);
+  margin: 0;
+}
+
+.cod-ataque-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.7rem;
+  border-radius: 8px;
+  background: rgba(14, 14, 18, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.cod-ataque-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.cod-fase-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.85rem;
+  border-radius: 9px;
+  background: rgba(40, 16, 20, 0.42);
+  border: 1px solid rgba(208, 78, 88, 0.42);
+}
+
+.cod-rolagem-resultado {
+  padding: 0.7rem 0.85rem;
+  border-radius: 8px;
+  background: rgba(201, 162, 85, 0.12);
+  border: 1px solid var(--ouro, #c9a255);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+/* ---------- Modal de Novo Registro do Códice ---------- */
+.cod-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  background: rgba(6, 6, 8, 0.82);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.cod-modal {
+  width: 100%;
+  max-width: 520px;
+  max-height: 88vh;
+  overflow-y: auto;
+  background: #141418;
+  border: 1px solid var(--borda-dourada, rgba(201, 162, 85, 0.45));
+  border-radius: 12px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.cod-modal-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid rgba(201, 162, 85, 0.2);
+}
+
+.cod-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.6rem;
+}

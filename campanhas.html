@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b0b0c">
+  <title>Campanhas • N.O.V.A — Coroa de Cinzas</title>
+
+  <!-- Fontes de Grimório (com fallback offline em tema-livro.css) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  >
+
+  <!-- Estilos -->
+  <link rel="stylesheet" href="css/tema-livro.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/campanhas.css">
+</head>
+<body data-pagina="campanhas">
+  <!-- Cabeçalho e Gaveta Lateral são injetados por js/menu-atalhos.js -->
+
+  <main class="conteudo-principal">
+    <!-- ==================== TELA 1: LISTA DE CAMPANHAS ==================== -->
+    <section id="tela-lista-campanhas" class="pilha">
+      <div class="card-livro camp-cabecalho">
+        <div class="camp-cabecalho-topo">
+          <div>
+            <h1>Campanhas</h1>
+            <p class="texto-suave">
+              Mesas ativas, tabuleiro tático, encontros e diário de pistas.
+            </p>
+          </div>
+          <span id="camp-contador" class="selo selo-dourado">0 Campanhas</span>
+        </div>
+
+        <input
+          id="camp-busca"
+          type="search"
+          placeholder="Buscar por nome, temporada, código ou mestre..."
+          aria-label="Buscar Campanhas"
+        >
+
+        <div class="camp-acoes-topo">
+          <button id="btn-nova-campanha" type="button" class="btn btn-dourado">
+            + Criar Campanha
+          </button>
+          <button id="btn-entrar-codigo" type="button" class="btn btn-contorno">
+            Entrar por Código
+          </button>
+        </div>
+      </div>
+
+      <div id="camp-lista-container" class="camp-lista"></div>
+    </section>
+
+    <!-- ==================== TELA 2: SALA DA CAMPANHA ==================== -->
+    <section id="tela-sala-campanha" class="pilha oculto">
+      <!-- Cabeçalho da Mesa Aberta -->
+      <div id="camp-sala-topo" class="card-livro camp-sala-topo"></div>
+
+      <!-- Abas Internas (Grupo, Tabuleiro, Combate, Rolagens, Diário) -->
+      <div class="card-livro pilha">
+        <nav
+          id="camp-abas-nav"
+          class="camp-abas-nav"
+          aria-label="Abas da sala de campanha"
+        ></nav>
+        <div id="camp-aba-conteudo" class="pilha"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Reutilizável (Criar/Editar Mesa, Cenários, Tokens, Códice, Itens do Mestre, Diário) -->
+  <div
+    id="camp-modal-backdrop"
+    class="camp-modal-backdrop oculto"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="camp-modal-titulo"
+  >
+    <div class="camp-modal">
+      <div class="camp-modal-cab">
+        <h3 id="camp-modal-titulo">Janela</h3>
+        <button
+          id="camp-modal-fechar"
+          type="button"
+          class="btn btn-fantasma btn-compacto"
+          aria-label="Fechar janela"
+        >
+          Fechar
+        </button>
+      </div>
+      <div id="camp-modal-corpo" class="pilha-sm"></div>
+    </div>
+  </div>
+
+  <footer class="rodape-nova">
+    N.O.V.A • Coroa de Cinzas — Sala de Campanhas
+  </footer>
+
+  <!-- 1. Base e Autenticação -->
+  <script src="js/firebase-config.js"></script>
+  <script src="js/menu-atalhos.js"></script>
+
+  <!-- 2. Motor de Regras e Dados -->
+  <script src="dados/sistema-config.js"></script>
+  <script src="dados/temporadas.js"></script>
+  <script src="dados/origens.js"></script>
+
+  <!-- 3. As 9 Classes Base (Temporada 1) -->
+  <script src="dados/classes/registro.js"></script>
+  <script src="dados/classes/barbaro.js"></script>
+  <script src="dados/classes/guerreiro.js"></script>
+  <script src="dados/classes/feiticeiro.js"></script>
+  <script src="dados/classes/druida.js"></script>
+  <script src="dados/classes/mago.js"></script>
+  <script src="dados/classes/sacerdote.js"></script>
+  <script src="dados/classes/paladino.js"></script>
+  <script src="dados/classes/arqueiro.js"></script>
+  <script src="dados/classes/assassino.js"></script>
+
+  <!-- 4. Amostras de Teste (Homebrew & Códice) -->
+  <script src="dados/homebrew/pacote-teste.js"></script>
+  <script src="dados/codice/temp1-camelot.js"></script>
+
+  <!-- 5. Camada de Maculados (CRUD, cálculo de resumo e compressor de imagem) -->
+  <script src="js/maculados-lista.js"></script>
+
+  <!-- 6. Módulos da Aba Campanhas -->
+  <script src="js/campanhas-core.js"></script>
+  <script src="js/campanhas-grupo.js"></script>
+  <script src="js/campanhas-tabuleiro.js"></script>
+  <script src="js/campanhas-combate.js"></script>
+</body>
+</html>

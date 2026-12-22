@@ -1,0 +1,285 @@
+/* =========================================================
+   N.O.V.A • COROA DE CINZAS — ESTILOS DO HOMEBREW
+   Arquivo: css/homebrew.css
+   Compatível com: css/tema-livro.css e css/layout.css
+   ========================================================= */
+
+.hb-cabecalho {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.hb-cabecalho-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.hb-acoes-topo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.hb-btn-compacto {
+  padding: 0.42rem 0.7rem;
+  font-size: 0.8rem;
+  line-height: 1.2;
+}
+
+/* ---------- Filtros de Categoria e Raridade ---------- */
+.hb-filtros-bloco {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.hb-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.hb-chip {
+  padding: 0.36rem 0.7rem;
+  border-radius: var(--raio-sm, 6px);
+  border: 1px solid var(--borda-sutil, rgba(255, 255, 255, 0.12));
+  background: var(--bg-input, #141418);
+  color: var(--texto-secundario, #b7b1a6);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--transicao, 0.16s ease), border-color var(--transicao, 0.16s ease), color var(--transicao, 0.16s ease);
+}
+
+.hb-chip:hover {
+  border-color: var(--borda-dourada, rgba(201, 162, 85, 0.45));
+  color: var(--texto-principal, #f2ede3);
+}
+
+.hb-chip.ativo {
+  background: var(--dourado-suave, rgba(201, 162, 85, 0.2));
+  border-color: var(--dourado-claro, #e8ca85);
+  color: var(--dourado-claro, #e8ca85);
+}
+
+.hb-chip-raro.ativo {
+  background: rgba(70, 115, 210, 0.2);
+  border-color: rgba(102, 153, 255, 0.78);
+  color: #a3c2ff;
+}
+
+.hb-chip-oculto.ativo {
+  background: rgba(130, 65, 190, 0.22);
+  border-color: rgba(168, 95, 224, 0.8);
+  color: #dbb0ff;
+}
+
+/* ---------- Lista de Cartões ---------- */
+.hb-lista {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+}
+
+.hb-card {
+  background: var(--bg-superficie, #18181d);
+  border: 1px solid var(--borda-sutil, rgba(255, 255, 255, 0.12));
+  border-left: 3px solid var(--borda-dourada, rgba(201, 162, 85, 0.5));
+  border-radius: var(--raio-md, 10px);
+  padding: 0.9rem;
+  box-shadow: var(--sombra-card, 0 4px 16px rgba(0, 0, 0, 0.35));
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  transition: border-color var(--transicao, 0.16s ease), transform 0.14s ease;
+}
+
+.hb-card:hover {
+  border-color: var(--dourado-claro, #e8ca85);
+  transform: translateY(-1px);
+}
+
+.hb-card.raridade-raro {
+  border-left-color: rgba(102, 153, 255, 0.8);
+}
+
+.hb-card.raridade-oculto {
+  border-left-color: rgba(168, 95, 224, 0.85);
+  background:
+    radial-gradient(circle at top right, rgba(130, 65, 190, 0.1), transparent 60%),
+    var(--bg-superficie, #18181d);
+}
+
+.hb-card-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.hb-card-titulo {
+  font-family: var(--fonte-titulo, 'Cinzel', serif);
+  font-size: 1.02rem;
+  color: var(--dourado-claro, #e8ca85);
+  cursor: pointer;
+}
+
+.hb-selos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.hb-selo-comum {
+  border-color: var(--borda-sutil, rgba(255, 255, 255, 0.16));
+  color: var(--texto-secundario, #b7b1a6);
+}
+
+.hb-selo-raro {
+  border-color: rgba(102, 153, 255, 0.7);
+  color: #a3c2ff;
+  background: rgba(70, 115, 210, 0.16);
+}
+
+.hb-selo-oculto {
+  border-color: rgba(168, 95, 224, 0.75);
+  color: #dbb0ff;
+  background: rgba(130, 65, 190, 0.18);
+}
+
+.hb-mini-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  padding-top: 0.38rem;
+  border-top: 1px solid var(--borda-sutil, rgba(255, 255, 255, 0.08));
+  font-size: 0.8rem;
+  color: var(--texto-secundario, #b7b1a6);
+}
+
+.hb-mini-stats strong {
+  color: var(--dourado-claro, #e8ca85);
+}
+
+.hb-card-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.15rem;
+}
+
+/* ---------- Modal (Detalhes, Criação/Edição e Envio para Maculado) ---------- */
+.hb-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(5, 5, 7, 0.82);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0.75rem;
+}
+
+.hb-modal-backdrop.oculto {
+  display: none;
+}
+
+.hb-modal {
+  width: 100%;
+  max-width: 560px;
+  max-height: 88vh;
+  overflow-y: auto;
+  background: var(--bg-superficie, #18181d);
+  border: 1px solid var(--borda-dourada, rgba(201, 162, 85, 0.45));
+  border-radius: var(--raio-md, 10px);
+  padding: 1rem;
+  box-shadow: var(--sombra-card, 0 8px 28px rgba(0, 0, 0, 0.5));
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.hb-modal-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--borda-sutil, rgba(255, 255, 255, 0.12));
+}
+
+.hb-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.hb-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.hb-stat-box {
+  background: var(--bg-input, #141418);
+  border: 1px solid var(--borda-sutil, rgba(255, 255, 255, 0.1));
+  border-radius: var(--raio-sm, 6px);
+  padding: 0.55rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.hb-stat-rotulo {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--texto-suave, #9a948a);
+}
+
+.hb-stat-valor {
+  font-family: var(--fonte-titulo, 'Cinzel', serif);
+  font-size: 0.96rem;
+  color: var(--dourado-claro, #e8ca85);
+}
+
+.hb-bloco-detalhe {
+  background: var(--bg-elevado, #1f1f26);
+  border: 1px solid var(--borda-sutil, rgba(255, 255, 255, 0.1));
+  border-radius: var(--raio-sm, 6px);
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.hb-mac-opcao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.65rem;
+  background: var(--bg-elevado, #1f1f26);
+  border: 1px solid var(--borda-sutil, rgba(255, 255, 255, 0.1));
+  border-radius: var(--raio-sm, 6px);
+}
+
+/* ---------- Responsivo (Tablet / Desktop) ---------- */
+@media (min-width: 640px) {
+  .hb-lista {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hb-stat-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .hb-modal-backdrop {
+    align-items: center;
+  }
+}
