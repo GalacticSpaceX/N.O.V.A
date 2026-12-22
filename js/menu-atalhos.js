@@ -515,6 +515,9 @@
     construirInterface();
     renderizarConta();
     inicializarFirebase();
+    carregarScript('js/firebase-sync.js').catch((erro) => {
+      console.warn('[N.O.V.A] Sincronização online (firebase-sync.js) não carregada:', erro);
+    });
   }
 
   if (document.readyState === 'loading') {
