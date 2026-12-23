@@ -1,5 +1,5 @@
 /* =========================================================
-   N.O.V.A • COROA DE CINZAS — FICHA ABERTA DO MACULADO
+   N.O.V.A • COROA DE CINZAS — FICHA ABERTA DO MACULADO (v4.3)
    Arquivo: css/ficha.css
    Compatível com: css/tema-livro.css e css/layout.css
    ========================================================= */
@@ -416,6 +416,11 @@
   background: rgba(201, 50, 58, 0.14);
 }
 
+.ficha-rolagem-painel.anulado {
+  border-color: rgba(58, 167, 109, 0.75);
+  background: rgba(47, 158, 102, 0.12);
+}
+
 .rolagem-detalhes {
   min-width: 0;
   flex: 1;
@@ -528,6 +533,13 @@
   color: var(--texto-principal);
 }
 
+.ficha-stat-sub {
+  font-size: 0.72rem;
+  color: #8ce5b4;
+  text-align: center;
+  font-weight: 600;
+}
+
 .ficha-stat-btn {
   width: 30px;
   height: 30px;
@@ -635,6 +647,131 @@
   text-align: center;
 }
 
+/* ---------- Aba 3: Posição, Economia de Turno & Ações Universais ---------- */
+.combate-turno-card {
+  background:
+    radial-gradient(circle at top left, rgba(201, 162, 85, 0.08), transparent 60%),
+    var(--bg-elevado);
+  border: 1px solid var(--borda-dourada);
+  border-radius: var(--raio-md);
+  padding: 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.posicao-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.posicao-btn {
+  padding: 0.5rem 0.4rem;
+  border-radius: var(--raio-sm);
+  border: 1px solid var(--borda-sutil);
+  background: var(--bg-input);
+  color: var(--texto-secundario);
+  font-family: var(--fonte-titulo);
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: background var(--transicao), border-color var(--transicao), color var(--transicao);
+}
+
+.posicao-btn.ativa {
+  background: var(--dourado-suave);
+  border-color: var(--dourado-claro);
+  color: var(--dourado-claro);
+}
+
+.posicao-btn.ataque.ativa {
+  background: rgba(201, 50, 58, 0.2);
+  border-color: #d9534f;
+  color: #ffd0d2;
+}
+
+.posicao-btn.defesa.ativa {
+  background: rgba(47, 158, 102, 0.2);
+  border-color: #3aa76d;
+  color: #a9f0c8;
+}
+
+.economia-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.economia-box {
+  background: var(--bg-input);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-sm);
+  padding: 0.45rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.28rem;
+}
+
+.economia-box.zerada {
+  opacity: 0.65;
+  border-color: rgba(201, 50, 58, 0.45);
+}
+
+.economia-rotulo {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--texto-suave);
+}
+
+.economia-valor {
+  font-family: var(--fonte-titulo);
+  font-size: 1.08rem;
+  color: var(--dourado-claro);
+}
+
+.economia-controles {
+  display: flex;
+  gap: 0.25rem;
+  width: 100%;
+}
+
+.economia-controles .btn-recurso {
+  flex: 1;
+  min-width: 0;
+  padding: 0.2rem 0.3rem;
+}
+
+.acoes-univ-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.acoes-univ-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.5rem;
+}
+
+.acao-univ-card {
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-sm);
+  padding: 0.65rem 0.72rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+}
+
+.acao-univ-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
 /* ---------- Aba 3: Combate & Ações de Arma ---------- */
 .combate-resumo-grid {
   display: grid;
@@ -737,7 +874,41 @@
   color: var(--texto-principal);
 }
 
-/* ---------- Aba 4: Habilidades & Graças ---------- */
+/* ---------- Aba 4: Painel de Origem, Habilidades & Graças ---------- */
+.origem-progresso-card {
+  background:
+    radial-gradient(circle at top right, rgba(58, 167, 109, 0.1), transparent 65%),
+    var(--bg-elevado);
+  border: 1px solid rgba(58, 167, 109, 0.45);
+  border-radius: var(--raio-md);
+  padding: 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.origem-arvore-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.origem-arvore-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.55rem;
+  padding: 0.55rem 0.65rem;
+  background: var(--bg-input);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-sm);
+}
+
+.origem-arvore-item.ativa {
+  border-color: var(--dourado-claro);
+  background: rgba(201, 162, 85, 0.08);
+}
+
 .hab-filtros {
   display: flex;
   flex-wrap: wrap;
@@ -907,6 +1078,12 @@
   gap: 0.55rem;
 }
 
+.modal-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
 .catalogo-opcao {
   display: flex;
   align-items: flex-start;
@@ -957,6 +1134,10 @@
   }
 
   .ficha-campos-texto {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .acoes-univ-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
