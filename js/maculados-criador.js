@@ -1,9 +1,10 @@
 /* =========================================================
-   N.O.V.A • COROA DE CINZAS — CRIADOR DE MACULADOS (4 ETAPAS)
+   N.O.V.A • COROA DE CINZAS — CRIADOR DE MACULADOS (4 ETAPAS v4.3)
    Arquivo: js/maculados-criador.js
    Depende de: js/menu-atalhos.js, dados/sistema-config.js,
                dados/temporadas.js, dados/origens.js,
-               dados/classes/registro.js, js/maculados-lista.js
+               dados/acoes-universais.js, dados/classes/registro.js,
+               js/maculados-lista.js
    ========================================================= */
 
 (function () {
@@ -44,6 +45,8 @@
       origemId: '',
       linhagemElemental: '',
       periciaLivreHumano: '',
+      pigmeuTracoId: '',
+      pigmeuStatBonusLivre: '',
       stats: statsPadrao
     };
   }
@@ -84,6 +87,7 @@
       const orig = obterOrigemSelecionada();
       if (orig?.exigeEscolhaLinhagem && !rascunho.linhagemElemental) return false;
       if ((orig?.periciasLivres || 0) > 0 && !rascunho.periciaLivreHumano) return false;
+      if (orig?.exigeEscolhaTraco && (!rascunho.pigmeuTracoId || !rascunho.pigmeuStatBonusLivre)) return false;
       return true;
     }
     if (num === 4) return Boolean(rascunho.classeId && rascunho.origemId);
@@ -95,6 +99,33 @@
     rascunho.stats = window.NOVA_SISTEMA
       ? window.NOVA_SISTEMA.criarStatsPadrao(classe.statsBase)
       : { ...classe.statsBase };
+  }
+
+  function calcularStatsComTracoRascunho() {
+    const base = { ...rascunho.stats };
+    const bonus = { VIG: 0, MEN: 0, FTD: 0, FOR: 0, DES: 0, INT: 0, FE: 0, ARC: 0 };
+
+    if (
+      rascunho.origemId === 'pigmeu' &&
+      rascunho.pigmeuTracoId &&
+      window.NOVA_ORIGENS?.calcularBonusTracoPigmeu
+    ) {
+      const calc = window.NOVA_ORIGENS.calcularBonusTracoPigmeu(
+        base,
+        rascunho.pigmeuTracoId,
+        rascunho.pigmeuStatBonusLivre
+      );
+      Object.keys(bonus).forEach((k) => {
+        bonus[k] = Number(calc[k] || 0);
+      });
+    }
+
+    const efetivos = {};
+    Object.keys(base).forEach((k) => {
+      efetivos[k] = Number(base[k] || 10) + Number(bonus[k] || 0);
+    });
+
+    return { base, bonus, efetivos };
   }
 
   /* ---------- Renderização da Barra de 4 Etapas ---------- */
@@ -141,7 +172,6 @@
     );
     box.appendChild(intro);
 
-    /* Editor de Retrato Próprio */
     const retratoBox = criarEl('div', 'retrato-editor');
     const preview = criarEl('div', 'retrato-preview');
 
@@ -223,7 +253,6 @@
     retratoBox.appendChild(controles);
     box.appendChild(retratoBox);
 
-    /* Nome do Personagem */
     const grpNome = criarEl('div', 'campo-grupo');
     const lblNome = criarEl('label', '', 'Nome do Maculado *');
     lblNome.setAttribute('for', 'criador-nome');
@@ -242,7 +271,6 @@
     grpNome.appendChild(inpNome);
     box.appendChild(grpNome);
 
-    /* Jogador */
     const grpJog = criarEl('div', 'campo-grupo');
     const lblJog = criarEl('label', '', 'Nome do Jogador');
     lblJog.setAttribute('for', 'criador-jogador');
@@ -259,7 +287,6 @@
     grpJog.appendChild(inpJog);
     box.appendChild(grpJog);
 
-    /* Objetivo */
     const grpObj = criarEl('div', 'campo-grupo');
     const lblObj = criarEl('label', '', 'Objetivo do Personagem');
     lblObj.setAttribute('for', 'criador-objetivo');
@@ -294,7 +321,6 @@
     );
     box.appendChild(intro);
 
-    /* Divisórias das 7 Temporadas */
     const temporadas = window.NOVA_TEMPORADAS?.listar?.() || [];
     const abasTemp = criarEl('div', 'temp-abas');
     temporadas.forEach((temp) => {
@@ -309,7 +335,6 @@
     });
     box.appendChild(abasTemp);
 
-    /* Lista de Classes da Temporada Ativa */
     const classesExtras = obterClassesCustomHomebrew();
     const classes = window.NOVA_CLASSES?.listarPorTemporada?.(rascunho.temporadaId, classesExtras) || [];
 
@@ -355,7 +380,6 @@
         card.appendChild(criarEl('p', 'texto-suave', cls.resumo));
       }
 
-      /* Mini pílulas dos 8 Stats Base */
       if (cls.statsBase) {
         const statsWrap = criarEl('div', 'opcao-stats-mini');
         const attrs = window.NOVA_SISTEMA?.ATRIBUTOS || [];
@@ -371,7 +395,6 @@
         card.appendChild(statsWrap);
       }
 
-      /* Preview curto de habilidades iniciais */
       if (Array.isArray(cls.habilidades) && cls.habilidades.length > 0) {
         const ul = criarEl('ul', 'opcao-lista-tracos');
         cls.habilidades.slice(0, 3).forEach((hab) => {
@@ -400,7 +423,7 @@
     return box;
   }
 
-  /* ---------- ETAPA 3: Origem / Raça ---------- */
+  /* ---------- ETAPA 3: Origem / Raça (v4.3) ---------- */
   function renderizarEtapa3() {
     const box = criarEl('div', 'criador-painel');
 
@@ -410,7 +433,7 @@
       criarEl(
         'p',
         'texto-suave',
-        'Humanos, Aristocratas e Pigmeus possuem aparência humana comum; apenas Elfos apresentam traços estéticos físicos próprios.'
+        'Elfos possuem traços élficos próprios; Aristocratas têm pele pálida e olhos claros; Pigmeus medem entre 1,80m e 2,10m; Humanos possuem aparência comum.'
       )
     );
     box.appendChild(intro);
@@ -420,6 +443,7 @@
 
     origens.forEach((orig) => {
       const selecionada = rascunho.origemId === orig.id;
+      const eco = orig.economiaBase || { acoes: 1, acoesBonus: 1, reacoes: 1 };
       const card = criarEl('button', `opcao-card${selecionada ? ' selecionada' : ''}`);
       card.type = 'button';
 
@@ -429,10 +453,16 @@
         criarEl(
           'span',
           `selo${selecionada ? ' selo-dourado' : ''}`,
-          selecionada ? 'Selecionada' : `${orig.movimentoBase || 9}m`
+          selecionada
+            ? 'Selecionada'
+            : `${eco.acoes}A • ${eco.acoesBonus}B • ${orig.movimentoBase || 9}m`
         )
       );
       card.appendChild(topo);
+
+      if (orig.aparencia) {
+        card.appendChild(criarEl('p', 'texto-suave', `Aparência: ${orig.aparencia}`));
+      }
 
       if (orig.resumo) {
         card.appendChild(criarEl('p', 'texto-suave', orig.resumo));
@@ -453,6 +483,10 @@
         rascunho.origemId = orig.id;
         if (!orig.exigeEscolhaLinhagem) rascunho.linhagemElemental = '';
         if (!(orig.periciasLivres > 0)) rascunho.periciaLivreHumano = '';
+        if (!orig.exigeEscolhaTraco) {
+          rascunho.pigmeuTracoId = '';
+          rascunho.pigmeuStatBonusLivre = '';
+        }
         renderizarCriador();
       });
 
@@ -461,13 +495,40 @@
 
     box.appendChild(grid);
 
-    /* Subescolha: Linhagem Elemental do Aristocrata */
     const origemAtual = obterOrigemSelecionada();
+
+    /* Sub-info: Elfo (Graça da Linhagem em 3 Níveis) */
+    if (origemAtual?.id === 'elfo') {
+      const sub = criarEl('div', 'subescolha-box');
+      sub.appendChild(criarEl('h4', '', 'Graça da Linhagem (Fé • Evolução em 3 Níveis)'));
+      sub.appendChild(
+        criarEl(
+          'p',
+          'texto-suave',
+          'Todo Elfo inicia no Nível 1 (1 uso por descanso) e evolui na ficha durante a campanha até o Nível 3 (3 usos por descanso).'
+        )
+      );
+      const ul = criarEl('ul', 'opcao-lista-tracos');
+      (window.NOVA_ORIGENS?.ELFO_GRACA_NIVEIS || []).forEach((nv) => {
+        const li = document.createElement('li');
+        li.appendChild(criarEl('strong', '', `Nível ${nv.nivel} (${nv.usosPorDescanso}x): `));
+        li.appendChild(document.createTextNode(`${nv.alcance} — ${nv.resumo}`));
+        ul.appendChild(li);
+      });
+      sub.appendChild(ul);
+      box.appendChild(sub);
+    }
+
+    /* Subescolha: Linhagem Elemental do Aristocrata + Prévia da Árvore */
     if (origemAtual?.exigeEscolhaLinhagem) {
       const sub = criarEl('div', 'subescolha-box');
       sub.appendChild(criarEl('h4', '', 'Herança de Casa — Escolha sua Linhagem Elemental *'));
       sub.appendChild(
-        criarEl('p', 'texto-suave', 'Concede Resistência ao elemento e define sua Manifestação do Brasão.')
+        criarEl(
+          'p',
+          'texto-suave',
+          'Define sua Resistência, Manifestação do Brasão e a Árvore de 5 Habilidades disponível na Ascensão da Casa (a cada 20 níveis).'
+        )
       );
 
       const chips = criarEl('div', 'chips-escolha');
@@ -485,6 +546,22 @@
         chips.appendChild(btn);
       });
       sub.appendChild(chips);
+
+      const linSel = window.NOVA_ORIGENS?.obterLinhagem?.(rascunho.linhagemElemental);
+      if (linSel && Array.isArray(linSel.habilidades)) {
+        sub.appendChild(
+          criarEl('p', 'texto-suave', `Árvore da Casa (${linSel.nome}) — 5 habilidades desbloqueáveis a cada 20 níveis:`)
+        );
+        const ul = criarEl('ul', 'opcao-lista-tracos');
+        linSel.habilidades.forEach((h) => {
+          const li = document.createElement('li');
+          li.appendChild(criarEl('strong', '', `${h.nome} (${h.custo}): `));
+          li.appendChild(document.createTextNode(h.descricao));
+          ul.appendChild(li);
+        });
+        sub.appendChild(ul);
+      }
+
       box.appendChild(sub);
     }
 
@@ -516,6 +593,80 @@
       box.appendChild(sub);
     }
 
+    /* Subescolha: Traço de Atributo do Pigmeu (+15% Principal / +5% Livre) */
+    if (origemAtual?.exigeEscolhaTraco) {
+      const sub = criarEl('div', 'subescolha-box pilha-sm');
+      sub.appendChild(criarEl('h4', '', 'Traço de Atributo (Pigmeu) — +15% Principal e +5% Livre *'));
+      sub.appendChild(
+        criarEl(
+          'p',
+          'texto-suave',
+          'Escolha o Traço de destaque (+15% no atributo do Traço) e outro atributo para o bônus fixo de +5% (mín. +1).'
+        )
+      );
+
+      const chips = criarEl('div', 'chips-escolha');
+      (origemAtual.opcoesTraco || []).forEach((traco) => {
+        const sigla = traco.atributoPrincipal === 'FE' ? 'FÉ' : traco.atributoPrincipal;
+        const btn = criarEl(
+          'button',
+          `chip-opcao${rascunho.pigmeuTracoId === traco.id ? ' ativo' : ''}`,
+          `${traco.nome} (${sigla})`
+        );
+        btn.type = 'button';
+        btn.addEventListener('click', () => {
+          rascunho.pigmeuTracoId = traco.id;
+          if (rascunho.pigmeuStatBonusLivre === traco.atributoPrincipal) {
+            rascunho.pigmeuStatBonusLivre = '';
+          }
+          renderizarCriador();
+        });
+        chips.appendChild(btn);
+      });
+      sub.appendChild(chips);
+
+      const tracoSel = window.NOVA_ORIGENS?.obterTracoPigmeu?.(rascunho.pigmeuTracoId);
+      if (tracoSel) {
+        const siglaPrinc = tracoSel.atributoPrincipal === 'FE' ? 'FÉ' : tracoSel.atributoPrincipal;
+        sub.appendChild(
+          criarEl(
+            'p',
+            'texto-suave',
+            `${tracoSel.nome}: +15% em ${siglaPrinc} + 5% em atributo livre. Efeito extra: ${tracoSel.efeitoExtra}`
+          )
+        );
+      }
+
+      const grpLivre = criarEl('div', 'campo-grupo');
+      const lblLivre = criarEl('label', '', 'Atributo para o bônus fixo de +5% *');
+      const selLivre = document.createElement('select');
+
+      const opt0 = document.createElement('option');
+      opt0.value = '';
+      opt0.textContent = 'Selecione o atributo do bônus de +5%...';
+      selLivre.appendChild(opt0);
+
+      (window.NOVA_SISTEMA?.ATRIBUTOS || []).forEach((attr) => {
+        if (tracoSel && tracoSel.atributoPrincipal === attr.id) return;
+        const opt = document.createElement('option');
+        opt.value = attr.id;
+        opt.textContent = `${attr.sigla} — ${attr.nome}`;
+        if (rascunho.pigmeuStatBonusLivre === attr.id) opt.selected = true;
+        selLivre.appendChild(opt);
+      });
+
+      selLivre.addEventListener('change', () => {
+        rascunho.pigmeuStatBonusLivre = selLivre.value;
+        renderizarAbasEtapas();
+      });
+
+      grpLivre.appendChild(lblLivre);
+      grpLivre.appendChild(selLivre);
+      sub.appendChild(grpLivre);
+
+      box.appendChild(sub);
+    }
+
     return box;
   }
 
@@ -524,14 +675,15 @@
     const box = criarEl('div', 'criador-painel');
     const sistema = window.NOVA_SISTEMA;
     const classe = obterClasseSelecionada();
+    const { base, bonus, efetivos } = calcularStatsComTracoRascunho();
 
-    const somaAtual = Object.values(rascunho.stats).reduce((acc, n) => acc + Number(n || 0), 0);
+    const somaAtual = Object.values(base).reduce((acc, n) => acc + Number(n || 0), 0);
 
     const cab = criarEl('div', 'linha-espacada');
     const tit = criarEl('div', '');
     tit.appendChild(criarEl('h3', '', '4. Atributos (8 Stats)'));
     tit.appendChild(
-      criarEl('p', 'texto-suave', `Total atual: ${somaAtual} pontos (base das classes: 80).`)
+      criarEl('p', 'texto-suave', `Total base: ${somaAtual} pontos (base das classes: 80).`)
     );
     cab.appendChild(tit);
 
@@ -547,8 +699,11 @@
     }
     box.appendChild(cab);
 
-    /* Resumo Automático de PV / PM / EST e Secundários */
-    const recursos = sistema.calcularRecursos(rascunho.stats, {}, rascunho.origemId);
+    /* Resumo Automático de PV / PM / EST e Economia de Turno */
+    const recursos = sistema.calcularRecursos(efetivos, {}, rascunho.origemId);
+    const eco = window.NOVA_ACOES
+      ? window.NOVA_ACOES.calcularEconomiaTurno({ origemId: rascunho.origemId })
+      : { acoes: rascunho.origemId === 'pigmeu' ? 2 : 1, acoesBonus: rascunho.origemId === 'aristocrata' ? 2 : 1, reacoes: 1 };
 
     const gridRec = criarEl('div', 'resumo-recursos');
     [
@@ -566,6 +721,9 @@
     const selosSec = criarEl('div', 'linha');
     selosSec.appendChild(criarEl('span', 'selo selo-dourado', `Defesa Base: ${recursos.defesa}`));
     selosSec.appendChild(
+      criarEl('span', 'selo selo-dourado', `Turno: ${eco.acoes}A • ${eco.acoesBonus}B • ${eco.reacoes}R`)
+    );
+    selosSec.appendChild(
       criarEl('span', 'selo', `Movimento: ${recursos.movimentoMetros}m (${recursos.movimentoQuadrados} quad.)`)
     );
     selosSec.appendChild(criarEl('span', 'selo', `Carga Máx.: ${recursos.cargaMax}`));
@@ -574,9 +732,11 @@
     /* Linhas Editáveis dos 8 Atributos */
     const listaStats = criarEl('div', 'stats-editor-grid');
     sistema.ATRIBUTOS.forEach((attr) => {
-      const valor = rascunho.stats[attr.id] ?? 10;
-      const teste = sistema.calcularTesteStat(valor);
-      const dano = sistema.calcularEscalaDano(valor);
+      const valorBase = base[attr.id] ?? 10;
+      const bonusAttr = bonus[attr.id] || 0;
+      const valorFinal = efetivos[attr.id] ?? valorBase;
+      const teste = sistema.calcularTesteStat(valorFinal);
+      const dano = sistema.calcularEscalaDano(valorFinal);
 
       const linha = criarEl('div', 'stat-linha');
 
@@ -584,6 +744,9 @@
       const nomeLinha = criarEl('div', 'stat-nome-linha');
       nomeLinha.appendChild(criarEl('span', 'stat-sigla', attr.sigla));
       nomeLinha.appendChild(criarEl('span', 'stat-nome', attr.nome));
+      if (bonusAttr > 0) {
+        nomeLinha.appendChild(criarEl('span', 'selo selo-dourado', `+${bonusAttr} Traço = ${valorFinal}`));
+      }
       info.appendChild(nomeLinha);
       info.appendChild(
         criarEl('div', 'stat-escala', `Teste: ${teste.formula} • Dano/Poder: ${dano.formula}`)
@@ -594,17 +757,17 @@
       btnMenos.type = 'button';
       btnMenos.setAttribute('aria-label', `Diminuir ${attr.nome}`);
       btnMenos.addEventListener('click', () => {
-        rascunho.stats[attr.id] = Math.max(1, valor - 1);
+        rascunho.stats[attr.id] = Math.max(1, valorBase - 1);
         renderizarCriador();
       });
 
-      const valEl = criarEl('span', 'stat-valor', String(valor));
+      const valEl = criarEl('span', 'stat-valor', String(valorBase));
 
       const btnMais = criarEl('button', 'stat-btn', '+');
       btnMais.type = 'button';
       btnMais.setAttribute('aria-label', `Aumentar ${attr.nome}`);
       btnMais.addEventListener('click', () => {
-        rascunho.stats[attr.id] = Math.min(99, valor + 1);
+        rascunho.stats[attr.id] = Math.min(99, valorBase + 1);
         renderizarCriador();
       });
 
@@ -633,7 +796,6 @@
     else if (rascunho.etapa === 3) els.corpo.appendChild(renderizarEtapa3());
     else els.corpo.appendChild(renderizarEtapa4());
 
-    /* Botões de rodapé */
     if (els.btnAnterior) {
       els.btnAnterior.disabled = rascunho.etapa <= 1;
     }
@@ -659,17 +821,27 @@
 
   function montarHabilidadesIniciais(origem, classe) {
     const lista = [];
+    const tracoPigmeu = rascunho.pigmeuTracoId
+      ? window.NOVA_ORIGENS?.obterTracoPigmeu?.(rascunho.pigmeuTracoId)
+      : null;
 
     (origem?.habilidades || []).forEach((hab) => {
+      let descricao = hab.descricao || '';
+      if (hab.id === 'traco_de_atributo' && tracoPigmeu) {
+        const siglaP = tracoPigmeu.atributoPrincipal === 'FE' ? 'FÉ' : tracoPigmeu.atributoPrincipal;
+        const siglaL = rascunho.pigmeuStatBonusLivre === 'FE' ? 'FÉ' : rascunho.pigmeuStatBonusLivre;
+        descricao = `Traço ${tracoPigmeu.nome}: +15% em ${siglaP} e +5% em ${siglaL} (mín. +1). ${tracoPigmeu.efeitoExtra}`;
+      }
+
       lista.push({
         id: hab.id || window.NOVA_MACULADOS.gerarId('hab'),
-        nome: hab.nome,
+        nome: hab.id === 'traco_de_atributo' && tracoPigmeu ? `Traço: ${tracoPigmeu.nome}` : hab.nome,
         fonte: 'origem',
         tipoAcao: hab.tipoAcao || 'passiva',
         custo: hab.custo || 'Passiva',
         escalaDano: Boolean(hab.escalaDano),
-        atributoEscala: hab.atributoEscala || '',
-        descricao: hab.descricao || ''
+        atributoEscala: hab.atributoEscala || hab.atributoBase || '',
+        descricao
       });
     });
 
@@ -688,6 +860,13 @@
     });
 
     return lista;
+  }
+
+  function montarResistenciasIniciais(origem, linhagemObj) {
+    const partes = [];
+    if (linhagemObj) partes.push(`Resistência a ${linhagemObj.nome}`);
+    if (origem?.id === 'elfo') partes.push('Resistência a dano psíquico/mental (Voto da Fé)');
+    return partes.join(' • ');
   }
 
   function finalizarCriacao() {
@@ -728,6 +907,13 @@
       return;
     }
 
+    if (origem.exigeEscolhaTraco && (!rascunho.pigmeuTracoId || !rascunho.pigmeuStatBonusLivre)) {
+      rascunho.etapa = 3;
+      renderizarCriador();
+      window.NOVA?.toast?.('Escolha o Traço de Atributo (+15%) e o atributo livre (+5%) do Pigmeu.');
+      return;
+    }
+
     const linhagemObj = rascunho.linhagemElemental
       ? window.NOVA_ORIGENS?.obterLinhagem?.(rascunho.linhagemElemental)
       : null;
@@ -741,12 +927,22 @@
       classeNome: classe.nome,
       origemId: origem.id,
       origemNome: origem.nome,
+      linhagemElementalId: linhagemObj ? linhagemObj.id : '',
       linhagemElemental: linhagemObj ? linhagemObj.nome : '',
       periciaLivreHumano: rascunho.periciaLivreHumano,
+      elfoGracaNivel: 1,
+      aristocrataHabilidadesLinhagem: [],
+      pigmeuTracoId: rascunho.pigmeuTracoId || '',
+      pigmeuStatBonusLivre: rascunho.pigmeuStatBonusLivre || '',
+      posicaoCombate: 'neutra',
+      acoesExtras: 0,
+      acoesBonusExtras: 0,
+      reacoesExtras: 0,
+      acoesBase: window.NOVA_ACOES ? window.NOVA_ACOES.listarAcoes() : [],
       retrato: rascunho.retrato,
       stats: { ...rascunho.stats },
       proficiencias: (origem.proficiencias || []).join(', '),
-      resistencias: linhagemObj ? `Resistência a ${linhagemObj.nome}` : '',
+      resistencias: montarResistenciasIniciais(origem, linhagemObj),
       pericias: montarPericiasIniciais(origem),
       habilidades: montarHabilidadesIniciais(origem, classe)
     });
