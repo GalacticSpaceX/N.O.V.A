@@ -1,9 +1,9 @@
 /* =========================================================
-   N.O.V.A • COROA DE CINZAS — STORAGE & LISTA DE MACULADOS
+   N.O.V.A • COROA DE CINZAS — STORAGE & LISTA DE MACULADOS (v4.3)
    Arquivo: js/maculados-lista.js
    Depende de: js/menu-atalhos.js, dados/sistema-config.js,
                dados/temporadas.js, dados/origens.js,
-               dados/classes/registro.js
+               dados/acoes-universais.js, dados/classes/registro.js
    Exporta: window.NOVA_MACULADOS e window.NOVA.maculados
    ========================================================= */
 
@@ -49,7 +49,59 @@
     }
   }
 
-  /* ---------- Cálculo de Bônus de Equipamentos & Recursos ---------- */
+  function inferirLinhagemId(dados = {}) {
+    if (dados.linhagemElementalId) {
+      return String(dados.linhagemElementalId).trim().toLowerCase();
+    }
+    const nome = String(dados.linhagemElemental || '').trim().toLowerCase();
+    if (!nome) return '';
+    const lista = window.NOVA_ORIGENS?.LINHAGENS_ARISTOCRATA || [];
+    const achada = lista.find(
+      (l) => l.id === nome || String(l.nome || '').toLowerCase() === nome
+    );
+    return achada ? achada.id : '';
+  }
+
+  function obterPosicaoSegura(posicaoId = 'neutra') {
+    if (window.NOVA_ACOES && typeof window.NOVA_ACOES.obterPosicao === 'function') {
+      return window.NOVA_ACOES.obterPosicao(posicaoId);
+    }
+    const mapaFallback = {
+      neutra: {
+        id: 'neutra',
+        nome: 'Neutra',
+        resumo: 'Sem bônus ou penalidades.',
+        mods: { acerto: 0, dano: 0, defesa: 0, bloqueio: 0, esquiva: 0, movimento: 0 }
+      },
+      ataque: {
+        id: 'ataque',
+        nome: 'Ataque',
+        resumo: '+2 Acerto e +2 Dano | -2 Defesa, Bloqueio e Esquiva.',
+        mods: { acerto: 2, dano: 2, defesa: -2, bloqueio: -2, esquiva: -2, movimento: 0 }
+      },
+      defesa: {
+        id: 'defesa',
+        nome: 'Defesa',
+        resumo: '+2 Defesa, Bloqueio e Esquiva | -2 Acerto e -3m Movimento.',
+        mods: { acerto: -2, dano: 0, defesa: 2, bloqueio: 2, esquiva: 2, movimento: -3 }
+      }
+    };
+    return mapaFallback[posicaoId] || mapaFallback.neutra;
+  }
+
+  function calcularEconomiaSegura(maculado) {
+    if (window.NOVA_ACOES && typeof window.NOVA_ACOES.calcularEconomiaTurno === 'function') {
+      return window.NOVA_ACOES.calcularEconomiaTurno(maculado);
+    }
+    const origem = String(maculado?.origemId || '').trim().toLowerCase();
+    return {
+      acoes: Math.max(1, (origem === 'pigmeu' ? 2 : 1) + Number(maculado?.acoesExtras || 0)),
+      acoesBonus: Math.max(1, (origem === 'aristocrata' ? 2 : 1) + Number(maculado?.acoesBonusExtras || 0)),
+      reacoes: Math.max(1, 1 + Number(maculado?.reacoesExtras || 0))
+    };
+  }
+
+  /* ---------- Cálculo de Bônus de Equipamentos, Traço & Posição ---------- */
   function somarBonusEquipados(maculado) {
     const extras = {
       pv: 0,
@@ -78,13 +130,54 @@
     return extras;
   }
 
+  function calcularStatsEfetivos(maculado) {
+    const sistema = window.NOVA_SISTEMA;
+    const statsBase = sistema
+      ? sistema.criarStatsPadrao(maculado?.stats || {})
+      : { VIG: 10, MEN: 10, FTD: 10, FOR: 10, DES: 10, INT: 10, FE: 10, ARC: 10, ...(maculado?.stats || {}) };
+
+    const bonusTraco = { VIG: 0, MEN: 0, FTD: 0, FOR: 0, DES: 0, INT: 0, FE: 0, ARC: 0 };
+    const origemId = String(maculado?.origemId || '').trim().toLowerCase();
+
+    if (
+      origemId === 'pigmeu' &&
+      maculado?.pigmeuTracoId &&
+      window.NOVA_ORIGENS &&
+      typeof window.NOVA_ORIGENS.calcularBonusTracoPigmeu === 'function'
+    ) {
+      const calc = window.NOVA_ORIGENS.calcularBonusTracoPigmeu(
+        statsBase,
+        maculado.pigmeuTracoId,
+        maculado.pigmeuStatBonusLivre || ''
+      );
+      Object.keys(bonusTraco).forEach((k) => {
+        bonusTraco[k] = Number(calc[k] || 0);
+      });
+    }
+
+    const stats = {};
+    Object.keys(statsBase).forEach((k) => {
+      stats[k] = Number(statsBase[k] || 10) + Number(bonusTraco[k] || 0);
+    });
+
+    return { statsBase, bonusTraco, stats };
+  }
+
   function calcularResumo(maculado) {
     const sistema = window.NOVA_SISTEMA;
-    const stats = sistema
-      ? sistema.criarStatsPadrao(maculado?.stats || {})
-      : (maculado?.stats || {});
+    const { statsBase, bonusTraco, stats } = calcularStatsEfetivos(maculado);
 
-    const extras = somarBonusEquipados(maculado);
+    const extrasEquip = somarBonusEquipados(maculado);
+    const posicao = obterPosicaoSegura(maculado?.posicaoCombate || 'neutra');
+    const posicaoMods = posicao.mods || { acerto: 0, dano: 0, defesa: 0, bloqueio: 0, esquiva: 0, movimento: 0 };
+    const economiaTurno = calcularEconomiaSegura(maculado);
+
+    const extras = {
+      ...extrasEquip,
+      defesaOutros: extrasEquip.defesaOutros + Number(posicaoMods.defesa || 0),
+      movimento: extrasEquip.movimento + Number(posicaoMods.movimento || 0)
+    };
+
     const recursos = sistema
       ? sistema.calcularRecursos(stats, extras, maculado?.origemId || '')
       : {
@@ -92,8 +185,8 @@
           pmMax: (stats.MEN || 10) * 3 + extras.pm,
           estMax: (stats.FTD || 10) * 3 + extras.est,
           defesa: 10 + extras.armadura + extras.escudo + extras.defesaOutros,
-          movimentoMetros: maculado?.origemId === 'elfo' ? 12 : 9,
-          movimentoQuadrados: maculado?.origemId === 'elfo' ? 8 : 6,
+          movimentoMetros: Math.max(1.5, (maculado?.origemId === 'elfo' ? 12 : 9) + extras.movimento),
+          movimentoQuadrados: Math.floor(Math.max(1.5, (maculado?.origemId === 'elfo' ? 12 : 9) + extras.movimento) / 1.5),
           cargaMax: (stats.FTD || 10) * 5
         };
 
@@ -116,7 +209,12 @@
 
     return {
       stats,
+      statsBase,
+      bonusTraco,
       extras,
+      posicao,
+      posicaoMods,
+      economiaTurno,
       recursos,
       pvAtual: Math.max(0, pvAtual),
       pmAtual: Math.max(0, pmAtual),
@@ -130,6 +228,13 @@
     const usuario = getUsuarioAtual();
     const agora = new Date().toISOString();
     const id = dados.id || gerarId('mac');
+    const posicaoValida = ['neutra', 'ataque', 'defesa'].includes(dados.posicaoCombate)
+      ? dados.posicaoCombate
+      : 'neutra';
+
+    const acoesBase = Array.isArray(dados.acoesBase) && dados.acoesBase.length > 0
+      ? dados.acoesBase
+      : (window.NOVA_ACOES ? window.NOVA_ACOES.listarAcoes() : []);
 
     const base = {
       id,
@@ -142,8 +247,15 @@
       classeNome: dados.classeNome || '',
       origemId: dados.origemId || 'humano',
       origemNome: dados.origemNome || '',
+      linhagemElementalId: inferirLinhagemId(dados),
       linhagemElemental: dados.linhagemElemental || '',
       periciaLivreHumano: dados.periciaLivreHumano || '',
+      elfoGracaNivel: Math.min(3, Math.max(1, Math.floor(Number(dados.elfoGracaNivel) || 1))),
+      aristocrataHabilidadesLinhagem: Array.isArray(dados.aristocrataHabilidadesLinhagem)
+        ? dados.aristocrataHabilidadesLinhagem.slice()
+        : [],
+      pigmeuTracoId: dados.pigmeuTracoId || '',
+      pigmeuStatBonusLivre: dados.pigmeuStatBonusLivre || '',
       nivel: Math.max(1, Math.floor(Number(dados.nivel) || 1)),
       chroma: Math.max(0, Math.floor(Number(dados.chroma) || 0)),
       retrato: dados.retrato || '',
@@ -152,6 +264,11 @@
       stats: window.NOVA_SISTEMA
         ? window.NOVA_SISTEMA.criarStatsPadrao(dados.stats || {})
         : { ...(dados.stats || {}) },
+      posicaoCombate: posicaoValida,
+      acoesExtras: Number(dados.acoesExtras || 0),
+      acoesBonusExtras: Number(dados.acoesBonusExtras || 0),
+      reacoesExtras: Number(dados.reacoesExtras || 0),
+      acoesBase,
       defesaOutros: Number(dados.defesaOutros || 0),
       bloqueioBonus: Number(dados.bloqueioBonus || 0),
       esquivaBonus: Number(dados.esquivaBonus || 0),
@@ -173,6 +290,19 @@
       notasMestre: dados.notasMestre || '',
       criadoEm: dados.criadoEm || agora,
       atualizadoEm: agora
+    };
+
+    const eco = calcularEconomiaSegura(base);
+    const estAnt = dados.estadoTurno && typeof dados.estadoTurno === 'object' ? dados.estadoTurno : null;
+    base.estadoTurno = {
+      posicao: base.posicaoCombate,
+      trocouPosicaoNoTurno: Boolean(estAnt?.trocouPosicaoNoTurno),
+      acoesMax: eco.acoes,
+      acoesAtuais: estAnt?.acoesAtuais !== undefined ? Math.max(0, Math.min(eco.acoes, Number(estAnt.acoesAtuais))) : eco.acoes,
+      bonusMax: eco.acoesBonus,
+      bonusAtuais: estAnt?.bonusAtuais !== undefined ? Math.max(0, Math.min(eco.acoesBonus, Number(estAnt.bonusAtuais))) : eco.acoesBonus,
+      reacoesMax: eco.reacoes,
+      reacoesAtuais: estAnt?.reacoesAtuais !== undefined ? Math.max(0, Math.min(eco.reacoes, Number(estAnt.reacoesAtuais))) : eco.reacoes
     };
 
     const resumo = calcularResumo(base);
@@ -304,6 +434,7 @@
     remover,
     duplicar,
     somarBonusEquipados,
+    calcularStatsEfetivos,
     calcularResumo,
     comprimirImagemArquivo
   };
@@ -362,6 +493,7 @@
     const nomeClasse = resolverNomeClasse(maculado);
     const nomeOrigem = resolverNomeOrigem(maculado);
     const temp = window.NOVA_TEMPORADAS?.obterPorId(maculado.temporadaId);
+    const eco = resumo.economiaTurno;
 
     const card = criarEl('article', 'mac-card');
 
@@ -387,6 +519,7 @@
 
     const selos = criarEl('div', 'mac-card-selos');
     selos.appendChild(criarEl('span', 'selo selo-dourado', `Nív. ${maculado.nivel || 1}`));
+    selos.appendChild(criarEl('span', 'selo', `${eco.acoes}A • ${eco.acoesBonus}B • ${eco.reacoes}R`));
     if (temp) {
       selos.appendChild(criarEl('span', 'selo', `Temp. ${temp.numeroRomano}`));
     }
@@ -542,7 +675,6 @@
     window.addEventListener('nova:auth-mudou', renderizarLista);
     window.addEventListener('nova:maculados-mudou', renderizarLista);
 
-    /* Permite abrir direto o criador via URL: maculados.html?novo=1 */
     const params = new URLSearchParams(window.location.search);
     if (params.get('novo') === '1') {
       abrirCriador();
