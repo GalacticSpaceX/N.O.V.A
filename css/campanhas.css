@@ -1,5 +1,5 @@
 /* =========================================================
-   N.O.V.A • COROA DE CINZAS — ABA CAMPANHAS (SALA DE MESA)
+   N.O.V.A • COROA DE CINZAS — ABA CAMPANHAS (SALA DE MESA v4.3)
    Arquivo: css/campanhas.css
    Compatível com: css/tema-livro.css e css/layout.css
    ========================================================= */
@@ -414,7 +414,7 @@
   color: var(--texto-secundario);
 }
 
-/* ---------- Aba 3: Combate & Fases de Chefe ---------- */
+/* ---------- Aba 3: Combate, Posição, Economia & Chefes ---------- */
 .comb-topo-barra {
   display: flex;
   align-items: center;
@@ -502,6 +502,18 @@
   color: var(--dourado-claro);
 }
 
+.comb-selo-pos-ataque {
+  border-color: rgba(217, 83, 79, 0.75);
+  background: rgba(201, 50, 58, 0.18);
+  color: #ffd0d2;
+}
+
+.comb-selo-pos-defesa {
+  border-color: rgba(58, 167, 109, 0.75);
+  background: rgba(47, 158, 102, 0.18);
+  color: #a9f0c8;
+}
+
 .comb-pv-linha {
   display: flex;
   align-items: center;
@@ -518,6 +530,115 @@
   font-size: 0.76rem;
   font-weight: 700;
   cursor: pointer;
+}
+
+.comb-pv-btn:hover {
+  border-color: var(--borda-dourada);
+}
+
+/* Bloco Tático v4.3 (Posição + Ações/Bônus/Reações) */
+.comb-tatico-box {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-sm);
+  padding: 0.58rem 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.48rem;
+}
+
+.comb-tatico-rotulo {
+  font-family: var(--fonte-titulo);
+  font-size: 0.82rem;
+  color: var(--dourado-claro);
+}
+
+.comb-pos-linha {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.comb-pos-btn {
+  padding: 0.38rem 0.35rem;
+  border-radius: var(--raio-sm);
+  border: 1px solid var(--borda-sutil);
+  background: var(--bg-input);
+  color: var(--texto-secundario);
+  font-family: var(--fonte-titulo);
+  font-size: 0.76rem;
+  cursor: pointer;
+  transition: background var(--transicao), border-color var(--transicao), color var(--transicao);
+}
+
+.comb-pos-btn:disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+
+.comb-pos-btn.ativa {
+  background: var(--dourado-suave);
+  border-color: var(--dourado-claro);
+  color: var(--dourado-claro);
+}
+
+.comb-pos-btn.ataque.ativa {
+  background: rgba(201, 50, 58, 0.22);
+  border-color: #d9534f;
+  color: #ffd0d2;
+}
+
+.comb-pos-btn.defesa.ativa {
+  background: rgba(47, 158, 102, 0.22);
+  border-color: #3aa76d;
+  color: #a9f0c8;
+}
+
+.comb-eco-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.comb-eco-item {
+  background: var(--bg-input);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-sm);
+  padding: 0.38rem 0.4rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.22rem;
+}
+
+.comb-eco-item.zerada {
+  opacity: 0.6;
+  border-color: rgba(201, 50, 58, 0.45);
+}
+
+.comb-eco-rotulo {
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--texto-suave);
+}
+
+.comb-eco-valor {
+  font-family: var(--fonte-titulo);
+  font-size: 0.98rem;
+  color: var(--dourado-claro);
+}
+
+.comb-eco-btns {
+  display: flex;
+  gap: 0.25rem;
+  width: 100%;
+}
+
+.comb-eco-btns .comb-pv-btn {
+  flex: 1;
+  min-width: 0;
+  padding: 0.18rem 0.25rem;
 }
 
 .comb-chefe-fases {
@@ -634,6 +755,11 @@
   background: rgba(201, 50, 58, 0.1);
 }
 
+.roll-item.anulado {
+  border-left-color: #3aa76d;
+  background: rgba(47, 158, 102, 0.1);
+}
+
 .roll-item-total {
   font-family: var(--fonte-titulo);
   font-size: 1.4rem;
@@ -722,6 +848,12 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.55rem;
+}
+
+.modal-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
 }
 
 .catalogo-opcao {
