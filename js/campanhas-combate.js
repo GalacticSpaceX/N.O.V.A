@@ -1,14 +1,35 @@
 /* =========================================================
-   N.O.V.A • COROA DE CINZAS — CAMPANHAS: COMBATE & CHEFES
+   N.O.V.A • COROA DE CINZAS — CAMPANHAS: COMBATE & CHEFES (v4.3)
    Arquivo: js/campanhas-combate.js
    Depende de: js/campanhas-core.js, js/maculados-lista.js,
-               dados/sistema-config.js, dados/codice/temp1-camelot.js,
-               js/campanhas-tabuleiro.js
+               dados/sistema-config.js, dados/acoes-universais.js,
+               dados/codice/temp1-camelot.js, js/campanhas-tabuleiro.js
    Exporta: window.NOVA_CAMP_COMBATE
    ========================================================= */
 
 (function () {
   'use strict';
+
+  const POSICOES_FALLBACK = [
+    {
+      id: 'neutra',
+      nome: 'Neutra',
+      resumo: 'Sem bônus ou penalidades.',
+      mods: { acerto: 0, dano: 0, defesa: 0, bloqueio: 0, esquiva: 0, movimento: 0 }
+    },
+    {
+      id: 'ataque',
+      nome: 'Ataque',
+      resumo: '+2 Acerto, +2 Dano | -2 Defesa, -2 Bloqueio/Esquiva.',
+      mods: { acerto: 2, dano: 2, defesa: -2, bloqueio: -2, esquiva: -2, movimento: 0 }
+    },
+    {
+      id: 'defesa',
+      nome: 'Defesa',
+      resumo: '+2 Defesa, +2 Bloqueio/Esquiva | -2 Acerto, -3m Mov.',
+      mods: { acerto: -2, dano: 0, defesa: 2, bloqueio: 2, esquiva: 2, movimento: -3 }
+    }
+  ];
 
   function getCore() {
     return window.NOVA_CAMPANHAS;
@@ -16,6 +37,10 @@
 
   function getSistema() {
     return window.NOVA_SISTEMA;
+  }
+
+  function getAcoesApi() {
+    return window.NOVA_ACOES || null;
   }
 
   function criarEl(tag, classe, texto) {
@@ -31,6 +56,123 @@
     if (getSistema()?.formatarSinal) return getSistema().formatarSinal(n);
     const v = Number(n) || 0;
     return v >= 0 ? `+${v}` : String(v);
+  }
+
+  /* ---------- Utilitários v4.3: Posições & Economia de Turno ---------- */
+  function listarPosicoesCombate() {
+    const api = getAcoesApi();
+    if (api?.listarPosicoes) return api.listarPosicoes();
+    return POSICOES_FALLBACK;
+  }
+
+  function obterPosicaoObj(posId) {
+    const idNorm = ['neutra', 'ataque', 'defesa'].includes(posId) ? posId : 'neutra';
+    const api = getAcoesApi();
+    if (api?.obterPosicao) return api.obterPosicao(idNorm);
+    return POSICOES_FALLBACK.find((p) => p.id === idNorm) || POSICOES_FALLBACK[0];
+  }
+
+  function calcularEconomiaParaAlvo(cmb, maculado) {
+    const api = getAcoesApi();
+    if (maculado) {
+      if (api?.calcularEconomiaTurno) return api.calcularEconomiaTurno(maculado);
+      return {
+        acoes: (maculado.origemId === 'pigmeu' ? 2 : 1) + Number(maculado.acoesExtras || 0),
+        acoesBonus: (maculado.origemId === 'aristocrata' ? 2 : 1) + Number(maculado.acoesBonusExtras || 0),
+        reacoes: 1 + Number(maculado.reacoesExtras || 0)
+      };
+    }
+    return {
+      acoes: Math.max(1, Number(cmb?.acoesMax ?? cmb?.estadoTurno?.acoesMax ?? 1)),
+      acoesBonus: Math.max(0, Number(cmb?.bonusMax ?? cmb?.estadoTurno?.bonusMax ?? 1)),
+      reacoes: Math.max(0, Number(cmb?.reacoesMax ?? cmb?.estadoTurno?.reacoesMax ?? 1))
+    };
+  }
+
+  function normalizarEstadoTurno(estadoAtual, eco, posicaoId) {
+    const pos = ['neutra', 'ataque', 'defesa'].includes(posicaoId) ? posicaoId : 'neutra';
+    const est = estadoAtual && typeof estadoAtual === 'object' ? estadoAtual : {};
+    const acoesMax = Math.max(1, Number(eco?.acoes ?? 1));
+    const bonusMax = Math.max(0, Number(eco?.acoesBonus ?? 1));
+    const reacoesMax = Math.max(0, Number(eco?.reacoes ?? 1));
+
+    return {
+      posicao: pos,
+      trocouPosicaoNoTurno: Boolean(est.trocouPosicaoNoTurno),
+      acoesMax,
+      acoesAtuais: Math.max(0, Math.min(acoesMax, Number(est.acoesAtuais ?? acoesMax))),
+      bonusMax,
+      bonusAtuais: Math.max(0, Math.min(bonusMax, Number(est.bonusAtuais ?? bonusMax))),
+      reacoesMax,
+      reacoesAtuais: Math.max(0, Math.min(reacoesMax, Number(est.reacoesAtuais ?? reacoesMax)))
+    };
+  }
+
+  function criarEstadoTurnoCheio(eco, posicaoId) {
+    const pos = ['neutra', 'ataque', 'defesa'].includes(posicaoId) ? posicaoId : 'neutra';
+    const acoesMax = Math.max(1, Number(eco?.acoes ?? 1));
+    const bonusMax = Math.max(0, Number(eco?.acoesBonus ?? 1));
+    const reacoesMax = Math.max(0, Number(eco?.reacoes ?? 1));
+    return {
+      posicao: pos,
+      trocouPosicaoNoTurno: false,
+      acoesMax,
+      acoesAtuais: acoesMax,
+      bonusMax,
+      bonusAtuais: bonusMax,
+      reacoesMax,
+      reacoesAtuais: reacoesMax
+    };
+  }
+
+  function resetarTurnoDoCombatenteObj(cmb) {
+    if (!cmb) return cmb;
+
+    if (cmb.tipo === 'maculado' && cmb.refId) {
+      const mac = window.NOVA_MACULADOS?.obterPorId?.(cmb.refId);
+      if (mac) {
+        const eco = calcularEconomiaParaAlvo(cmb, mac);
+        const pos = ['neutra', 'ataque', 'defesa'].includes(mac.posicaoCombate)
+          ? mac.posicaoCombate
+          : 'neutra';
+        const novoTurno = criarEstadoTurnoCheio(eco, pos);
+        mac.posicaoCombate = pos;
+        mac.estadoTurno = novoTurno;
+        window.NOVA_MACULADOS.salvar(mac);
+        return {
+          ...cmb,
+          posicaoCombate: pos,
+          estadoTurno: { ...novoTurno }
+        };
+      }
+    }
+
+    const ecoCmb = calcularEconomiaParaAlvo(cmb, null);
+    const posCmb = ['neutra', 'ataque', 'defesa'].includes(cmb.posicaoCombate)
+      ? cmb.posicaoCombate
+      : 'neutra';
+    return {
+      ...cmb,
+      posicaoCombate: posCmb,
+      estadoTurno: criarEstadoTurnoCheio(ecoCmb, posCmb)
+    };
+  }
+
+  function obterUidUsuarioAtual() {
+    return (
+      window.NOVA?.usuario?.uid ||
+      window.NOVA_AUTH?.usuario?.uid ||
+      getCore()?.getUsuarioAtual?.()?.uid ||
+      ''
+    );
+  }
+
+  function podeControlarTurnoCombatente(cmb, vivos, souMestre) {
+    if (souMestre) return true;
+    if (cmb.tipo !== 'maculado' || !vivos.maculado) return false;
+    const uid = obterUidUsuarioAtual();
+    if (!vivos.maculado.donoUid || !uid) return true;
+    return vivos.maculado.donoUid === uid;
   }
 
   /* ---------- Normalização de Ameaças / Chefes do Códice ---------- */
@@ -77,6 +219,11 @@
     const fase0 = fases[0] || null;
     const pvInicial = Number(fase0?.pvMax ?? reg.pvMax ?? reg.pv ?? 40);
     const defInicial = Number(fase0?.defesa ?? reg.defesa ?? 12);
+    const eco = {
+      acoes: Math.max(1, Number(reg.acoesPorTurno ?? reg.acoesMax ?? 1)),
+      acoesBonus: Math.max(0, Number(reg.acoesBonusPorTurno ?? reg.bonusMax ?? 1)),
+      reacoes: Math.max(0, Number(reg.reacoesPorTurno ?? reg.reacoesMax ?? 1))
+    };
 
     return {
       id: core.gerarId('cmb'),
@@ -90,7 +237,12 @@
       iniciativa: null,
       faseAtual: 0,
       fases,
-      ataques: fase0 && fase0.ataques.length > 0 ? fase0.ataques : extrairAtaques(reg)
+      ataques: fase0 && fase0.ataques.length > 0 ? fase0.ataques : extrairAtaques(reg),
+      acoesMax: eco.acoes,
+      bonusMax: eco.acoesBonus,
+      reacoesMax: eco.reacoes,
+      posicaoCombate: 'neutra',
+      estadoTurno: criarEstadoTurnoCheio(eco, 'neutra')
     };
   }
 
@@ -99,22 +251,176 @@
       const mac = window.NOVA_MACULADOS?.obterPorId?.(cmb.refId);
       if (mac) {
         const res = window.NOVA_MACULADOS.calcularResumo(mac);
+        const eco = calcularEconomiaParaAlvo(cmb, mac);
+        const posId = ['neutra', 'ataque', 'defesa'].includes(mac.posicaoCombate)
+          ? mac.posicaoCombate
+          : 'neutra';
+        const posObj = obterPosicaoObj(posId);
         return {
           nome: mac.nome,
           pvAtual: res.pvAtual,
           pvMax: res.recursos.pvMax,
           defesa: res.recursos.defesa,
-          maculado: mac
+          maculado: mac,
+          posicao: posObj,
+          economia: eco,
+          estadoTurno: normalizarEstadoTurno(mac.estadoTurno, eco, posId)
         };
       }
     }
+
+    const eco = calcularEconomiaParaAlvo(cmb, null);
+    const posId = ['neutra', 'ataque', 'defesa'].includes(cmb.posicaoCombate)
+      ? cmb.posicaoCombate
+      : 'neutra';
+    const posObj = obterPosicaoObj(posId);
+    const defBase = Number(cmb.defesa ?? 10);
+    const defModPos = Number(posObj.mods?.defesa || 0);
+
     return {
       nome: cmb.nome,
       pvAtual: Number(cmb.pvAtual ?? 0),
       pvMax: Math.max(1, Number(cmb.pvMax ?? 1)),
-      defesa: Number(cmb.defesa ?? 10),
-      maculado: null
+      defesa: defBase + defModPos,
+      maculado: null,
+      posicao: posObj,
+      economia: eco,
+      estadoTurno: normalizarEstadoTurno(cmb.estadoTurno, eco, posId)
     };
+  }
+
+  /* ---------- Ações de Turno & Posição por Combatente ---------- */
+  function trocarPosicaoCombatente(cmb, novaPosId, { ignorarCusto = false } = {}) {
+    const core = getCore();
+    const posId = ['neutra', 'ataque', 'defesa'].includes(novaPosId) ? novaPosId : 'neutra';
+    const posObj = obterPosicaoObj(posId);
+    const camp = core.getCampanhaAtiva();
+    const livrePreCombate = !camp?.combate?.ativo;
+    const semCusto = ignorarCusto || livrePreCombate;
+
+    if (cmb.tipo === 'maculado' && cmb.refId) {
+      const mac = window.NOVA_MACULADOS?.obterPorId?.(cmb.refId);
+      if (mac) {
+        const eco = calcularEconomiaParaAlvo(cmb, mac);
+        const posAtual = ['neutra', 'ataque', 'defesa'].includes(mac.posicaoCombate)
+          ? mac.posicaoCombate
+          : 'neutra';
+        if (posAtual === posId) return;
+
+        const turno = normalizarEstadoTurno(mac.estadoTurno, eco, posAtual);
+        if (!semCusto) {
+          if (turno.trocouPosicaoNoTurno) {
+            window.NOVA?.toast?.(`${mac.nome} já trocou de Posição neste turno (máx. 1 por turno).`);
+            return;
+          }
+          if (turno.bonusAtuais <= 0) {
+            window.NOVA?.toast?.(`${mac.nome} precisa de 1 Ação Bônus disponível para trocar de Posição.`);
+            return;
+          }
+          turno.bonusAtuais = Math.max(0, turno.bonusAtuais - 1);
+          turno.trocouPosicaoNoTurno = true;
+        }
+
+        turno.posicao = posId;
+        mac.posicaoCombate = posId;
+        mac.estadoTurno = turno;
+        window.NOVA_MACULADOS.salvar(mac);
+        core.renderizarConteudoAba();
+        window.NOVA?.toast?.(`${mac.nome}: Posição ${posObj.nome}.`);
+        return;
+      }
+    }
+
+    let bloqueadoMsg = '';
+    core.atualizarCampanhaAtiva((c) => {
+      c.combate.combatentes = (c.combate.combatentes || []).map((item) => {
+        if (item.id !== cmb.id) return item;
+        const eco = calcularEconomiaParaAlvo(item, null);
+        const posAtual = ['neutra', 'ataque', 'defesa'].includes(item.posicaoCombate)
+          ? item.posicaoCombate
+          : 'neutra';
+        if (posAtual === posId) return item;
+
+        const turno = normalizarEstadoTurno(item.estadoTurno, eco, posAtual);
+        if (!semCusto) {
+          if (turno.trocouPosicaoNoTurno) {
+            bloqueadoMsg = `${item.nome} já trocou de Posição neste turno.`;
+            return item;
+          }
+          if (turno.bonusAtuais <= 0) {
+            bloqueadoMsg = `${item.nome} está sem Ação Bônus para trocar de Posição.`;
+            return item;
+          }
+          turno.bonusAtuais = Math.max(0, turno.bonusAtuais - 1);
+          turno.trocouPosicaoNoTurno = true;
+        }
+
+        turno.posicao = posId;
+        return {
+          ...item,
+          posicaoCombate: posId,
+          estadoTurno: turno
+        };
+      });
+    }, {
+      mensagemToast: bloqueadoMsg || `${cmb.nome}: Posição ${posObj.nome}.`
+    });
+  }
+
+  function ajustarMarcadorTurnoCombatente(cmb, tipo, delta) {
+    const core = getCore();
+    const mapa = {
+      acao: { atual: 'acoesAtuais', max: 'acoesMax' },
+      acao_bonus: { atual: 'bonusAtuais', max: 'bonusMax' },
+      reacao: { atual: 'reacoesAtuais', max: 'reacoesMax' }
+    };
+    const cfg = mapa[tipo];
+    if (!cfg) return;
+
+    if (cmb.tipo === 'maculado' && cmb.refId) {
+      const mac = window.NOVA_MACULADOS?.obterPorId?.(cmb.refId);
+      if (mac) {
+        const eco = calcularEconomiaParaAlvo(cmb, mac);
+        const pos = ['neutra', 'ataque', 'defesa'].includes(mac.posicaoCombate)
+          ? mac.posicaoCombate
+          : 'neutra';
+        const turno = normalizarEstadoTurno(mac.estadoTurno, eco, pos);
+        turno[cfg.atual] = Math.max(0, Math.min(turno[cfg.max], turno[cfg.atual] + Number(delta || 0)));
+        mac.estadoTurno = turno;
+        window.NOVA_MACULADOS.salvar(mac);
+        core.renderizarConteudoAba();
+        return;
+      }
+    }
+
+    core.atualizarCampanhaAtiva((c) => {
+      c.combate.combatentes = (c.combate.combatentes || []).map((item) => {
+        if (item.id !== cmb.id) return item;
+        const eco = calcularEconomiaParaAlvo(item, null);
+        const pos = ['neutra', 'ataque', 'defesa'].includes(item.posicaoCombate)
+          ? item.posicaoCombate
+          : 'neutra';
+        const turno = normalizarEstadoTurno(item.estadoTurno, eco, pos);
+        turno[cfg.atual] = Math.max(0, Math.min(turno[cfg.max], turno[cfg.atual] + Number(delta || 0)));
+        return { ...item, estadoTurno: turno };
+      });
+    });
+  }
+
+  function resetarTurnoIndividual(cmb) {
+    const core = getCore();
+    if (cmb.tipo === 'maculado' && cmb.refId) {
+      resetarTurnoDoCombatenteObj(cmb);
+      core.renderizarConteudoAba();
+      window.NOVA?.toast?.(`Ações de ${cmb.nome} restauradas.`);
+      return;
+    }
+
+    core.atualizarCampanhaAtiva((c) => {
+      c.combate.combatentes = (c.combate.combatentes || []).map((item) =>
+        item.id === cmb.id ? resetarTurnoDoCombatenteObj(item) : item
+      );
+    }, { mensagemToast: `Ações de ${cmb.nome} restauradas.` });
   }
 
   /* ---------- Ações de Preparo e Fluxo de Combate ---------- */
@@ -139,6 +445,12 @@
         const mac = window.NOVA_MACULADOS?.obterPorId?.(id);
         if (!mac) return;
         const res = window.NOVA_MACULADOS.calcularResumo(mac);
+        const eco = calcularEconomiaParaAlvo(null, mac);
+        const pos = ['neutra', 'ataque', 'defesa'].includes(mac.posicaoCombate)
+          ? mac.posicaoCombate
+          : 'neutra';
+        const turno = normalizarEstadoTurno(mac.estadoTurno, eco, pos);
+
         c.combate.combatentes.push({
           id: core.gerarId('cmb'),
           tipo: 'maculado',
@@ -151,7 +463,9 @@
           iniciativa: null,
           faseAtual: 0,
           fases: [],
-          ataques: []
+          ataques: [],
+          posicaoCombate: pos,
+          estadoTurno: turno
         });
         adicionados += 1;
       });
@@ -173,15 +487,22 @@
     const rolagensNovas = [];
 
     core.atualizarCampanhaAtiva((c) => {
-      c.combate.combatentes = c.combate.combatentes.map((cmb) => {
+      c.combate.combatentes = c.combate.combatentes.map((cmbOriginal) => {
+        const cmb = resetarTurnoDoCombatenteObj(cmbOriginal);
         if (cmb.iniciativa !== null && cmb.iniciativa !== undefined) return cmb;
 
         let res = null;
         if (cmb.tipo === 'maculado' && cmb.refId && sistema) {
           const mac = window.NOVA_MACULADOS?.obterPorId?.(cmb.refId);
           if (mac) {
+            const resumoMac = window.NOVA_MACULADOS.calcularResumo(mac);
             const per = mac.pericias?.iniciativa || {};
-            res = sistema.rolarIniciativa(mac.stats, per.treino || 'destreinado', Number(per.outros || 0));
+            res = sistema.rolarIniciativa(
+              resumoMac.stats || mac.stats,
+              per.treino || 'destreinado',
+              Number(per.outros || 0),
+              { origemId: mac.origemId || '' }
+            );
           }
         }
 
@@ -215,12 +536,13 @@
         tipo: 'teste',
         critico: Boolean(res.critico),
         falhaCritica: Boolean(res.falhaCritica),
+        erroCriticoAnulado: Boolean(res.erroCriticoAnulado),
         em: hora
       }));
       if (registros.length > 0) {
         c.rolagens = [...registros, ...(c.rolagens || [])].slice(0, 60);
       }
-    }, { mensagemToast: 'Combate iniciado e ordem de iniciativa definida!' });
+    }, { mensagemToast: 'Combate iniciado, iniciativas definidas e ações restauradas!' });
   }
 
   function avancarTurno(direcao = 1) {
@@ -243,9 +565,14 @@
       }
 
       c.combate.turnoIndex = novoIdx;
-      const atual = c.combate.combatentes[novoIdx];
-      nomeVez = atual ? atual.nome : '';
-    }, { mensagemToast: nomeVez ? `Turno de ${nomeVez}` : '' });
+
+      /* Reseta automaticamente Ações, Ações Bônus, Reações e trava de troca de Posição do combatente da vez */
+      const alvoVez = c.combate.combatentes[novoIdx];
+      if (alvoVez) {
+        c.combate.combatentes[novoIdx] = resetarTurnoDoCombatenteObj(alvoVez);
+        nomeVez = alvoVez.nome;
+      }
+    }, { mensagemToast: nomeVez ? `Turno de ${nomeVez} (ações restauradas)` : '' });
   }
 
   function ajustarPvCombatente(cmb, delta) {
@@ -302,10 +629,14 @@
     const sistema = getSistema();
     if (!sistema) return;
 
+    const posObj = obterPosicaoObj(cmb.posicaoCombate);
+    const modPosAcerto = Number(posObj.mods?.acerto || 0);
+    const modPosDano = Number(posObj.mods?.dano || 0);
+
     if (tipoRoll === 'acerto') {
       const res = sistema.rolarTeste({
-        rotulo: `Acerto: ${atk.nome}`,
-        bonus: Number(atk.bonusAcerto || 0),
+        rotulo: `Acerto: ${atk.nome}${posObj.id !== 'neutra' ? ` (${posObj.nome})` : ''}`,
+        bonus: Number(atk.bonusAcerto || 0) + modPosAcerto,
         modo: 'normal'
       });
       core.registrarRolagemCampanha(res, cmb.nome);
@@ -315,10 +646,10 @@
     }
 
     const resDano = sistema.rolarDano({
-      rotulo: `Dano: ${atk.nome}${atk.tipoDano ? ` (${atk.tipoDano})` : ''}`,
+      rotulo: `Dano: ${atk.nome}${atk.tipoDano ? ` (${atk.tipoDano})` : ''}${modPosDano ? ` (${posObj.nome})` : ''}`,
       qtdDados: Math.max(1, Number(atk.qtdDados || 1)),
       faces: 20,
-      bonus: Number(atk.bonusDano || 0),
+      bonus: Number(atk.bonusDano || 0) + modPosDano,
       critico: false
     });
     core.registrarRolagemCampanha(resDano, cmb.nome);
@@ -459,6 +790,21 @@
         inpInic.type = 'number';
         inpInic.value = '1';
 
+        const inpAcoes = document.createElement('input');
+        inpAcoes.type = 'number';
+        inpAcoes.min = '1';
+        inpAcoes.value = '1';
+
+        const inpBonus = document.createElement('input');
+        inpBonus.type = 'number';
+        inpBonus.min = '0';
+        inpBonus.value = '1';
+
+        const inpReacoes = document.createElement('input');
+        inpReacoes.type = 'number';
+        inpReacoes.min = '0';
+        inpReacoes.value = '1';
+
         const inpAtkNome = document.createElement('input');
         inpAtkNome.type = 'text';
         inpAtkNome.placeholder = 'Ex.: Golpe de Lança (opcional)';
@@ -488,6 +834,13 @@
         corpo.appendChild(g1);
 
         corpo.appendChild(campo('Bônus de Iniciativa', inpInic));
+
+        const gEco = criarEl('div', 'modal-grid-3');
+        gEco.appendChild(campo('Ações', inpAcoes));
+        gEco.appendChild(campo('A. Bônus', inpBonus));
+        gEco.appendChild(campo('Reações', inpReacoes));
+        corpo.appendChild(gEco);
+
         corpo.appendChild(campo('Ataque Principal (opcional)', inpAtkNome));
 
         const g2 = criarEl('div', 'modal-grid-2');
@@ -505,6 +858,11 @@
           }
           const pv = Math.max(1, Math.floor(Number(inpPv.value) || 40));
           const def = Math.max(1, Math.floor(Number(inpDef.value) || 12));
+          const eco = {
+            acoes: Math.max(1, Math.floor(Number(inpAcoes.value) || 1)),
+            acoesBonus: Math.max(0, Math.floor(Number(inpBonus.value) || 0)),
+            reacoes: Math.max(0, Math.floor(Number(inpReacoes.value) || 0))
+          };
           const ataques = inpAtkNome.value.trim()
             ? [{
                 nome: inpAtkNome.value.trim(),
@@ -528,7 +886,12 @@
               iniciativa: null,
               faseAtual: 0,
               fases: [],
-              ataques
+              ataques,
+              acoesMax: eco.acoes,
+              bonusMax: eco.acoesBonus,
+              reacoesMax: eco.reacoes,
+              posicaoCombate: 'neutra',
+              estadoTurno: criarEstadoTurnoCheio(eco, 'neutra')
             });
           }, { mensagemToast: `"${nome}" entrou no combate.` });
           core.fecharModal();
@@ -555,6 +918,78 @@
       );
       c.combate.combatentes.sort((a, b) => Number(b.iniciativa ?? -99) - Number(a.iniciativa ?? -99));
     });
+  }
+
+  /* ---------- Bloco Visual: Posição & Economia de Turno no Cartão ---------- */
+  function criarBlocoTaticoCombatente(cmb, vivos, podeControlar) {
+    const box = criarEl('div', 'comb-tatico-box');
+    const posAtiva = vivos.posicao || obterPosicaoObj('neutra');
+    const turno = vivos.estadoTurno;
+
+    const cab = criarEl('div', 'linha-espacada');
+    const infoPos = criarEl('div', '');
+    infoPos.appendChild(criarEl('span', 'comb-tatico-rotulo', `Posição: ${posAtiva.nome}`));
+    if (posAtiva.resumo) {
+      infoPos.appendChild(criarEl('div', 'texto-suave', posAtiva.resumo));
+    }
+    cab.appendChild(infoPos);
+
+    if (podeControlar) {
+      const btnReset = criarEl('button', 'btn btn-fantasma btn-compacto', 'Resetar Turno');
+      btnReset.type = 'button';
+      btnReset.addEventListener('click', () => resetarTurnoIndividual(cmb));
+      cab.appendChild(btnReset);
+    }
+    box.appendChild(cab);
+
+    /* Seletor de Posição (Neutra / Ataque / Defesa) */
+    const posLinha = criarEl('div', 'comb-pos-linha');
+    listarPosicoesCombate().forEach((p) => {
+      const ativa = posAtiva.id === p.id;
+      const btn = criarEl('button', `comb-pos-btn ${p.id}${ativa ? ' ativa' : ''}`, p.nome);
+      btn.type = 'button';
+      btn.disabled = !podeControlar;
+      btn.title = p.resumo || p.nome;
+      if (podeControlar) {
+        btn.addEventListener('click', () => trocarPosicaoCombatente(cmb, p.id));
+      }
+      posLinha.appendChild(btn);
+    });
+    box.appendChild(posLinha);
+
+    /* Contadores de Ações, Ações Bônus e Reações */
+    const ecoGrid = criarEl('div', 'comb-eco-grid');
+    [
+      { tipo: 'acao', nome: 'Ações', atual: turno.acoesAtuais, max: turno.acoesMax },
+      { tipo: 'acao_bonus', nome: 'A. Bônus', atual: turno.bonusAtuais, max: turno.bonusMax },
+      { tipo: 'reacao', nome: 'Reações', atual: turno.reacoesAtuais, max: turno.reacoesMax }
+    ].forEach((e) => {
+      const item = criarEl('div', `comb-eco-item${e.atual <= 0 ? ' zerada' : ''}`);
+      item.appendChild(criarEl('span', 'comb-eco-rotulo', e.nome));
+      item.appendChild(criarEl('span', 'comb-eco-valor', `${e.atual}/${e.max}`));
+
+      if (podeControlar) {
+        const ctrls = criarEl('div', 'comb-eco-btns');
+        const bMenos = criarEl('button', 'comb-pv-btn', '−');
+        bMenos.type = 'button';
+        bMenos.setAttribute('aria-label', `Gastar ${e.nome} de ${vivos.nome}`);
+        bMenos.addEventListener('click', () => ajustarMarcadorTurnoCombatente(cmb, e.tipo, -1));
+
+        const bMais = criarEl('button', 'comb-pv-btn', '+');
+        bMais.type = 'button';
+        bMais.setAttribute('aria-label', `Recuperar ${e.nome} de ${vivos.nome}`);
+        bMais.addEventListener('click', () => ajustarMarcadorTurnoCombatente(cmb, e.tipo, 1));
+
+        ctrls.appendChild(bMenos);
+        ctrls.appendChild(bMais);
+        item.appendChild(ctrls);
+      }
+
+      ecoGrid.appendChild(item);
+    });
+    box.appendChild(ecoGrid);
+
+    return box;
   }
 
   /* =========================================================
@@ -651,6 +1086,7 @@
       const vivos = obterDadosVivosCombatente(cmb);
       const derrotado = vivos.pvAtual <= 0;
       const vezAtiva = comb.ativo && idx === (comb.turnoIndex || 0);
+      const podeControlar = podeControlarTurnoCombatente(cmb, vivos, souMestre);
 
       const card = criarEl(
         'article',
@@ -679,6 +1115,17 @@
       const tagTipo = cmb.tipo === 'maculado' ? 'Maculado' : (cmb.tipo === 'chefe' ? 'Chefe' : 'Ameaça');
       selos.appendChild(criarEl('span', `selo${vezAtiva ? ' selo-dourado' : ''}`, vezAtiva ? 'TURNO ATUAL' : tagTipo));
       selos.appendChild(criarEl('span', 'selo', `Def ${vivos.defesa}`));
+      selos.appendChild(criarEl('span', `selo comb-selo-pos-${vivos.posicao.id}`, `Pos: ${vivos.posicao.nome}`));
+      selos.appendChild(
+        criarEl(
+          'span',
+          'selo',
+          `${vivos.estadoTurno.acoesAtuais}/${vivos.estadoTurno.acoesMax}A • ${vivos.estadoTurno.bonusAtuais}/${vivos.estadoTurno.bonusMax}B • ${vivos.estadoTurno.reacoesAtuais}/${vivos.estadoTurno.reacoesMax}R`
+        )
+      );
+      if (vivos.maculado?.origemId === 'pigmeu') {
+        selos.appendChild(criarEl('span', 'selo', '0% Erro Crít.'));
+      }
       if (derrotado) selos.appendChild(criarEl('span', 'selo', 'Derrotado'));
       info.appendChild(selos);
 
@@ -731,6 +1178,11 @@
         card.appendChild(pvWrap);
       }
 
+      /* Bloco Tático v4.3: Posição de Combate + Contadores de Ações/Bônus/Reações */
+      if (souMestre || cmb.tipo === 'maculado') {
+        card.appendChild(criarBlocoTaticoCombatente(cmb, vivos, podeControlar));
+      }
+
       /* Bloco de Fases de Chefe (ex.: Guardião do Portão Quebrado Fase 1 / Fase 2) */
       if (souMestre && Array.isArray(cmb.fases) && cmb.fases.length > 1) {
         const faseAtiva = cmb.fases[cmb.faseAtual || 0] || cmb.fases[0];
@@ -761,14 +1213,20 @@
         card.appendChild(fasesBox);
       }
 
-      /* Ataques Rápidos de Ameaças / Chefes (Apenas Mestre) */
+      /* Ataques Rápidos de Ameaças / Chefes (Apenas Mestre — já com bônus/penalidade da Posição) */
       if (souMestre && cmb.tipo !== 'maculado' && Array.isArray(cmb.ataques) && cmb.ataques.length > 0) {
         const atksBox = criarEl('div', 'comb-ataques-mini');
+        const modPosAc = Number(vivos.posicao.mods?.acerto || 0);
+        const modPosDn = Number(vivos.posicao.mods?.dano || 0);
+
         cmb.ataques.forEach((atk) => {
+          const acertoEfetivo = Number(atk.bonusAcerto || 0) + modPosAc;
+          const danoEfetivo = Number(atk.bonusDano || 0) + modPosDn;
+
           const row = criarEl('div', 'comb-atk-linha');
           const esq = criarEl('div', '');
           esq.appendChild(criarEl('strong', '', atk.nome));
-          const sub = `Acerto ${formatarSinal(atk.bonusAcerto)} • ${atk.qtdDados}d20${atk.bonusDano ? ` ${formatarSinal(atk.bonusDano)}` : ''}${atk.tipoDano ? ` (${atk.tipoDano})` : ''}`;
+          const sub = `Acerto ${formatarSinal(acertoEfetivo)} • ${atk.qtdDados}d20${danoEfetivo ? ` ${formatarSinal(danoEfetivo)}` : ''}${atk.tipoDano ? ` (${atk.tipoDano})` : ''}`;
           esq.appendChild(criarEl('div', 'texto-suave', sub));
 
           const btns = criarEl('div', 'linha');
