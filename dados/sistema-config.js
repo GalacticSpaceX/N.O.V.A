@@ -1,5 +1,5 @@
 /* =========================================================
-   N.O.V.A • COROA DE CINZAS — MOTOR DE REGRAS BASE
+   N.O.V.A • COROA DE CINZAS — MOTOR DE REGRAS BASE (v4.3)
    Arquivo: dados/sistema-config.js
    Exporta: window.NOVA_SISTEMA e window.NOVA.sistema
    ========================================================= */
@@ -86,10 +86,8 @@
     movimentoPadraoMetros: 9,
     movimentoElfoMetros: 12,
     metrosPorQuadrado: 1.5,
-    /* Base provisória de carga (fácil de ajustar na Etapa 3) */
     cargaPorFtd: 5,
     multiplicadorCargaHumano: 1.25,
-    /* Referência de custos sugeridos (EST / PM) */
     custosReferencia: {
       basica: '0 a 3 pts',
       comum: '5 a 8 pts',
@@ -98,8 +96,6 @@
     }
   };
 
-  /* Graus de Treino das Perícias
-     Padrão inicial: 0 / +2 / +5 / +8 (ajustável para 0 / +5 / +10 / +15 aqui) */
   const GRAUS_TREINO = [
     { id: 'destreinado', nome: 'Destreinado', sigla: 'D', bonus: 0 },
     { id: 'treinado', nome: 'Treinado', sigla: 'T', bonus: 2 },
@@ -181,7 +177,6 @@
     return '+0';
   }
 
-  /* Teste de Acerto / Perícia (1d20 Controlado) */
   function calcularTesteStat(valorStat) {
     const v = normalizarStat(valorStat);
 
@@ -221,7 +216,6 @@
     };
   }
 
-  /* Dano / Cura / Poder (Soma de Dados de 1d20 até 6d20) */
   function calcularEscalaDano(valorStat) {
     const v = normalizarStat(valorStat);
 
@@ -290,13 +284,14 @@
     const pmBase = stats.MEN * CONSTANTES.pmPorMen;
     const estBase = stats.FTD * CONSTANTES.estPorFtd;
 
-    const movimentoBase = origemId === 'elfo'
+    const origemChave = String(origemId || '').trim().toLowerCase();
+    const movimentoBase = origemChave === 'elfo'
       ? CONSTANTES.movimentoElfoMetros
       : CONSTANTES.movimentoPadraoMetros;
     const movimentoTotal = Math.max(1.5, movimentoBase + bonusMovimento);
 
     let cargaBase = stats.FTD * CONSTANTES.cargaPorFtd;
-    if (origemId === 'humano') {
+    if (origemChave === 'humano') {
       cargaBase = Math.round(cargaBase * CONSTANTES.multiplicadorCargaHumano);
     }
 
@@ -348,17 +343,29 @@
     return Math.floor(Math.random() * f) + 1;
   }
 
-  /* Combina modo escolhido pelo jogador com possível desvantagem base (Stat 1–5) */
   function resolverModoRolagem(modoEscolhido = 'normal', desvantagemBase = false) {
     if (!desvantagemBase) return modoEscolhido;
     if (modoEscolhido === 'vantagem') return 'normal';
     return 'desvantagem';
   }
 
-  /* Rolagem de Teste (1d20, Vantagem = 2d20 maior, Desvantagem = 2d20 menor) */
-  function rolarTeste({ bonus = 0, modo = 'normal', desvantagemBase = false, rotulo = 'Teste' } = {}) {
+  function origemSemErroCritico(origemId = '') {
+    return String(origemId || '').trim().toLowerCase() === 'pigmeu';
+  }
+
+  /* Rolagem de Teste (1d20, Vantagem = 2d20 maior, Desvantagem = 2d20 menor)
+     Pigmeus possuem 0% de chance de Erro Crítico (natural 1 não vira falha crítica). */
+  function rolarTeste({
+    bonus = 0,
+    modo = 'normal',
+    desvantagemBase = false,
+    rotulo = 'Teste',
+    semErroCritico = false,
+    origemId = ''
+  } = {}) {
     const modoEfetivo = resolverModoRolagem(modo, desvantagemBase);
     const mod = Number(bonus) || 0;
+    const imuneErroCritico = Boolean(semErroCritico) || origemSemErroCritico(origemId);
 
     let dados;
     let escolhido;
@@ -375,6 +382,8 @@
     }
 
     const total = escolhido + mod;
+    const tirouUmNatural = escolhido === 1;
+
     return {
       tipo: 'teste',
       rotulo,
@@ -384,7 +393,8 @@
       bonus: mod,
       total,
       critico: escolhido === 20,
-      falhaCritica: escolhido === 1,
+      falhaCritica: tirouUmNatural && !imuneErroCritico,
+      erroCriticoAnulado: tirouUmNatural && imuneErroCritico,
       formula: `${dados.length}d20${mod !== 0 ? ` ${formatarSinal(mod)}` : ''}`
     };
   }
@@ -434,13 +444,15 @@
   }
 
   /* Rolagem de Iniciativa (1d20 + DES + Treino + Outros) */
-  function rolarIniciativa(statsEntrada = {}, grauId = 'destreinado', outros = 0) {
+  function rolarIniciativa(statsEntrada = {}, grauId = 'destreinado', outros = 0, opcoes = {}) {
     const calc = calcularPericia('iniciativa', statsEntrada, grauId, outros);
     const rolagem = rolarTeste({
       bonus: calc.total,
       modo: 'normal',
       desvantagemBase: calc.desvantagemBase,
-      rotulo: 'Iniciativa'
+      rotulo: 'Iniciativa',
+      semErroCritico: Boolean(opcoes && opcoes.semErroCritico),
+      origemId: (opcoes && opcoes.origemId) || ''
     });
     return {
       ...rolagem,
@@ -467,6 +479,7 @@
     calcularRecursos,
     calcularPericia,
     sortearDado,
+    origemSemErroCritico,
     rolarTeste,
     rolarDano,
     rolarIniciativa
