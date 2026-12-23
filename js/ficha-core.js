@@ -1,9 +1,10 @@
 /* =========================================================
-   N.O.V.A • COROA DE CINZAS — NÚCLEO DA FICHA ABERTA
+   N.O.V.A • COROA DE CINZAS — NÚCLEO DA FICHA ABERTA (v4.3)
    Arquivo: js/ficha-core.js
    Depende de: js/menu-atalhos.js, dados/sistema-config.js,
                dados/temporadas.js, dados/origens.js,
-               dados/classes/registro.js, js/maculados-lista.js
+               dados/acoes-universais.js, dados/classes/registro.js,
+               js/maculados-lista.js
    Exporta: window.NOVA_FICHA e window.NOVA.ficha
    ========================================================= */
 
@@ -118,7 +119,63 @@
     return orig ? orig.nome : (maculado.origemId || 'Sem origem');
   }
 
+  /* Garante compatibilidade com fichas antigas salvas antes da v4.3 */
+  function garantirCamposV43(maculado) {
+    if (!maculado) return maculado;
+    const eco = window.NOVA_ACOES
+      ? window.NOVA_ACOES.calcularEconomiaTurno(maculado)
+      : {
+          acoes: (maculado.origemId === 'pigmeu' ? 2 : 1) + Number(maculado.acoesExtras || 0),
+          acoesBonus: (maculado.origemId === 'aristocrata' ? 2 : 1) + Number(maculado.acoesBonusExtras || 0),
+          reacoes: 1 + Number(maculado.reacoesExtras || 0)
+        };
+
+    if (!['neutra', 'ataque', 'defesa'].includes(maculado.posicaoCombate)) {
+      maculado.posicaoCombate = 'neutra';
+    }
+
+    if (!Array.isArray(maculado.acoesBase) || maculado.acoesBase.length === 0) {
+      maculado.acoesBase = window.NOVA_ACOES ? window.NOVA_ACOES.listarAcoes() : [];
+    }
+
+    if (!maculado.estadoTurno || typeof maculado.estadoTurno !== 'object') {
+      maculado.estadoTurno = {
+        posicao: maculado.posicaoCombate,
+        trocouPosicaoNoTurno: false,
+        acoesMax: eco.acoes,
+        acoesAtuais: eco.acoes,
+        bonusMax: eco.acoesBonus,
+        bonusAtuais: eco.acoesBonus,
+        reacoesMax: eco.reacoes,
+        reacoesAtuais: eco.reacoes
+      };
+    } else {
+      maculado.estadoTurno.posicao = maculado.posicaoCombate;
+      maculado.estadoTurno.acoesMax = eco.acoes;
+      maculado.estadoTurno.bonusMax = eco.acoesBonus;
+      maculado.estadoTurno.reacoesMax = eco.reacoes;
+      maculado.estadoTurno.acoesAtuais = Math.max(0, Math.min(eco.acoes, Number(maculado.estadoTurno.acoesAtuais ?? eco.acoes)));
+      maculado.estadoTurno.bonusAtuais = Math.max(0, Math.min(eco.acoesBonus, Number(maculado.estadoTurno.bonusAtuais ?? eco.acoesBonus)));
+      maculado.estadoTurno.reacoesAtuais = Math.max(0, Math.min(eco.reacoes, Number(maculado.estadoTurno.reacoesAtuais ?? eco.reacoes)));
+    }
+
+    if (!maculado.linhagemElementalId && maculado.linhagemElemental) {
+      const lin = (window.NOVA_ORIGENS?.LINHAGENS_ARISTOCRATA || []).find(
+        (l) => String(l.nome).toLowerCase() === String(maculado.linhagemElemental).toLowerCase()
+      );
+      if (lin) maculado.linhagemElementalId = lin.id;
+    }
+
+    if (!maculado.elfoGracaNivel) maculado.elfoGracaNivel = 1;
+    if (!Array.isArray(maculado.aristocrataHabilidadesLinhagem)) {
+      maculado.aristocrataHabilidadesLinhagem = [];
+    }
+
+    return maculado;
+  }
+
   function aplicarLimitesRecursos(maculado) {
+    garantirCamposV43(maculado);
     const resumo = window.NOVA_MACULADOS.calcularResumo(maculado);
     maculado.recursosAtuais = {
       pv: Math.max(0, Math.min(resumo.recursos.pvMax, Number(maculado.recursosAtuais?.pv ?? resumo.recursos.pvMax))),
@@ -144,8 +201,8 @@
 
     if (!salvo) return null;
 
-    estado.maculado = salvo;
-    estado.resumo = window.NOVA_MACULADOS.calcularResumo(salvo);
+    estado.maculado = garantirCamposV43(salvo);
+    estado.resumo = window.NOVA_MACULADOS.calcularResumo(estado.maculado);
 
     renderizarHeroi();
     renderizarRecursos();
@@ -161,6 +218,102 @@
     }
 
     return salvo;
+  }
+
+  /* ---------- Controle de Turno e Posição de Combate (v4.3) ---------- */
+  function novoTurno({ silencioso = false } = {}) {
+    if (!estado.maculado) return;
+    salvarEAtualizar((m) => {
+      const eco = window.NOVA_ACOES
+        ? window.NOVA_ACOES.calcularEconomiaTurno(m)
+        : { acoes: 1, acoesBonus: 1, reacoes: 1 };
+      m.estadoTurno = {
+        posicao: m.posicaoCombate || 'neutra',
+        trocouPosicaoNoTurno: false,
+        acoesMax: eco.acoes,
+        acoesAtuais: eco.acoes,
+        bonusMax: eco.acoesBonus,
+        bonusAtuais: eco.acoesBonus,
+        reacoesMax: eco.reacoes,
+        reacoesAtuais: eco.reacoes
+      };
+    }, {
+      mensagemToast: silencioso ? '' : 'Novo turno iniciado: ações e reações restauradas.'
+    });
+  }
+
+  function ajustarAcaoTurno(tipo, delta) {
+    if (!estado.maculado) return;
+    const mapa = {
+      acao: { atual: 'acoesAtuais', max: 'acoesMax' },
+      acao_bonus: { atual: 'bonusAtuais', max: 'bonusMax' },
+      reacao: { atual: 'reacoesAtuais', max: 'reacoesMax' }
+    };
+    const cfg = mapa[tipo];
+    if (!cfg) return;
+
+    salvarEAtualizar((m) => {
+      garantirCamposV43(m);
+      const maxVal = Number(m.estadoTurno[cfg.max] || 1);
+      const curVal = Number(m.estadoTurno[cfg.atual] ?? maxVal);
+      m.estadoTurno[cfg.atual] = Math.max(0, Math.min(maxVal, curVal + Number(delta || 0)));
+    });
+  }
+
+  function gastarAcaoTurno(tipo) {
+    if (!estado.maculado) return false;
+    garantirCamposV43(estado.maculado);
+    const mapa = {
+      acao: { atual: 'acoesAtuais', rotulo: 'Ação' },
+      acao_bonus: { atual: 'bonusAtuais', rotulo: 'Ação Bônus' },
+      reacao: { atual: 'reacoesAtuais', rotulo: 'Reação' }
+    };
+    const cfg = mapa[tipo];
+    if (!cfg) return true;
+
+    const atual = Number(estado.maculado.estadoTurno[cfg.atual] ?? 0);
+    if (atual <= 0) {
+      window.NOVA?.toast?.(`Sem ${cfg.rotulo} restante neste turno (toque em "Novo Turno").`);
+      return false;
+    }
+
+    salvarEAtualizar((m) => {
+      m.estadoTurno[cfg.atual] = Math.max(0, atual - 1);
+    });
+    return true;
+  }
+
+  function trocarPosicaoCombate(novaPosicaoId, { ignorarCusto = false } = {}) {
+    if (!estado.maculado) return false;
+    const pos = ['neutra', 'ataque', 'defesa'].includes(novaPosicaoId) ? novaPosicaoId : 'neutra';
+    garantirCamposV43(estado.maculado);
+
+    if (estado.maculado.posicaoCombate === pos) return true;
+
+    if (!ignorarCusto) {
+      if (estado.maculado.estadoTurno.trocouPosicaoNoTurno) {
+        window.NOVA?.toast?.('Você já trocou de Posição neste turno (máx. 1 por turno). Use "Novo Turno" para trocar novamente.');
+        return false;
+      }
+      const bonusAtual = Number(estado.maculado.estadoTurno.bonusAtuais ?? 0);
+      if (bonusAtual <= 0) {
+        window.NOVA?.toast?.('Trocar Posição exige 1 Ação Bônus disponível (use "Novo Turno").');
+        return false;
+      }
+    }
+
+    const posObj = window.NOVA_ACOES?.obterPosicao?.(pos);
+    salvarEAtualizar((m) => {
+      m.posicaoCombate = pos;
+      m.estadoTurno.posicao = pos;
+      if (!ignorarCusto) {
+        m.estadoTurno.bonusAtuais = Math.max(0, Number(m.estadoTurno.bonusAtuais ?? 1) - 1);
+        m.estadoTurno.trocouPosicaoNoTurno = true;
+      }
+    }, {
+      mensagemToast: `Posição alterada para ${posObj ? posObj.nome : pos}.`
+    });
+    return true;
   }
 
   /* ---------- Ações de Recursos, Frascos e Descansos ---------- */
@@ -208,7 +361,6 @@
 
     const alvo = isVida ? 'pv' : 'pm';
     const max = obterMaxRecurso(alvo);
-    /* Recuperação base sugerida: 40% do máximo (mínimo 15 PV ou 10 PM) */
     const cura = Math.max(isVida ? 15 : 10, Math.round(max * 0.4));
 
     salvarEAtualizar((m) => {
@@ -249,9 +401,20 @@
 
       salvarEAtualizar((m) => {
         const res = window.NOVA_MACULADOS.calcularResumo(m).recursos;
+        const eco = window.NOVA_ACOES ? window.NOVA_ACOES.calcularEconomiaTurno(m) : { acoes: 1, acoesBonus: 1, reacoes: 1 };
         const pvNovo = Math.min(res.pvMax, Number(m.recursosAtuais.pv) + Math.ceil(res.pvMax * 0.5));
         const pmNovo = Math.min(res.pmMax, Number(m.recursosAtuais.pm) + Math.ceil(res.pmMax * 0.5));
         m.recursosAtuais = { pv: pvNovo, pm: pmNovo, est: res.estMax };
+        m.estadoTurno = {
+          posicao: m.posicaoCombate || 'neutra',
+          trocouPosicaoNoTurno: false,
+          acoesMax: eco.acoes,
+          acoesAtuais: eco.acoes,
+          bonusMax: eco.acoesBonus,
+          bonusAtuais: eco.acoesBonus,
+          reacoesMax: eco.reacoes,
+          reacoesAtuais: eco.reacoes
+        };
       }, { mensagemToast: 'Descanso Curto concluído: recursos parcialmente restaurados.' });
       return;
     }
@@ -263,11 +426,23 @@
 
     salvarEAtualizar((m) => {
       const res = window.NOVA_MACULADOS.calcularResumo(m).recursos;
+      const eco = window.NOVA_ACOES ? window.NOVA_ACOES.calcularEconomiaTurno(m) : { acoes: 1, acoesBonus: 1, reacoes: 1 };
       m.recursosAtuais = { pv: res.pvMax, pm: res.pmMax, est: res.estMax };
       m.frascos = {
         ...m.frascos,
         vidaAtual: Number(m.frascos?.vidaMax ?? 3),
         focoAtual: Number(m.frascos?.focoMax ?? 2)
+      };
+      m.posicaoCombate = 'neutra';
+      m.estadoTurno = {
+        posicao: 'neutra',
+        trocouPosicaoNoTurno: false,
+        acoesMax: eco.acoes,
+        acoesAtuais: eco.acoes,
+        bonusMax: eco.acoesBonus,
+        bonusAtuais: eco.acoesBonus,
+        reacoesMax: eco.reacoes,
+        reacoesAtuais: eco.reacoes
       };
     }, { mensagemToast: 'Graça alcançada: PV, PM, EST e Frascos restaurados.' });
   }
@@ -283,10 +458,14 @@
       rotulo,
       bonus,
       modo,
-      desvantagemBase
+      desvantagemBase,
+      origemId: estado.maculado?.origemId || ''
     });
     registrarRolagem(res);
-    const extra = res.critico ? ' (Crítico!)' : (res.falhaCritica ? ' (Falha Crítica)' : '');
+    let extra = '';
+    if (res.critico) extra = ' (Crítico!)';
+    else if (res.falhaCritica) extra = ' (Falha Crítica)';
+    else if (res.erroCriticoAnulado) extra = ' (1 natural • Erro Crítico anulado!)';
     window.NOVA?.toast?.(`${rotulo}: ${res.total}${extra}`);
     return res;
   }
@@ -323,13 +502,16 @@
   function rolarIniciativaFicha() {
     if (!window.NOVA_SISTEMA || !estado.maculado) return null;
     const per = estado.maculado.pericias?.iniciativa || {};
+    const statsEfetivos = estado.resumo?.stats || estado.maculado.stats;
     const res = window.NOVA_SISTEMA.rolarIniciativa(
-      estado.maculado.stats,
+      statsEfetivos,
       per.treino || 'destreinado',
-      Number(per.outros || 0)
+      Number(per.outros || 0),
+      { origemId: estado.maculado.origemId || '' }
     );
     registrarRolagem(res);
-    window.NOVA?.toast?.(`Iniciativa: ${res.total}`);
+    const extra = res.erroCriticoAnulado ? ' (Erro Crítico anulado!)' : '';
+    window.NOVA?.toast?.(`Iniciativa: ${res.total}${extra}`);
     return res;
   }
 
@@ -428,7 +610,6 @@
         corpo.appendChild(btnGaleria);
         corpo.appendChild(inputUrl);
 
-        /* Cor da Borda do Token */
         const grpCor = criarEl('div', 'pilha-sm');
         grpCor.appendChild(criarEl('label', '', 'Borda do Token (Tabuleiro)'));
         const chipsCor = criarEl('div', 'modo-chips');
@@ -507,6 +688,21 @@
         inpFrascoFocoMax.min = '0';
         inpFrascoFocoMax.value = String(m.frascos?.focoMax ?? 2);
 
+        const inpAcoesExtras = document.createElement('input');
+        inpAcoesExtras.type = 'number';
+        inpAcoesExtras.min = '0';
+        inpAcoesExtras.value = String(m.acoesExtras || 0);
+
+        const inpBonusExtras = document.createElement('input');
+        inpBonusExtras.type = 'number';
+        inpBonusExtras.min = '0';
+        inpBonusExtras.value = String(m.acoesBonusExtras || 0);
+
+        const inpReacoesExtras = document.createElement('input');
+        inpReacoesExtras.type = 'number';
+        inpReacoesExtras.min = '0';
+        inpReacoesExtras.value = String(m.reacoesExtras || 0);
+
         const selTemp = document.createElement('select');
         (window.NOVA_TEMPORADAS?.listar?.() || []).forEach((t) => {
           const opt = document.createElement('option');
@@ -544,6 +740,12 @@
         g3.appendChild(campo('Frascos Foco (Máx.)', inpFrascoFocoMax));
         corpo.appendChild(g3);
 
+        const g4 = criarEl('div', 'modal-grid-3');
+        g4.appendChild(campo('+ Ações', inpAcoesExtras));
+        g4.appendChild(campo('+ A. Bônus', inpBonusExtras));
+        g4.appendChild(campo('+ Reações', inpReacoesExtras));
+        corpo.appendChild(g4);
+
         corpo.appendChild(campo('Objetivo', txtObj));
 
         const btnSalvar = criarEl('button', 'btn btn-dourado btn-bloco', 'Salvar Alterações');
@@ -555,6 +757,9 @@
             mac.nivel = Math.max(1, Math.floor(Number(inpNivel.value) || 1));
             mac.temporadaId = selTemp.value || mac.temporadaId;
             mac.defesaOutros = Number(inpDefOutros.value) || 0;
+            mac.acoesExtras = Math.max(0, Math.floor(Number(inpAcoesExtras.value) || 0));
+            mac.acoesBonusExtras = Math.max(0, Math.floor(Number(inpBonusExtras.value) || 0));
+            mac.reacoesExtras = Math.max(0, Math.floor(Number(inpReacoesExtras.value) || 0));
             mac.objetivo = txtObj.value.trim();
             const vMax = Math.max(0, Math.floor(Number(inpFrascoVidaMax.value) || 0));
             const fMax = Math.max(0, Math.floor(Number(inpFrascoFocoMax.value) || 0));
@@ -638,7 +843,8 @@
           const row = criarEl('div', 'historico-item');
           const esq = criarEl('div', '');
           esq.appendChild(criarEl('div', '', `${r.rotulo} (${r.em || '--:--'})`));
-          const det = `${r.formula || ''} • Dados: [${(r.dados || []).join(', ')}]`;
+          const notaAnulado = r.erroCriticoAnulado ? ' • Erro Crítico anulado' : '';
+          const det = `${r.formula || ''} • Dados: [${(r.dados || []).join(', ')}]${notaAnulado}`;
           esq.appendChild(criarEl('div', 'texto-suave', det));
           row.appendChild(esq);
           row.appendChild(criarEl('strong', '', String(r.total)));
@@ -720,9 +926,14 @@
 
   /* ---------- Renderização: Cabeçalho / Herói ---------- */
   function renderizarHeroi() {
-    if (!els.heroi || !estado.maculado) return;
+    if (!els.heroi || !estado.maculado || !estado.resumo) return;
     const m = estado.maculado;
     const temp = window.NOVA_TEMPORADAS?.obterPorId?.(m.temporadaId);
+    const eco = estado.resumo.economiaTurno;
+    const pos = estado.resumo.posicao;
+    const tracoPigmeu = m.pigmeuTracoId
+      ? window.NOVA_ORIGENS?.obterTracoPigmeu?.(m.pigmeuTracoId)
+      : null;
 
     els.heroi.textContent = '';
 
@@ -753,8 +964,13 @@
 
     const selos = criarEl('div', 'ficha-selos');
     selos.appendChild(criarEl('span', 'selo selo-dourado', `Nív. ${m.nivel || 1}`));
+    selos.appendChild(criarEl('span', 'selo selo-dourado', `${eco.acoes}A • ${eco.acoesBonus}B • ${eco.reacoes}R`));
+    selos.appendChild(criarEl('span', 'selo', `Posição: ${pos ? pos.nome : 'Neutra'}`));
     if (temp) selos.appendChild(criarEl('span', 'selo', `Temp. ${temp.numeroRomano}`));
     if (m.linhagemElemental) selos.appendChild(criarEl('span', 'selo', `Linhagem: ${m.linhagemElemental}`));
+    if (m.origemId === 'elfo') selos.appendChild(criarEl('span', 'selo', `Graça Nív. ${m.elfoGracaNivel || 1}`));
+    if (tracoPigmeu) selos.appendChild(criarEl('span', 'selo', `Traço: ${tracoPigmeu.nome}`));
+    if (m.origemId === 'pigmeu') selos.appendChild(criarEl('span', 'selo', '0% Erro Crítico'));
     if (m.jogador) selos.appendChild(criarEl('span', 'selo', m.jogador));
     ident.appendChild(selos);
 
@@ -844,7 +1060,7 @@
   function renderizarRecursos() {
     if (!els.recursos || !estado.maculado || !estado.resumo) return;
     const m = estado.maculado;
-    const { recursos, extras, pvAtual, pmAtual, estAtual, pesoAtual } = estado.resumo;
+    const { recursos, extras, posicao, posicaoMods, pvAtual, pmAtual, estAtual, pesoAtual } = estado.resumo;
 
     els.recursos.textContent = '';
 
@@ -883,15 +1099,21 @@
     boxDef.appendChild(criarEl('span', 'status-rotulo', 'Defesa'));
     boxDef.appendChild(criarEl('span', 'status-valor', String(recursos.defesa)));
     const d = recursos.defesaDetalhes || {};
+    const modPosDef = Number(posicaoMods?.defesa || 0);
+    const eqSemPos = (d.armadura || 0) + (d.escudo || 0) + (d.outros || 0) - modPosDef;
+    const posTxt = modPosDef ? ` ${modPosDef > 0 ? `+${modPosDef}` : modPosDef} Pos.` : '';
     boxDef.appendChild(
-      criarEl('span', 'status-detalhe', `10 + DES(${d.des ?? 0}) + Eq(${(d.armadura || 0) + (d.escudo || 0) + (d.outros || 0)})`)
+      criarEl('span', 'status-detalhe', `10 + DES(${d.des ?? 0}) + Eq(${eqSemPos})${posTxt}`)
     );
     grade.appendChild(boxDef);
 
     const boxMov = criarEl('div', 'status-box');
     boxMov.appendChild(criarEl('span', 'status-rotulo', 'Movimento'));
     boxMov.appendChild(criarEl('span', 'status-valor', `${recursos.movimentoMetros}m`));
-    boxMov.appendChild(criarEl('span', 'status-detalhe', `${recursos.movimentoQuadrados} quadrados (1,5m)`));
+    const movDet = posicao?.id === 'defesa'
+      ? `${recursos.movimentoQuadrados} quad. (−3m Pos. Defesa)`
+      : `${recursos.movimentoQuadrados} quadrados (1,5m)`;
+    boxMov.appendChild(criarEl('span', 'status-detalhe', movDet));
     grade.appendChild(boxMov);
 
     const sobrecarregado = pesoAtual > recursos.cargaMax;
@@ -1046,11 +1268,20 @@
     if (r) {
       if (r.critico) painel.classList.add('critico');
       if (r.falhaCritica) painel.classList.add('falha-critica');
+      if (r.erroCriticoAnulado) painel.classList.add('anulado');
 
       const det = criarEl('div', 'rolagem-detalhes');
-      const tituloExtra = r.tipo === 'dano'
-        ? (r.critico ? ' • CRÍTICO ×2' : '')
-        : (r.critico ? ' • ACERTO CRÍTICO!' : (r.falhaCritica ? ' • FALHA CRÍTICA' : ''));
+      let tituloExtra = '';
+      if (r.tipo === 'dano') {
+        tituloExtra = r.critico ? ' • CRÍTICO ×2' : '';
+      } else if (r.critico) {
+        tituloExtra = ' • ACERTO CRÍTICO!';
+      } else if (r.falhaCritica) {
+        tituloExtra = ' • FALHA CRÍTICA';
+      } else if (r.erroCriticoAnulado) {
+        tituloExtra = ' • 1 NATURAL (ERRO CRÍTICO ANULADO)';
+      }
+
       det.appendChild(criarEl('div', 'rolagem-titulo', `${r.rotulo}${tituloExtra}`));
       det.appendChild(
         criarEl(
@@ -1121,6 +1352,10 @@
     getModoRolagem: () => estado.modoRolagem,
     isCriticoForcado: () => estado.forcarCritico,
     salvarEAtualizar,
+    novoTurno,
+    ajustarAcaoTurno,
+    gastarAcaoTurno,
+    trocarPosicaoCombate,
     ajustarRecurso,
     setRecursoExato,
     usarFrasco,
@@ -1171,8 +1406,8 @@
       return;
     }
 
-    estado.maculado = carregado;
-    estado.resumo = window.NOVA_MACULADOS.calcularResumo(carregado);
+    estado.maculado = garantirCamposV43(carregado);
+    estado.resumo = window.NOVA_MACULADOS.calcularResumo(estado.maculado);
     estado.historicoRolagens = carregarHistorico(carregado.id);
     estado.ultimaRolagem = estado.historicoRolagens[0] || null;
     document.title = `${carregado.nome} • Ficha N.O.V.A`;
@@ -1200,8 +1435,8 @@
       if (e.detail?.id === estado.maculado.id) {
         const atualizado = window.NOVA_MACULADOS.obterPorId(estado.maculado.id);
         if (atualizado) {
-          estado.maculado = atualizado;
-          estado.resumo = window.NOVA_MACULADOS.calcularResumo(atualizado);
+          estado.maculado = garantirCamposV43(atualizado);
+          estado.resumo = window.NOVA_MACULADOS.calcularResumo(estado.maculado);
           renderizarTudo();
         }
       }
