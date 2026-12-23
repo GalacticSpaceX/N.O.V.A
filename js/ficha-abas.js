@@ -1,7 +1,8 @@
 /* =========================================================
-   N.O.V.A • COROA DE CINZAS — ABAS INTERNAS DA FICHA ABERTA
+   N.O.V.A • COROA DE CINZAS — ABAS INTERNAS DA FICHA (v4.3)
    Arquivo: js/ficha-abas.js
-   Depende de: dados/sistema-config.js, dados/homebrew/pacote-teste.js,
+   Depende de: dados/sistema-config.js, dados/origens.js,
+               dados/acoes-universais.js, dados/homebrew/pacote-teste.js,
                js/maculados-lista.js, js/ficha-core.js
    Exporta: window.NOVA_FICHA_ABAS
    ========================================================= */
@@ -31,7 +32,8 @@
   const filtros = {
     periciaBusca: '',
     periciaSoTreinadas: false,
-    habFonte: 'todas'
+    habFonte: 'todas',
+    acaoUnivTipo: 'todas'
   };
 
   function getCore() {
@@ -59,12 +61,12 @@
   function tentarGastarCusto(custoTexto, nomeAcao) {
     const core = getCore();
     const m = core.getMaculado();
-    if (!m || !custoTexto) return;
+    if (!m || !custoTexto) return true;
 
     const match = String(custoTexto).match(/(\d+)\s*(PM|EST|PV)/i);
     if (!match) {
       window.NOVA?.toast?.(`${nomeAcao} ativada (${custoTexto}).`);
-      return;
+      return true;
     }
 
     const qtd = Number(match[1]);
@@ -73,14 +75,14 @@
 
     if (qtd <= 0) {
       window.NOVA?.toast?.(`${nomeAcao} executada (sem custo).`);
-      return;
+      return true;
     }
 
     if (atual < qtd) {
       window.NOVA?.toast?.(
         `${rec.toUpperCase()} insuficiente para ${nomeAcao} (precisa de ${qtd}, atual: ${atual}).`
       );
-      return;
+      return false;
     }
 
     core.salvarEAtualizar((mac) => {
@@ -92,6 +94,7 @@
       reRenderAbas: false,
       mensagemToast: `${nomeAcao} usada (−${qtd} ${rec.toUpperCase()}).`
     });
+    return true;
   }
 
   function verificarRequisitos(requisitos, stats) {
@@ -128,25 +131,32 @@
     const core = getCore();
     const sistema = getSistema();
     const m = core.getMaculado();
-    const stats = core.getResumo().stats;
+    const resumo = core.getResumo();
+    const statsBase = resumo.statsBase || m.stats || {};
+    const bonusTraco = resumo.bonusTraco || {};
+    const stats = resumo.stats || statsBase;
 
-    const soma = Object.values(stats).reduce((acc, n) => acc + Number(n || 0), 0);
+    const somaBase = Object.values(statsBase).reduce((acc, n) => acc + Number(n || 0), 0);
+    const somaEfetiva = Object.values(stats).reduce((acc, n) => acc + Number(n || 0), 0);
 
     const cab = criarEl('div', 'linha-espacada');
     const tit = criarEl('div', '');
     tit.appendChild(criarEl('h2', '', 'Atributos (8 Stats)'));
-    tit.appendChild(
-      criarEl('p', 'texto-suave', `Soma atual: ${soma} pts • Toque em Teste ou Poder para rolar.`)
-    );
+    const infoSoma = somaEfetiva > somaBase
+      ? `Base: ${somaBase} pts • Efetivo c/ Traço: ${somaEfetiva} pts • Toque em Teste ou Poder.`
+      : `Soma atual: ${somaBase} pts • Toque em Teste ou Poder para rolar.`;
+    tit.appendChild(criarEl('p', 'texto-suave', infoSoma));
     cab.appendChild(tit);
     container.appendChild(cab);
 
     const grid = criarEl('div', 'ficha-stats-grid');
 
     sistema.ATRIBUTOS.forEach((attr) => {
-      const valor = stats[attr.id] ?? 10;
-      const teste = sistema.calcularTesteStat(valor);
-      const dano = sistema.calcularEscalaDano(valor);
+      const valorBase = Number(statsBase[attr.id] ?? 10);
+      const bonusAttr = Number(bonusTraco[attr.id] || 0);
+      const valorEfetivo = Number(stats[attr.id] ?? valorBase);
+      const teste = sistema.calcularTesteStat(valorEfetivo);
+      const dano = sistema.calcularEscalaDano(valorEfetivo);
 
       const card = criarEl('div', 'ficha-stat-card');
 
@@ -161,18 +171,18 @@
       btnMenos.setAttribute('aria-label', `Diminuir ${attr.nome}`);
       btnMenos.addEventListener('click', () => {
         core.salvarEAtualizar((mac) => {
-          mac.stats = { ...mac.stats, [attr.id]: Math.max(1, valor - 1) };
+          mac.stats = { ...mac.stats, [attr.id]: Math.max(1, valorBase - 1) };
         });
       });
 
-      const num = criarEl('span', 'ficha-stat-num', String(valor));
+      const num = criarEl('span', 'ficha-stat-num', String(valorEfetivo));
 
       const btnMais = criarEl('button', 'ficha-stat-btn', '+');
       btnMais.type = 'button';
       btnMais.setAttribute('aria-label', `Aumentar ${attr.nome}`);
       btnMais.addEventListener('click', () => {
         core.salvarEAtualizar((mac) => {
-          mac.stats = { ...mac.stats, [attr.id]: Math.min(99, valor + 1) };
+          mac.stats = { ...mac.stats, [attr.id]: Math.min(99, valorBase + 1) };
         });
       });
 
@@ -180,6 +190,12 @@
       ctrl.appendChild(num);
       ctrl.appendChild(btnMais);
       card.appendChild(ctrl);
+
+      if (bonusAttr > 0) {
+        card.appendChild(
+          criarEl('div', 'ficha-stat-sub', `Base ${valorBase} (+${bonusAttr} Traço)`)
+        );
+      }
 
       card.appendChild(
         criarEl('div', 'ficha-stat-escala', `Teste ${sistema.formatarSinal(teste.bonus)} • ${dano.formula}`)
@@ -201,7 +217,7 @@
       btnPoder.addEventListener('click', () => {
         core.rolarDanoFicha({
           rotulo: `Escala de ${attr.nome} (${attr.sigla})`,
-          valorStat: valor
+          valorStat: valorEfetivo
         });
       });
 
@@ -247,7 +263,6 @@
   function renderizarAbaPericias(container) {
     const core = getCore();
     const sistema = getSistema();
-    const m = core.getMaculado();
     const stats = core.getResumo().stats;
 
     container.appendChild(criarEl('h2', '', 'Perícias'));
@@ -375,8 +390,220 @@
   }
 
   /* =========================================================
-     ABA 3: COMBATE, ARMAS EQUIPADAS & AÇÕES DE ARMA
+     ABA 3: COMBATE, POSIÇÃO, TURNO, AÇÕES UNIVERSAIS & ARMAS
      ========================================================= */
+  function executarAcaoUniversal(acao) {
+    const core = getCore();
+    const sistema = getSistema();
+    const m = core.getMaculado();
+    const resumo = core.getResumo();
+    const stats = resumo.stats;
+    const posMods = resumo.posicaoMods || {};
+
+    if (acao.id === 'trocar_posicao') {
+      window.NOVA?.toast?.('Escolha Neutra, Ataque ou Defesa no seletor de Posição acima.');
+      return;
+    }
+
+    if (acao.id === 'beber_frasco') {
+      if (!core.gastarAcaoTurno('acao_bonus')) return;
+      core.usarFrasco('vida');
+      return;
+    }
+
+    if (acao.id === 'usar_skill') {
+      core.setAbaAtiva('habilidades');
+      window.NOVA?.toast?.('Selecione a Skill ou Magia na aba Habilidades.');
+      return;
+    }
+
+    const custoEst = Number(acao.custoEst || 0);
+    if (custoEst > 0) {
+      const estAtual = Number(m.recursosAtuais?.est ?? 0);
+      if (estAtual < custoEst) {
+        window.NOVA?.toast?.(`EST insuficiente para ${acao.nome} (precisa de ${custoEst}, atual: ${estAtual}).`);
+        return;
+      }
+    }
+
+    if (!core.gastarAcaoTurno(acao.tipo)) return;
+
+    if (custoEst > 0) {
+      core.salvarEAtualizar((mac) => {
+        const estCur = Number(mac.recursosAtuais?.est ?? 0);
+        mac.recursosAtuais = { ...mac.recursosAtuais, est: Math.max(0, estCur - custoEst) };
+      }, { reRenderAbas: false });
+    }
+
+    if (acao.rolavel && acao.pericia) {
+      const reg = m.pericias?.[acao.pericia] || {};
+      let extraMod = Number(reg.outros || 0);
+      if (acao.id === 'atacar' || acao.id === 'ataque_oportunidade') {
+        extraMod += Number(posMods.acerto || 0);
+      } else if (acao.id === 'bloquear_aparar') {
+        extraMod += Number(m.bloqueioBonus || 0) + Number(posMods.bloqueio || 0);
+      } else if (acao.id === 'esquivar') {
+        extraMod += Number(m.esquivaBonus || 0) + Number(posMods.esquiva || 0);
+      }
+
+      const calc = sistema.calcularPericia(
+        acao.pericia,
+        stats,
+        reg.treino || 'destreinado',
+        extraMod
+      );
+      if (calc) {
+        core.rolarTesteFicha({
+          rotulo: acao.nome,
+          bonus: calc.total,
+          desvantagemBase: calc.desvantagemBase
+        });
+        return;
+      }
+    }
+
+    const custoTxt = custoEst > 0 ? ` (−${custoEst} EST)` : '';
+    window.NOVA?.toast?.(`${acao.nome} executada${custoTxt}.`);
+  }
+
+  function criarPainelTurnoEPosicao() {
+    const core = getCore();
+    const m = core.getMaculado();
+    const resumo = core.getResumo();
+    const turno = m.estadoTurno || {};
+    const posicaoAtiva = resumo.posicao || { id: 'neutra', nome: 'Neutra', resumo: 'Sem bônus ou penalidades.' };
+
+    const card = criarEl('section', 'combate-turno-card');
+
+    const topo = criarEl('div', 'linha-espacada');
+    const tit = criarEl('div', '');
+    tit.appendChild(criarEl('h3', '', 'Posição & Economia de Turno'));
+    tit.appendChild(criarEl('p', 'texto-suave', posicaoAtiva.resumo));
+    topo.appendChild(tit);
+
+    const btnNovoTurno = criarEl('button', 'btn btn-dourado btn-compacto', 'Novo Turno');
+    btnNovoTurno.type = 'button';
+    btnNovoTurno.addEventListener('click', () => core.novoTurno());
+    topo.appendChild(btnNovoTurno);
+    card.appendChild(topo);
+
+    /* Seletor de Posição de Combate */
+    const posicoes = window.NOVA_ACOES
+      ? window.NOVA_ACOES.listarPosicoes()
+      : [
+          { id: 'neutra', nome: 'Neutra' },
+          { id: 'ataque', nome: 'Ataque' },
+          { id: 'defesa', nome: 'Defesa' }
+        ];
+
+    const posGrid = criarEl('div', 'posicao-grid');
+    posicoes.forEach((p) => {
+      const ativa = posicaoAtiva.id === p.id;
+      const btn = criarEl('button', `posicao-btn ${p.id}${ativa ? ' ativa' : ''}`, p.nome);
+      btn.type = 'button';
+      btn.title = p.resumo || p.nome;
+      btn.addEventListener('click', () => core.trocarPosicaoCombate(p.id));
+      posGrid.appendChild(btn);
+    });
+    card.appendChild(posGrid);
+
+    /* Contadores de Ação / Ação Bônus / Reação */
+    const ecoGrid = criarEl('div', 'economia-grid');
+    [
+      { tipo: 'acao', nome: 'Ações', atual: turno.acoesAtuais ?? 1, max: turno.acoesMax ?? 1 },
+      { tipo: 'acao_bonus', nome: 'A. Bônus', atual: turno.bonusAtuais ?? 1, max: turno.bonusMax ?? 1 },
+      { tipo: 'reacao', nome: 'Reações', atual: turno.reacoesAtuais ?? 1, max: turno.reacoesMax ?? 1 }
+    ].forEach((e) => {
+      const box = criarEl('div', `economia-box${e.atual === 0 ? ' zerada' : ''}`);
+      box.appendChild(criarEl('span', 'economia-rotulo', e.nome));
+      box.appendChild(criarEl('span', 'economia-valor', `${e.atual}/${e.max}`));
+
+      const ctrls = criarEl('div', 'economia-controles');
+      const bMenos = criarEl('button', 'btn-recurso', '−');
+      bMenos.type = 'button';
+      bMenos.setAttribute('aria-label', `Gastar ${e.nome}`);
+      bMenos.addEventListener('click', () => core.ajustarAcaoTurno(e.tipo, -1));
+
+      const bMais = criarEl('button', 'btn-recurso', '+');
+      bMais.type = 'button';
+      bMais.setAttribute('aria-label', `Recuperar ${e.nome}`);
+      bMais.addEventListener('click', () => core.ajustarAcaoTurno(e.tipo, 1));
+
+      ctrls.appendChild(bMenos);
+      ctrls.appendChild(bMais);
+      box.appendChild(ctrls);
+      ecoGrid.appendChild(box);
+    });
+    card.appendChild(ecoGrid);
+
+    return card;
+  }
+
+  function criarSecaoAcoesUniversais() {
+    const m = getCore().getMaculado();
+    const todas = Array.isArray(m.acoesBase) && m.acoesBase.length > 0
+      ? m.acoesBase
+      : (window.NOVA_ACOES ? window.NOVA_ACOES.listarAcoes() : []);
+
+    const wrap = criarEl('section', 'pilha-sm');
+
+    const cab = criarEl('div', 'linha-espacada');
+    cab.appendChild(criarEl('h3', '', 'Ações Universais'));
+    const filt = criarEl('div', 'acoes-univ-filtros');
+    [
+      { id: 'todas', nome: 'Todas' },
+      { id: 'acao', nome: 'Ação' },
+      { id: 'acao_bonus', nome: 'Bônus' },
+      { id: 'reacao', nome: 'Reação' }
+    ].forEach((f) => {
+      const b = criarEl('button', `modo-chip${filtros.acaoUnivTipo === f.id ? ' ativo' : ''}`, f.nome);
+      b.type = 'button';
+      b.addEventListener('click', () => {
+        filtros.acaoUnivTipo = f.id;
+        renderizar();
+      });
+      filt.appendChild(b);
+    });
+    cab.appendChild(filt);
+    wrap.appendChild(cab);
+
+    const filtradas = todas.filter((a) => filtros.acaoUnivTipo === 'todas' || a.tipo === filtros.acaoUnivTipo);
+    const grid = criarEl('div', 'acoes-univ-grid');
+
+    filtradas.forEach((acao) => {
+      const card = criarEl('div', 'acao-univ-card');
+      const topo = criarEl('div', 'acao-univ-topo');
+
+      const titWrap = criarEl('div', 'pilha-sm');
+      titWrap.appendChild(criarEl('strong', '', acao.nome));
+      const tags = criarEl('div', 'ataque-selos');
+      tags.appendChild(criarEl('span', 'selo selo-dourado', formatarTipoAcao(acao.tipo)));
+      if (Number(acao.custoEst || 0) > 0) {
+        tags.appendChild(criarEl('span', 'selo', `${acao.custoEst} EST`));
+      }
+      titWrap.appendChild(tags);
+      topo.appendChild(titWrap);
+
+      const btnUsar = criarEl(
+        'button',
+        `btn ${acao.rolavel ? 'btn-dourado' : 'btn-contorno'} btn-compacto`,
+        acao.rolavel ? 'Usar / Rolar' : 'Usar'
+      );
+      btnUsar.type = 'button';
+      btnUsar.addEventListener('click', () => executarAcaoUniversal(acao));
+      topo.appendChild(btnUsar);
+
+      card.appendChild(topo);
+      if (acao.descricao) {
+        card.appendChild(criarEl('p', 'texto-suave', acao.descricao));
+      }
+      grid.appendChild(card);
+    });
+
+    wrap.appendChild(grid);
+    return wrap;
+  }
+
   function criarCardAtaque({
     nome,
     origemTag,
@@ -394,16 +621,21 @@
   }) {
     const core = getCore();
     const sistema = getSistema();
-    const stats = core.getResumo().stats;
+    const resumo = core.getResumo();
+    const stats = resumo.stats;
+    const posMods = resumo.posicaoMods || {};
 
     const attrId = atributo || 'FOR';
     const valorStat = stats[attrId] ?? 10;
     const testeStat = sistema.calcularTesteStat(valorStat);
     const escalaDano = sistema.calcularEscalaDano(valorStat);
 
-    const modAcertoTotal = testeStat.bonus + Number(bonusAcerto || 0);
+    const modAcertoTotal = testeStat.bonus + Number(bonusAcerto || 0) + Number(posMods.acerto || 0);
     const qtdDados = Number(qtdDadosFixos) > 0 ? Number(qtdDadosFixos) : escalaDano.qtdDados;
-    const modDanoTotal = (Number(qtdDadosFixos) > 0 ? 0 : escalaDano.bonus) + Number(bonusDano || 0);
+    const modDanoTotal =
+      (Number(qtdDadosFixos) > 0 ? 0 : escalaDano.bonus) +
+      Number(bonusDano || 0) +
+      Number(posMods.dano || 0);
 
     const card = criarEl('article', 'ataque-card');
 
@@ -418,6 +650,10 @@
     if (alcance) selos.appendChild(criarEl('span', 'selo', alcance));
     if (critico) selos.appendChild(criarEl('span', 'selo', `Crít: ${critico}`));
     if (custo) selos.appendChild(criarEl('span', 'selo', custo));
+    if (posMods.acerto || posMods.dano) {
+      const txtPos = `Posição: ${sistema.formatarSinal(posMods.acerto || 0)} Ac${posMods.dano ? ` / ${sistema.formatarSinal(posMods.dano)} Dano` : ''}`;
+      selos.appendChild(criarEl('span', 'selo selo-dourado', txtPos));
+    }
     esq.appendChild(selos);
     topo.appendChild(esq);
 
@@ -465,7 +701,6 @@
     botoes.appendChild(btnDano);
     card.appendChild(botoes);
 
-    /* Ações de Arma (técnicas próprias acopladas à arma equipada) */
     if (Array.isArray(acoesArma) && acoesArma.length > 0) {
       const listaAcoes = criarEl('div', 'acoes-arma-lista');
       listaAcoes.appendChild(criarEl('span', 'texto-suave', 'Ações de Arma:'));
@@ -602,7 +837,9 @@
     const core = getCore();
     const sistema = getSistema();
     const m = core.getMaculado();
-    const stats = core.getResumo().stats;
+    const resumo = core.getResumo();
+    const stats = resumo.stats;
+    const posMods = resumo.posicaoMods || {};
 
     const cab = criarEl('div', 'linha-espacada');
     cab.appendChild(criarEl('h2', '', 'Combate'));
@@ -612,7 +849,10 @@
     cab.appendChild(btnNovo);
     container.appendChild(cab);
 
-    /* Modificadores Táticos (Defesa Outros, Bloqueio, Esquiva) */
+    /* 1. Posição de Combate & Economia de Turno */
+    container.appendChild(criarPainelTurnoEPosicao());
+
+    /* 2. Modificadores Táticos (Defesa Outros, Bloqueio, Esquiva) */
     const gridBonus = criarEl('div', 'combate-resumo-grid');
     [
       { chave: 'defesaOutros', rotulo: 'Defesa Extra' },
@@ -633,13 +873,13 @@
     });
     container.appendChild(gridBonus);
 
-    /* Botões Rápidos de Defesa Ativa (Bloqueio / Esquiva) */
+    /* 3. Botões Rápidos de Defesa Ativa (com Modificador da Posição) */
     const defAcoes = criarEl('div', 'ataque-acoes-btns');
     const calcPostura = sistema.calcularPericia(
       'postura_bloqueio',
       stats,
       m.pericias?.postura_bloqueio?.treino || 'destreinado',
-      Number(m.pericias?.postura_bloqueio?.outros || 0) + Number(m.bloqueioBonus || 0)
+      Number(m.pericias?.postura_bloqueio?.outros || 0) + Number(m.bloqueioBonus || 0) + Number(posMods.bloqueio || 0)
     );
     const btnBloq = criarEl(
       'button',
@@ -659,7 +899,7 @@
       'reflexos',
       stats,
       m.pericias?.reflexos?.treino || 'destreinado',
-      Number(m.pericias?.reflexos?.outros || 0) + Number(m.esquivaBonus || 0)
+      Number(m.pericias?.reflexos?.outros || 0) + Number(m.esquivaBonus || 0) + Number(posMods.esquiva || 0)
     );
     const btnEsq = criarEl(
       'button',
@@ -679,7 +919,7 @@
     defAcoes.appendChild(btnEsq);
     container.appendChild(defAcoes);
 
-    /* Lista Combinada: Armas Equipadas + Ataques Manuais */
+    /* 4. Armas Equipadas + Ataques Manuais */
     const lista = criarEl('div', 'lista-cards-ficha');
 
     const armasEquipadas = (m.inventario || []).filter(
@@ -739,11 +979,251 @@
     }
 
     container.appendChild(lista);
+    container.appendChild(criarEl('hr', 'divisor-dourado'));
+
+    /* 5. Ações Universais */
+    container.appendChild(criarSecaoAcoesUniversais());
   }
 
   /* =========================================================
-     ABA 4: HABILIDADES, MAGIAS & GRAÇAS
+     ABA 4: HABILIDADES, EVOLUÇÃO DE ORIGEM & GRAÇAS
      ========================================================= */
+  function criarPainelEvolucaoOrigem() {
+    const core = getCore();
+    const m = core.getMaculado();
+    const origensApi = window.NOVA_ORIGENS;
+    if (!m || !origensApi) return null;
+
+    const origemId = String(m.origemId || '').toLowerCase();
+
+    /* --- ELFO: Graça da Linhagem (Nív. 1–3) --- */
+    if (origemId === 'elfo') {
+      const card = criarEl('section', 'origem-progresso-card');
+      const nvAtual = m.elfoGracaNivel || 1;
+      const dadosNv = origensApi.obterNivelGracaElfo(nvAtual);
+
+      card.appendChild(criarEl('h3', '', 'Origem Elfo • Graça da Linhagem'));
+      card.appendChild(
+        criarEl(
+          'p',
+          'texto-suave',
+          `Nível ${dadosNv.nivel} (${dadosNv.usosPorDescanso}x / Descanso) • ${dadosNv.alcance}: ${dadosNv.resumo}`
+        )
+      );
+
+      const chips = criarEl('div', 'modo-chips');
+      (origensApi.ELFO_GRACA_NIVEIS || []).forEach((n) => {
+        const b = criarEl(
+          'button',
+          `modo-chip${nvAtual === n.nivel ? ' ativo' : ''}`,
+          `Nível ${n.nivel} (${n.usosPorDescanso}x)`
+        );
+        b.type = 'button';
+        b.addEventListener('click', () => {
+          core.salvarEAtualizar((mac) => {
+            mac.elfoGracaNivel = n.nivel;
+          }, { mensagemToast: `Graça da Linhagem ajustada para Nível ${n.nivel}.` });
+        });
+        chips.appendChild(b);
+      });
+      card.appendChild(chips);
+      return card;
+    }
+
+    /* --- HUMANO: Eco de Maestria --- */
+    if (origemId === 'humano') {
+      const usos = origensApi.calcularUsosEcoHumano(m.nivel || 1);
+      const card = criarEl('section', 'origem-progresso-card');
+      card.appendChild(criarEl('h3', '', 'Origem Humano • Eco de Maestria'));
+      card.appendChild(
+        criarEl(
+          'p',
+          'texto-suave',
+          `Usos por batalha no Nível ${m.nivel || 1}: ${usos}× (1 base + 1 a cada 10 níveis). Repete imediatamente a última skill ou ataque da sua Classe sem gastar ação.`
+        )
+      );
+      return card;
+    }
+
+    /* --- ARISTOCRATA: Ascensão da Casa (A cada 20 níveis) + Árvore da Linhagem --- */
+    if (origemId === 'aristocrata') {
+      const card = criarEl('section', 'origem-progresso-card');
+      const escolhasNivel = Math.floor((m.nivel || 1) / 20);
+      const desbloqueadas = Array.isArray(m.aristocrataHabilidadesLinhagem)
+        ? m.aristocrataHabilidadesLinhagem
+        : [];
+      const usadasTotal = desbloqueadas.length + Number(m.acoesBonusExtras || 0);
+
+      const topo = criarEl('div', 'linha-espacada');
+      topo.appendChild(criarEl('h3', '', `Aristocrata • Ascensão da Casa (${m.linhagemElemental || 'Sem Linhagem'})`));
+      topo.appendChild(criarEl('span', 'selo selo-dourado', `Escolhas Nív. 20+: ${usadasTotal} / ${escolhasNivel}`));
+      card.appendChild(topo);
+
+      card.appendChild(
+        criarEl(
+          'p',
+          'texto-suave',
+          'A cada 20 níveis (20, 40, 60...), escolha +1 Ação Bônus permanente OU desbloqueie uma das 5 habilidades da árvore da sua linhagem.'
+        )
+      );
+
+      /* Se ficha antiga não tinha linhagemId, permite escolher */
+      if (!m.linhagemElementalId) {
+        const chipsLin = criarEl('div', 'modo-chips');
+        (origensApi.LINHAGENS_ARISTOCRATA || []).forEach((lin) => {
+          const b = criarEl('button', 'modo-chip', lin.nome);
+          b.type = 'button';
+          b.addEventListener('click', () => {
+            core.salvarEAtualizar((mac) => {
+              mac.linhagemElementalId = lin.id;
+              mac.linhagemElemental = lin.nome;
+            }, { mensagemToast: `Linhagem ${lin.nome} definida.` });
+          });
+          chipsLin.appendChild(b);
+        });
+        card.appendChild(chipsLin);
+        return card;
+      }
+
+      const btnBonusAcao = criarEl(
+        'button',
+        'btn btn-contorno btn-compacto',
+        `+1 Ação Bônus Permanente (Extras atuais: +${m.acoesBonusExtras || 0})`
+      );
+      btnBonusAcao.type = 'button';
+      btnBonusAcao.addEventListener('click', () => {
+        core.salvarEAtualizar((mac) => {
+          mac.acoesBonusExtras = Number(mac.acoesBonusExtras || 0) + 1;
+        }, { mensagemToast: '+1 Ação Bônus permanente adicionada!' });
+      });
+      card.appendChild(btnBonusAcao);
+
+      const arvore = origensApi.obterHabilidadesLinhagem(m.linhagemElementalId);
+      const listaArv = criarEl('div', 'origem-arvore-lista');
+
+      arvore.forEach((hab) => {
+        const ativa = desbloqueadas.includes(hab.id);
+        const item = criarEl('div', `origem-arvore-item${ativa ? ' ativa' : ''}`);
+        const info = criarEl('div', 'pilha-sm');
+        info.style.flex = '1';
+        info.appendChild(criarEl('strong', '', `${hab.nome} (${formatarTipoAcao(hab.tipoAcao)} • ${hab.custo})`));
+        info.appendChild(criarEl('span', 'texto-suave', hab.descricao));
+
+        const btnToggle = criarEl(
+          'button',
+          `btn ${ativa ? 'btn-dourado' : 'btn-fantasma'} btn-compacto`,
+          ativa ? 'Desbloqueada' : 'Desbloquear'
+        );
+        btnToggle.type = 'button';
+        btnToggle.addEventListener('click', () => {
+          core.salvarEAtualizar((mac) => {
+            const setIds = new Set(mac.aristocrataHabilidadesLinhagem || []);
+            const habs = Array.isArray(mac.habilidades) ? mac.habilidades : [];
+
+            if (setIds.has(hab.id)) {
+              setIds.delete(hab.id);
+              mac.habilidades = habs.filter((h) => h.id !== hab.id);
+            } else {
+              setIds.add(hab.id);
+              if (!habs.some((h) => h.id === hab.id)) {
+                habs.push({
+                  id: hab.id,
+                  nome: hab.nome,
+                  fonte: 'origem',
+                  tipoAcao: hab.tipoAcao || 'acao',
+                  custo: hab.custo || '',
+                  escalaDano: Boolean(hab.escalaDano),
+                  atributoEscala: 'MEN',
+                  descricao: hab.descricao || ''
+                });
+              }
+              mac.habilidades = habs;
+            }
+            mac.aristocrataHabilidadesLinhagem = Array.from(setIds);
+          }, {
+            mensagemToast: ativa
+              ? `"${hab.nome}" removida da ficha.`
+              : `"${hab.nome}" desbloqueada na árvore da casa!`
+          });
+        });
+
+        item.appendChild(info);
+        item.appendChild(btnToggle);
+        listaArv.appendChild(item);
+      });
+
+      card.appendChild(listaArv);
+      return card;
+    }
+
+    /* --- PIGMEU: Traço de Atributo (+15% / +5%) & 0% Erro Crítico --- */
+    if (origemId === 'pigmeu') {
+      const card = criarEl('section', 'origem-progresso-card');
+      const tracoAtual = origensApi.obterTracoPigmeu(m.pigmeuTracoId);
+
+      card.appendChild(criarEl('h3', '', 'Origem Pigmeu • Traço de Atributo (+15% / +5%)'));
+      card.appendChild(
+        criarEl(
+          'p',
+          'texto-suave',
+          tracoAtual
+            ? `Traço ativo: ${tracoAtual.nome} (+15% ${formatarSigla(tracoAtual.atributoPrincipal)}) + 5% em ${formatarSigla(m.pigmeuStatBonusLivre) || 'não definido'}. ${tracoAtual.efeitoExtra}`
+            : 'Selecione seu Traço de Atributo (+15%) e o atributo livre (+5%) abaixo.'
+        )
+      );
+
+      const gridSel = criarEl('div', 'modal-grid-2');
+
+      const selTraco = document.createElement('select');
+      const optT0 = document.createElement('option');
+      optT0.value = '';
+      optT0.textContent = 'Traço (+15%)...';
+      selTraco.appendChild(optT0);
+      (origensApi.TRACOS_PIGMEU || []).forEach((t) => {
+        const opt = document.createElement('option');
+        opt.value = t.id;
+        opt.textContent = `${t.nome} (${formatarSigla(t.atributoPrincipal)})`;
+        if (m.pigmeuTracoId === t.id) opt.selected = true;
+        selTraco.appendChild(opt);
+      });
+      selTraco.addEventListener('change', () => {
+        core.salvarEAtualizar((mac) => {
+          mac.pigmeuTracoId = selTraco.value;
+          const tSel = origensApi.obterTracoPigmeu(selTraco.value);
+          if (tSel && mac.pigmeuStatBonusLivre === tSel.atributoPrincipal) {
+            mac.pigmeuStatBonusLivre = '';
+          }
+        }, { mensagemToast: 'Traço de Pigmeu atualizado.' });
+      });
+
+      const selLivre = document.createElement('select');
+      const optL0 = document.createElement('option');
+      optL0.value = '';
+      optL0.textContent = 'Atributo livre (+5%)...';
+      selLivre.appendChild(optL0);
+      (getSistema()?.ATRIBUTOS || []).forEach((a) => {
+        if (tracoAtual && tracoAtual.atributoPrincipal === a.id) return;
+        const opt = document.createElement('option');
+        opt.value = a.id;
+        opt.textContent = `${a.sigla} (${a.nome})`;
+        if (m.pigmeuStatBonusLivre === a.id) opt.selected = true;
+        selLivre.appendChild(opt);
+      });
+      selLivre.addEventListener('change', () => {
+        core.salvarEAtualizar((mac) => {
+          mac.pigmeuStatBonusLivre = selLivre.value;
+        }, { mensagemToast: 'Atributo de +5% atualizado.' });
+      });
+
+      gridSel.appendChild(selTraco);
+      gridSel.appendChild(selLivre);
+      card.appendChild(gridSel);
+      return card;
+    }
+
+    return null;
+  }
+
   function abrirModalCatalogoHabilidades() {
     const core = getCore();
     const publicos = (window.NOVA_HOMEBREW_DADOS?.listarPublicos?.(true) || []).filter(
@@ -932,6 +1412,12 @@
     cab.appendChild(acoesTopo);
     container.appendChild(cab);
 
+    /* Painel Exclusivo da Origem (Elfo / Humano / Aristocrata / Pigmeu) */
+    const painelOrigem = criarPainelEvolucaoOrigem();
+    if (painelOrigem) {
+      container.appendChild(painelOrigem);
+    }
+
     /* Filtros por Origem */
     const filtrosWrap = criarEl('div', 'hab-filtros');
     [
@@ -1011,7 +1497,6 @@
         card.appendChild(criarEl('p', 'texto-suave', hab.descricao));
       }
 
-      /* Botões de Uso e Rolagem */
       const acoes = criarEl('div', 'linha');
       if (hab.tipoAcao !== 'passiva') {
         const btnUsar = criarEl('button', 'btn btn-fantasma btn-compacto', 'Ativar / Gastar');
@@ -1073,7 +1558,6 @@
      ========================================================= */
   function abrirModalCatalogoItens() {
     const core = getCore();
-    /* Apenas itens Comuns / Públicos: Raros e Ocultos ficam bloqueados para jogadores */
     const itensPublicos = (window.NOVA_HOMEBREW_DADOS?.listarPublicos?.(true) || []).filter(
       (it) => it.categoria === 'itens'
     );
@@ -1308,7 +1792,6 @@
     cab.appendChild(acoesTopo);
     container.appendChild(cab);
 
-    /* Barra Resumo de Carga */
     const resumoEl = criarEl('div', 'inv-resumo');
     resumoEl.appendChild(
       criarEl('span', '', `Carga: ${pesoAtual} / ${recursos.cargaMax} • Equipados: ${equipadosQtd}`)
@@ -1369,7 +1852,6 @@
       topo.appendChild(btnDel);
       card.appendChild(topo);
 
-      /* Bônus aplicados ao equipar */
       const bonusLista = formatarListaBonus(item.bonus);
       if (bonusLista.length > 0) {
         const bWrap = criarEl('div', 'inv-bonus-lista');
@@ -1377,7 +1859,6 @@
         card.appendChild(bWrap);
       }
 
-      /* Alerta de Requisitos */
       const faltando = verificarRequisitos(item.requisitos, stats);
       if (faltando.length > 0) {
         const aviso = criarEl('p', 'texto-suave', `Requisitos pendentes: ${faltando.join(', ')}`);
@@ -1389,7 +1870,6 @@
         card.appendChild(criarEl('p', 'texto-suave', item.descricao));
       }
 
-      /* Rodapé: Equipar, Quantidade, Consumir */
       const rodape = criarEl('div', 'inv-item-rodape');
 
       const acoesEsq = criarEl('div', 'linha');
