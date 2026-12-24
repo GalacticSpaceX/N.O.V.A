@@ -1,5 +1,5 @@
 /* =========================================================
-   N.O.V.A • COROA DE CINZAS — ABA CAMPANHAS (SALA DE MESA v4.3)
+   N.O.V.A • COROA DE CINZAS — ABA CAMPANHAS (SALA DE MESA v4.4)
    Arquivo: css/campanhas.css
    Compatível com: css/tema-livro.css e css/layout.css
    ========================================================= */
@@ -77,6 +77,13 @@
   border-color: rgba(235, 208, 140, 0.85);
   background: rgba(201, 162, 85, 0.22);
   color: var(--dourado-claro);
+}
+
+.selo-alerta-dourado {
+  border-color: var(--dourado-claro);
+  background: rgba(201, 162, 85, 0.22);
+  color: var(--dourado-claro);
+  font-weight: 700;
 }
 
 .camp-card-acoes {
@@ -273,6 +280,107 @@
 
 .grupo-mini-item .barra-trilho {
   height: 6px;
+}
+
+/* Barra de Chroma no Cartão do Grupo (v4.4) */
+.grupo-chroma-box {
+  background: var(--bg-input);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-sm);
+  padding: 0.42rem 0.55rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.24rem;
+}
+
+.grupo-chroma-box.pronto {
+  border-color: var(--dourado-claro);
+  background: rgba(201, 162, 85, 0.1);
+}
+
+.grupo-chroma-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  font-size: 0.76rem;
+  color: var(--texto-secundario);
+}
+
+.grupo-chroma-cab strong {
+  font-family: var(--fonte-titulo);
+  color: var(--dourado-claro);
+  font-size: 0.82rem;
+}
+
+.grupo-chroma-trilho {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.grupo-chroma-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--dourado), var(--dourado-claro));
+  transition: width 0.2s ease;
+}
+
+.grupo-chroma-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.71rem;
+  color: var(--texto-suave);
+}
+
+.grupo-chroma-box.pronto .grupo-chroma-meta strong {
+  color: var(--dourado-claro);
+}
+
+/* Modal Distribuir Chroma (v4.4) */
+.chroma-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.chroma-previa-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 0.5rem;
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-sm);
+}
+
+.chroma-previa-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  padding: 0.3rem 0.4rem;
+  border-radius: var(--raio-sm);
+  background: var(--bg-input);
+}
+
+.chroma-previa-item.pronto {
+  border: 1px solid var(--borda-dourada);
+}
+
+.chroma-previa-ganho {
+  font-weight: 700;
+  color: #8ce5b4;
+}
+
+.chroma-previa-ganho.negativo {
+  color: #f3b4b7;
 }
 
 .grupo-controles-mestre {
