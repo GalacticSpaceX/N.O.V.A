@@ -46,6 +46,13 @@
           <button id="btn-hb-novo" type="button" class="btn btn-dourado">
             + Criar Homebrew
           </button>
+          <button id="btn-hb-exportar" type="button" class="btn btn-contorno hb-btn-compacto">
+            Exportar JSON
+          </button>
+          <button id="btn-hb-importar" type="button" class="btn btn-fantasma hb-btn-compacto">
+            Importar JSON
+          </button>
+          <input id="inp-hb-importar" type="file" accept=".json,application/json" hidden>
         </div>
 
         <!-- Filtros de Categoria e Raridade -->
@@ -96,8 +103,8 @@
   <script src="dados/sistema-config.js"></script>
   <script src="js/maculados-lista.js"></script>
 
-  <!-- 3. Pacotes de Dados Homebrew (adicione seus arquivos definitivos aqui) -->
-  <script src="dados/homebrew/itens.js"></script>
+  <!-- 3. Carregador Definitivo (lê dados/homebrew/indice.json automaticamente) -->
+  <script src="dados/homebrew/carregador.js"></script>
 
   <!-- 4. Lógica da Tela Homebrew -->
   <script src="js/homebrew.js"></script>
