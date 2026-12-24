@@ -1,5 +1,5 @@
 /* =========================================================
-   N.O.V.A • COROA DE CINZAS — STORAGE & LISTA DE MACULADOS (v4.3)
+   N.O.V.A • COROA DE CINZAS — STORAGE & LISTA DE MACULADOS (v4.4)
    Arquivo: js/maculados-lista.js
    Depende de: js/menu-atalhos.js, dados/sistema-config.js,
                dados/temporadas.js, dados/origens.js,
@@ -23,6 +23,21 @@
       return window.NOVA.auth.getUsuario();
     }
     return { uid: null, isVisitante: true, nome: 'Visitante', email: '' };
+  }
+
+  function fmtNumero(valor) {
+    if (window.NOVA_SISTEMA?.formatarNumero) {
+      return window.NOVA_SISTEMA.formatarNumero(valor);
+    }
+    return Math.floor(Number(valor) || 0).toLocaleString('pt-BR');
+  }
+
+  function custoProximoNivelSeguro(nivel = 1) {
+    const nv = Math.max(1, Math.floor(Number(nivel) || 1));
+    if (window.NOVA_SISTEMA?.calcularCustoNivel) {
+      return window.NOVA_SISTEMA.calcularCustoNivel(nv);
+    }
+    return 500;
   }
 
   function lerTodosBruto() {
@@ -101,7 +116,7 @@
     };
   }
 
-  /* ---------- Cálculo de Bônus de Equipamentos, Traço & Posição ---------- */
+  /* ---------- Cálculo de Bônus de Equipamentos, Especialização, Traço & Posição ---------- */
   function somarBonusEquipados(maculado) {
     const extras = {
       pv: 0,
@@ -126,6 +141,18 @@
       extras.carga += Number(item.bonus.carga || 0);
       extras.movimento += Number(item.bonus.movimento || 0);
     });
+
+    // Bônus planos de Especialização (ex.: PM/PV/Defesa/Movimento)
+    if (maculado?.especializacaoId && window.NOVA_CLASSES?.obterEspecializacao) {
+      const esp = window.NOVA_CLASSES.obterEspecializacao(maculado.classeId, maculado.especializacaoId);
+      if (esp && esp.bonus && typeof esp.bonus === 'object') {
+        extras.pv += Number(esp.bonus.pv || 0);
+        extras.pm += Number(esp.bonus.pm || 0);
+        extras.est += Number(esp.bonus.est || 0);
+        extras.defesaOutros += Number(esp.bonus.defesaOutros || 0);
+        extras.movimento += Number(esp.bonus.movimento || 0);
+      }
+    }
 
     return extras;
   }
@@ -179,7 +206,7 @@
     };
 
     const recursos = sistema
-      ? sistema.calcularRecursos(stats, extras, maculado?.origemId || '')
+      ? { ...sistema.calcularRecursos(stats, extras, maculado?.origemId || '') }
       : {
           pvMax: (stats.VIG || 10) * 5 + extras.pv,
           pmMax: (stats.MEN || 10) * 3 + extras.pm,
@@ -189,6 +216,14 @@
           movimentoQuadrados: Math.floor(Math.max(1.5, (maculado?.origemId === 'elfo' ? 12 : 9) + extras.movimento) / 1.5),
           cargaMax: (stats.FTD || 10) * 5
         };
+
+    // Especialização Paladino (+10% PV Máximo oficial v4.4)
+    let paladinoPvAplicado = false;
+    if (String(maculado?.especializacaoId || '').toLowerCase() === 'paladino') {
+      const bonusPctPv = Math.floor(recursos.pvMax * 0.1);
+      recursos.pvMax += bonusPctPv;
+      paladinoPvAplicado = true;
+    }
 
     const pvAtual = maculado?.recursosAtuais?.pv !== undefined
       ? Number(maculado.recursosAtuais.pv)
@@ -207,6 +242,13 @@
       return acc + (Number.isFinite(qtd) && Number.isFinite(peso) ? qtd * peso : 0);
     }, 0);
 
+    const nivelAtual = Math.max(1, Math.floor(Number(maculado?.nivel || 1)));
+    const saldoChroma = Math.max(0, Math.floor(Number(maculado?.chroma || 0)));
+    const custoProximoNivel = custoProximoNivelSeguro(nivelAtual);
+    const bonusChromaFeiticeiro = window.NOVA_SISTEMA?.calcularBonusChromaFeiticeiro
+      ? window.NOVA_SISTEMA.calcularBonusChromaFeiticeiro(maculado?.classeId, stats.ARC ?? 10)
+      : 0;
+
     return {
       stats,
       statsBase,
@@ -216,10 +258,14 @@
       posicaoMods,
       economiaTurno,
       recursos,
+      _paladinoPvAplicado: paladinoPvAplicado,
       pvAtual: Math.max(0, pvAtual),
       pmAtual: Math.max(0, pmAtual),
       estAtual: Math.max(0, estAtual),
-      pesoAtual: Math.round(pesoAtual * 10) / 10
+      pesoAtual: Math.round(pesoAtual * 10) / 10,
+      custoProximoNivel,
+      prontoEvoluir: saldoChroma >= custoProximoNivel,
+      bonusChromaFeiticeiro
     };
   }
 
@@ -232,6 +278,26 @@
       ? dados.posicaoCombate
       : 'neutra';
 
+    // Migração transparente de fichas legadas com classeId === 'paladino'
+    let classeId = String(dados.classeId || 'guerreiro').trim().toLowerCase();
+    let classeNome = dados.classeNome || '';
+    let especializacaoId = String(dados.especializacaoId || '').trim().toLowerCase();
+    let especializacaoNome = dados.especializacaoNome || '';
+
+    if (classeId === 'paladino') {
+      classeId = 'guerreiro';
+      classeNome = 'Guerreiro';
+      if (!especializacaoId) {
+        especializacaoId = 'paladino';
+        especializacaoNome = 'Paladino';
+      }
+    }
+
+    if (especializacaoId && !especializacaoNome && window.NOVA_CLASSES?.obterEspecializacao) {
+      const esp = window.NOVA_CLASSES.obterEspecializacao(classeId, especializacaoId);
+      if (esp) especializacaoNome = esp.nome;
+    }
+
     const acoesBase = Array.isArray(dados.acoesBase) && dados.acoesBase.length > 0
       ? dados.acoesBase
       : (window.NOVA_ACOES ? window.NOVA_ACOES.listarAcoes() : []);
@@ -243,8 +309,10 @@
       jogador: (dados.jogador || usuario.nome || 'Visitante').trim(),
       objetivo: (dados.objetivo || '').trim(),
       temporadaId: dados.temporadaId || 'temp1',
-      classeId: dados.classeId || 'guerreiro',
-      classeNome: dados.classeNome || '',
+      classeId,
+      classeNome,
+      especializacaoId,
+      especializacaoNome,
       origemId: dados.origemId || 'humano',
       origemNome: dados.origemNome || '',
       linhagemElementalId: inferirLinhagemId(dados),
@@ -258,6 +326,7 @@
       pigmeuStatBonusLivre: dados.pigmeuStatBonusLivre || '',
       nivel: Math.max(1, Math.floor(Number(dados.nivel) || 1)),
       chroma: Math.max(0, Math.floor(Number(dados.chroma) || 0)),
+      pontosAtributoLivres: Math.max(0, Math.floor(Number(dados.pontosAtributoLivres) || 0)),
       retrato: dados.retrato || '',
       tokenImagem: dados.tokenImagem || '',
       tokenBorda: dados.tokenBorda || '#c9a255',
@@ -281,6 +350,10 @@
         vidaMax: Number(dados.frascos?.vidaMax ?? 3),
         focoAtual: Number(dados.frascos?.focoAtual ?? 2),
         focoMax: Number(dados.frascos?.focoMax ?? 2)
+      },
+      fragmentosGraca: {
+        atual: Number(dados.fragmentosGraca?.atual ?? 3),
+        max: Number(dados.fragmentosGraca?.max ?? 3)
       },
       ataques: Array.isArray(dados.ataques) ? dados.ataques : [],
       habilidades: Array.isArray(dados.habilidades) ? dados.habilidades : [],
@@ -461,9 +534,19 @@
   }
 
   function resolverNomeClasse(maculado) {
-    if (maculado.classeNome) return maculado.classeNome;
-    const cls = window.NOVA_CLASSES?.obterPorId(maculado.classeId);
-    return cls ? cls.nome : (maculado.classeId || 'Sem classe');
+    let base = maculado.classeNome;
+    if (!base) {
+      const cls = window.NOVA_CLASSES?.obterPorId(maculado.classeId);
+      base = cls ? cls.nome : (maculado.classeId || 'Sem classe');
+    }
+    if (maculado.especializacaoNome) {
+      return `${base} (${maculado.especializacaoNome})`;
+    }
+    if (maculado.especializacaoId && window.NOVA_CLASSES?.obterEspecializacao) {
+      const esp = window.NOVA_CLASSES.obterEspecializacao(maculado.classeId, maculado.especializacaoId);
+      if (esp) return `${base} (${esp.nome})`;
+    }
+    return base;
   }
 
   function resolverNomeOrigem(maculado) {
@@ -519,6 +602,15 @@
 
     const selos = criarEl('div', 'mac-card-selos');
     selos.appendChild(criarEl('span', 'selo selo-dourado', `Nív. ${maculado.nivel || 1}`));
+    selos.appendChild(
+      criarEl(
+        'span',
+        `selo${resumo.prontoEvoluir ? ' selo-dourado' : ''}`,
+        resumo.prontoEvoluir
+          ? `Pronto Nív. ${(maculado.nivel || 1) + 1} ★`
+          : `${fmtNumero(maculado.chroma || 0)} / ${fmtNumero(resumo.custoProximoNivel)} Chroma`
+      )
+    );
     selos.appendChild(criarEl('span', 'selo', `${eco.acoes}A • ${eco.acoesBonus}B • ${eco.reacoes}R`));
     if (temp) {
       selos.appendChild(criarEl('span', 'selo', `Temp. ${temp.numeroRomano}`));
