@@ -1,5 +1,5 @@
 /* =========================================================
-   N.O.V.A • COROA DE CINZAS — FICHA ABERTA DO MACULADO (v4.3)
+   N.O.V.A • COROA DE CINZAS — FICHA ABERTA DO MACULADO (v4.4)
    Arquivo: css/ficha.css
    Compatível com: css/tema-livro.css e css/layout.css
    ========================================================= */
@@ -109,6 +109,13 @@
   flex-wrap: wrap;
   gap: 0.35rem;
   margin-top: 0.2rem;
+}
+
+.selo-alerta-dourado {
+  border-color: var(--dourado-claro);
+  background: rgba(201, 162, 85, 0.2);
+  color: var(--dourado-claro);
+  font-weight: 700;
 }
 
 .ficha-objetivo {
@@ -239,6 +246,11 @@
   background: rgba(201, 50, 58, 0.12);
 }
 
+.status-box.chroma-pronto {
+  border-color: var(--dourado-claro);
+  background: rgba(201, 162, 85, 0.1);
+}
+
 .status-rotulo {
   font-size: 0.7rem;
   text-transform: uppercase;
@@ -265,14 +277,36 @@
 }
 
 .chroma-controles input {
-  width: 72px;
+  width: 84px;
   padding: 0.22rem 0.35rem;
   text-align: center;
   font-size: 0.88rem;
   font-weight: 700;
 }
 
-/* ---------- Frascos e Descansos ---------- */
+.chroma-progresso-trilho {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  margin: 0.18rem 0;
+}
+
+.chroma-progresso-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--dourado), var(--dourado-claro));
+  transition: width 0.2s ease;
+}
+
+.btn-subir-nivel-inline {
+  margin-top: 0.2rem;
+  width: 100%;
+  padding: 0.28rem 0.45rem;
+  font-size: 0.73rem;
+}
+
+/* ---------- Frascos, Fragmentos e Descansos ---------- */
 .ficha-frascos-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -287,6 +321,11 @@
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
+}
+
+.frasco-box.fragmentos-box {
+  border-color: var(--borda-dourada);
+  background: rgba(201, 162, 85, 0.06);
 }
 
 .frasco-topo {
@@ -933,6 +972,10 @@
   border-color: rgba(58, 167, 109, 0.45);
 }
 
+.hab-card.fonte-especializacao {
+  border-color: var(--borda-dourada);
+}
+
 .hab-cab {
   display: flex;
   align-items: flex-start;
@@ -1119,6 +1162,170 @@
   color: var(--dourado-claro);
 }
 
+/* ---------- Modal: Subir de Nível & Especialização (v4.4) ---------- */
+.levelup-resumo {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.levelup-metrica {
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-sm);
+  padding: 0.55rem 0.45rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.levelup-metrica.insuficiente {
+  border-color: rgba(217, 83, 79, 0.75);
+  background: rgba(201, 50, 58, 0.12);
+}
+
+.levelup-metrica.ok {
+  border-color: var(--borda-dourada);
+  background: rgba(201, 162, 85, 0.08);
+}
+
+.levelup-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.levelup-stat-opcao {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: var(--raio-sm);
+  border: 1px solid var(--borda-sutil);
+  background: var(--bg-elevado);
+  color: var(--texto-principal);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--transicao), background var(--transicao);
+}
+
+.levelup-stat-opcao:hover {
+  border-color: var(--borda-dourada);
+}
+
+.levelup-stat-opcao.selecionado {
+  border-color: var(--dourado-claro);
+  background: rgba(201, 162, 85, 0.16);
+}
+
+.levelup-stat-topo {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.levelup-stat-sigla {
+  font-family: var(--fonte-titulo);
+  font-size: 0.92rem;
+  color: var(--dourado-claro);
+}
+
+.levelup-stat-val {
+  font-family: var(--fonte-titulo);
+  font-size: 0.96rem;
+  color: var(--texto-principal);
+}
+
+.levelup-stat-sub {
+  font-size: 0.72rem;
+  color: var(--texto-suave);
+}
+
+.levelup-previa {
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-dourada);
+  border-radius: var(--raio-sm);
+  padding: 0.68rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.levelup-previa-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.84rem;
+}
+
+.levelup-previa-linha strong {
+  color: #8ce5b4;
+}
+
+.levelup-marcos {
+  background: rgba(201, 162, 85, 0.08);
+  border: 1px solid var(--borda-dourada);
+  border-radius: var(--raio-sm);
+  padding: 0.65rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+}
+
+.levelup-marco-item {
+  font-size: 0.82rem;
+  color: var(--texto-principal);
+}
+
+.levelup-marco-item strong {
+  color: var(--dourado-claro);
+}
+
+.espec-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.espec-card {
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-md);
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
+.espec-card.selecionada {
+  border-color: var(--dourado-claro);
+  background: rgba(201, 162, 85, 0.1);
+}
+
+.espec-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.espec-nome {
+  font-family: var(--fonte-titulo);
+  font-size: 1rem;
+  color: var(--dourado-claro);
+}
+
+.espec-passiva {
+  font-size: 0.84rem;
+  color: var(--texto-secundario);
+  line-height: 1.4;
+}
+
 /* ---------- Responsivo (Tablet / Desktop) ---------- */
 @media (min-width: 640px) {
   .ficha-barras-wrap {
@@ -1130,6 +1337,10 @@
   }
 
   .ficha-stats-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .levelup-stats-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
