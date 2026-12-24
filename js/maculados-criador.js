@@ -1,5 +1,5 @@
 /* =========================================================
-   N.O.V.A • COROA DE CINZAS — CRIADOR DE MACULADOS (4 ETAPAS v4.3)
+   N.O.V.A • COROA DE CINZAS — CRIADOR DE MACULADOS (4 ETAPAS v4.4)
    Arquivo: js/maculados-criador.js
    Depende de: js/menu-atalhos.js, dados/sistema-config.js,
                dados/temporadas.js, dados/origens.js,
@@ -47,6 +47,7 @@
       periciaLivreHumano: '',
       pigmeuTracoId: '',
       pigmeuStatBonusLivre: '',
+      magiaCajado: '',
       stats: statsPadrao
     };
   }
@@ -57,6 +58,13 @@
     if (classe) el.className = classe;
     if (texto !== undefined) el.textContent = texto;
     return el;
+  }
+
+  function fmtNum(valor) {
+    if (window.NOVA_SISTEMA?.formatarNumero) {
+      return window.NOVA_SISTEMA.formatarNumero(valor);
+    }
+    return Math.floor(Number(valor) || 0).toLocaleString('pt-BR');
   }
 
   function obterClassesCustomHomebrew() {
@@ -306,9 +314,10 @@
     return box;
   }
 
-  /* ---------- ETAPA 2: Classe (por Divisórias de Temporada) ---------- */
+  /* ---------- ETAPA 2: Classe (8 Classes Base + Prévia de Especializações v4.4) ---------- */
   function renderizarEtapa2() {
     const box = criarEl('div', 'criador-painel');
+    const sis = window.NOVA_SISTEMA;
 
     const intro = criarEl('div', 'pilha-sm');
     intro.appendChild(criarEl('h3', '', '2. Classe por Temporada'));
@@ -316,7 +325,7 @@
       criarEl(
         'p',
         'texto-suave',
-        'Escolha a temporada e a classe base. Os 8 atributos iniciais serão preenchidos automaticamente e poderão ser ajustados na Etapa 4.'
+        'Escolha a temporada e uma das classes base. Os 8 atributos iniciais serão preenchidos automaticamente e poderão ser ajustados na Etapa 4.'
       )
     );
     box.appendChild(intro);
@@ -345,7 +354,7 @@
         criarEl(
           'p',
           '',
-          `As classes exclusivas de "${tempAtual ? tempAtual.nome : 'esta temporada'}" serão adicionadas na Etapa 3 ou via Homebrew.`
+          `As classes exclusivas de "${tempAtual ? tempAtual.nome : 'esta temporada'}" serão adicionadas em expansões futuras ou via Homebrew.`
         )
       );
       const btnVoltarTemp1 = criarEl('button', 'btn btn-contorno', 'Ver Classes da Temporada I');
@@ -382,7 +391,7 @@
 
       if (cls.statsBase) {
         const statsWrap = criarEl('div', 'opcao-stats-mini');
-        const attrs = window.NOVA_SISTEMA?.ATRIBUTOS || [];
+        const attrs = sis?.ATRIBUTOS || [];
         attrs.forEach((a) => {
           const val = cls.statsBase[a.id] ?? 10;
           const pilula = criarEl(
@@ -393,6 +402,19 @@
           statsWrap.appendChild(pilula);
         });
         card.appendChild(statsWrap);
+      }
+
+      /* Prévia compacta das Especializações da classe (v4.4) */
+      const espGrupo = sis?.obterEspecializacoesClasse?.(cls.id);
+      if (espGrupo && Array.isArray(espGrupo.opcoes) && espGrupo.opcoes.length > 0) {
+        const especLinha = criarEl('div', 'opcao-espec-previa');
+        especLinha.appendChild(
+          criarEl('span', 'opcao-espec-rotulo', `Especializações (Nív. ${espGrupo.nivelRequerido}):`)
+        );
+        especLinha.appendChild(
+          criarEl('span', 'opcao-espec-nomes', espGrupo.opcoes.map((o) => o.nome).join(' • '))
+        );
+        card.appendChild(especLinha);
       }
 
       if (Array.isArray(cls.habilidades) && cls.habilidades.length > 0) {
@@ -411,7 +433,11 @@
       }
 
       card.addEventListener('click', () => {
+        const mudouClasse = rascunho.classeId !== cls.id;
         rascunho.classeId = cls.id;
+        if (mudouClasse && cls.id !== 'mago') {
+          rascunho.magiaCajado = '';
+        }
         aplicarStatsDaClasse(cls);
         renderizarCriador();
       });
@@ -420,10 +446,125 @@
     });
 
     box.appendChild(grid);
+
+    /* Painel Detalhado da Classe Selecionada (Especializações + Mecânica v4.4) */
+    const classeSel = obterClasseSelecionada();
+    if (classeSel) {
+      const espGrupoSel = sis?.obterEspecializacoesClasse?.(classeSel.id);
+      const conjInfo = sis?.obterInfoConjuracao?.(classeSel.id, 1, classeSel.statsBase || rascunho.stats);
+      const temExtra =
+        Boolean(espGrupoSel) ||
+        Boolean(conjInfo) ||
+        classeSel.id === 'mago' ||
+        classeSel.id === 'druida' ||
+        classeSel.id === 'sacerdote' ||
+        classeSel.id === 'feiticeiro';
+
+      if (temExtra) {
+        const detBox = criarEl('div', 'subescolha-box classe-detalhe-box');
+        const detTopo = criarEl('div', 'opcao-titulo-linha');
+        detTopo.appendChild(criarEl('h4', '', `Progressão & Mecânicas — ${classeSel.nome}`));
+
+        const selosClasse = criarEl('div', 'chips-escolha');
+        if (conjInfo) {
+          selosClasse.appendChild(criarEl('span', 'selo selo-dourado', `${conjInfo.tipo}: ${conjInfo.limiteTexto}`));
+          if (conjInfo.bonusChromaPct > 0) {
+            selosClasse.appendChild(criarEl('span', 'selo selo-dourado', `+${conjInfo.bonusChromaPct}% Chroma`));
+          }
+        }
+        if (classeSel.id === 'sacerdote') {
+          selosClasse.appendChild(criarEl('span', 'selo selo-dourado', 'Fragmentos de Graça: 3/3'));
+        }
+        if (classeSel.id === 'druida') {
+          selosClasse.appendChild(criarEl('span', 'selo selo-dourado', 'Cinzas Equipadas'));
+        }
+        detTopo.appendChild(selosClasse);
+        detBox.appendChild(detTopo);
+
+        if (classeSel.id === 'sacerdote') {
+          detBox.appendChild(
+            criarEl(
+              'p',
+              'texto-suave',
+              'Inicia com 3 Fragmentos de Graça (recarregam ao descansar numa Graça Menor): gaste 1 para reduzir −1 turno de Oração ou somar +1d20 de poder.'
+            )
+          );
+        } else if (classeSel.id === 'feiticeiro') {
+          const pct = sis?.calcularBonusChromaFeiticeiro?.('feiticeiro', (classeSel.statsBase?.ARC ?? 10)) || 0;
+          detBox.appendChild(
+            criarEl(
+              'p',
+              'texto-suave',
+              `Passiva de Feiticeiro: recebe +${pct}% de Chroma extra em recompensas (+1% a cada 10 ARC), acelerando a subida de nível.`
+            )
+          );
+        } else if (classeSel.id === 'druida') {
+          detBox.appendChild(
+            criarEl(
+              'p',
+              'texto-suave',
+              'O Druida canaliza espíritos e forças naturais. A aba Habilidades da ficha traz um gestor dedicado para as suas Cinzas Equipadas.'
+            )
+          );
+        } else if (classeSel.id === 'mago') {
+          const grpCajado = criarEl('div', 'campo-grupo');
+          const lblCajado = criarEl('label', '', 'Magia do Cajado (Opcional — pode editar depois na ficha)');
+          lblCajado.setAttribute('for', 'criador-magia-cajado');
+          const inpCajado = document.createElement('input');
+          inpCajado.id = 'criador-magia-cajado';
+          inpCajado.type = 'text';
+          inpCajado.maxLength = 90;
+          inpCajado.placeholder = 'Ex.: Seta Arcana, Lança de Geada...';
+          inpCajado.value = rascunho.magiaCajado || '';
+          inpCajado.addEventListener('input', () => {
+            rascunho.magiaCajado = inpCajado.value;
+          });
+          grpCajado.appendChild(lblCajado);
+          grpCajado.appendChild(inpCajado);
+          detBox.appendChild(grpCajado);
+        }
+
+        if (espGrupoSel && Array.isArray(espGrupoSel.opcoes) && espGrupoSel.opcoes.length > 0) {
+          detBox.appendChild(
+            criarEl(
+              'p',
+              'texto-suave',
+              `Caminhos de Especialização desbloqueados no Nível ${espGrupoSel.nivelRequerido} (escolha definitiva feita na ficha):`
+            )
+          );
+
+          const espGrid = criarEl('div', 'espec-previa-grid');
+          espGrupoSel.opcoes.forEach((op) => {
+            const cardEsp = criarEl('div', 'espec-previa-card');
+            const topoEsp = criarEl('div', 'opcao-titulo-linha');
+            topoEsp.appendChild(criarEl('strong', 'espec-previa-nome', op.nome));
+            topoEsp.appendChild(criarEl('span', 'selo selo-dourado', op.eixo));
+            cardEsp.appendChild(topoEsp);
+
+            if (op.bonusResumo) {
+              cardEsp.appendChild(criarEl('div', 'espec-previa-bonus', op.bonusResumo));
+            }
+            if (op.passivaNome || op.passivaDescricao) {
+              const pDesc = criarEl('p', 'texto-suave');
+              if (op.passivaNome) {
+                pDesc.appendChild(criarEl('strong', '', `${op.passivaNome}: `));
+              }
+              pDesc.appendChild(document.createTextNode(op.passivaDescricao || ''));
+              cardEsp.appendChild(pDesc);
+            }
+            espGrid.appendChild(cardEsp);
+          });
+          detBox.appendChild(espGrid);
+        }
+
+        box.appendChild(detBox);
+      }
+    }
+
     return box;
   }
 
-  /* ---------- ETAPA 3: Origem / Raça (v4.3) ---------- */
+  /* ---------- ETAPA 3: Origem / Raça (v4.3 / v4.4) ---------- */
   function renderizarEtapa3() {
     const box = criarEl('div', 'criador-painel');
 
@@ -670,7 +811,7 @@
     return box;
   }
 
-  /* ---------- ETAPA 4: Os 8 Stats + Cálculo Automático ---------- */
+  /* ---------- ETAPA 4: Os 8 Stats + Cálculo Automático (v4.4) ---------- */
   function renderizarEtapa4() {
     const box = criarEl('div', 'criador-painel');
     const sistema = window.NOVA_SISTEMA;
@@ -704,6 +845,8 @@
     const eco = window.NOVA_ACOES
       ? window.NOVA_ACOES.calcularEconomiaTurno({ origemId: rascunho.origemId })
       : { acoes: rascunho.origemId === 'pigmeu' ? 2 : 1, acoesBonus: rascunho.origemId === 'aristocrata' ? 2 : 1, reacoes: 1 };
+    const conjInfo = classe ? sistema.obterInfoConjuracao?.(classe.id, 1, efetivos) : null;
+    const custoNv2 = sistema.calcularCustoNivel?.(1) || 500;
 
     const gridRec = criarEl('div', 'resumo-recursos');
     [
@@ -727,6 +870,17 @@
       criarEl('span', 'selo', `Movimento: ${recursos.movimentoMetros}m (${recursos.movimentoQuadrados} quad.)`)
     );
     selosSec.appendChild(criarEl('span', 'selo', `Carga Máx.: ${recursos.cargaMax}`));
+    selosSec.appendChild(criarEl('span', 'selo', `Nív. 2: ${fmtNum(custoNv2)} Chroma`));
+
+    if (conjInfo) {
+      selosSec.appendChild(criarEl('span', 'selo selo-dourado', `${conjInfo.tipo}: ${conjInfo.limiteTexto}`));
+      if (conjInfo.bonusChromaPct > 0) {
+        selosSec.appendChild(criarEl('span', 'selo selo-dourado', `+${conjInfo.bonusChromaPct}% Chroma`));
+      }
+    }
+    if (classe?.id === 'sacerdote') {
+      selosSec.appendChild(criarEl('span', 'selo selo-dourado', 'Fragmentos de Graça: 3/3'));
+    }
     box.appendChild(selosSec);
 
     /* Linhas Editáveis dos 8 Atributos */
@@ -807,7 +961,7 @@
     }
   }
 
-  /* ---------- Finalização e Salvamento ---------- */
+  /* ---------- Finalização e Salvamento (v4.4) ---------- */
   function montarPericiasIniciais(origem) {
     const mapa = {};
     (origem?.periciasTreinadas || []).forEach((perId) => {
@@ -860,6 +1014,23 @@
     });
 
     return lista;
+  }
+
+  function montarProficienciasIniciais(origem, classe) {
+    const set = new Set();
+    const adicionar = (lista) => {
+      if (Array.isArray(lista)) {
+        lista.forEach((p) => {
+          const txt = String(p || '').trim();
+          if (txt) set.add(txt);
+        });
+      } else if (typeof lista === 'string' && lista.trim()) {
+        set.add(lista.trim());
+      }
+    };
+    adicionar(classe?.proficiencias);
+    adicionar(origem?.proficiencias);
+    return Array.from(set).join(', ');
   }
 
   function montarResistenciasIniciais(origem, linhagemObj) {
@@ -918,13 +1089,19 @@
       ? window.NOVA_ORIGENS?.obterLinhagem?.(rascunho.linhagemElemental)
       : null;
 
-    const salvo = window.NOVA_MACULADOS.salvar({
+    const payload = {
       nome: rascunho.nome.trim(),
       jogador: rascunho.jogador.trim() || getNomeJogadorPadrao(),
       objetivo: rascunho.objetivo.trim(),
+      nivel: 1,
+      chroma: 0,
       temporadaId: rascunho.temporadaId,
       classeId: classe.id,
       classeNome: classe.nome,
+      especializacaoId: null,
+      especializacaoNome: '',
+      especializacaoNivel: null,
+      especializacaoAplicada: false,
       origemId: origem.id,
       origemNome: origem.nome,
       linhagemElementalId: linhagemObj ? linhagemObj.id : '',
@@ -941,12 +1118,24 @@
       acoesBase: window.NOVA_ACOES ? window.NOVA_ACOES.listarAcoes() : [],
       retrato: rascunho.retrato,
       stats: { ...rascunho.stats },
-      proficiencias: (origem.proficiencias || []).join(', '),
+      proficiencias: montarProficienciasIniciais(origem, classe),
       resistencias: montarResistenciasIniciais(origem, linhagemObj),
       pericias: montarPericiasIniciais(origem),
       habilidades: montarHabilidadesIniciais(origem, classe)
-    });
+    };
 
+    /* Campos específicos de classe (v4.4) */
+    if (classe.id === 'sacerdote') {
+      payload.fragmentosGraca = { atual: 3, max: 3 };
+    }
+    if (classe.id === 'mago') {
+      payload.magiaCajado = (rascunho.magiaCajado || '').trim();
+    }
+    if (classe.id === 'druida') {
+      payload.cinzasEquipadas = [];
+    }
+
+    const salvo = window.NOVA_MACULADOS.salvar(payload);
     if (!salvo) return;
 
     window.NOVA?.toast?.(`Maculado "${salvo.nome}" criado com sucesso!`);
