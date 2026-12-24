@@ -1,7 +1,7 @@
 /* =========================================================
-   N.O.V.A • COROA DE CINZAS — LÓGICA DO HOMEBREW
+   N.O.V.A • COROA DE CINZAS — LÓGICA DEFINITIVA DO HOMEBREW
    Arquivo: js/homebrew.js
-   Depende de: js/menu-atalhos.js, dados/homebrew/*.js,
+   Depende de: js/menu-atalhos.js, dados/homebrew/carregador.js,
                js/maculados-lista.js (opcional para envio à ficha)
    Exporta: window.NOVA_HOMEBREW
    ========================================================= */
@@ -26,8 +26,16 @@
     { id: 'oculto', nome: 'Oculto', cls: 'hb-chip-oculto' }
   ];
 
+  const ATRIBUTOS_NOVA = ['', 'VIG', 'MEN', 'FTD', 'FOR', 'DES', 'INT', 'FE', 'ARC'];
+
+  const TIPOS_ACAO = [
+    { id: 'acao', nome: 'Ação' },
+    { id: 'acao_bonus', nome: 'Ação Bônus' },
+    { id: 'reacao', nome: 'Reação' },
+    { id: 'passiva', nome: 'Passiva' }
+  ];
+
   let els = {};
-  let listarOficiaisFn = null;
 
   const estado = {
     filtroCategoria: 'todos',
@@ -59,6 +67,15 @@
     if (rar === 'raro') return 'Raro';
     if (rar === 'oculto') return 'Oculto';
     return 'Comum';
+  }
+
+  function rotuloTipoAcao(tipo) {
+    const t = String(tipo || '').trim().toLowerCase();
+    if (t === 'acao') return 'Ação';
+    if (t === 'acao_bonus') return 'Ação Bônus';
+    if (t === 'reacao') return 'Reação';
+    if (t === 'passiva') return 'Passiva';
+    return tipo ? String(tipo) : '';
   }
 
   function grupoCategoria(reg) {
@@ -117,6 +134,7 @@
       categoria: dados.categoria || 'itens',
       subtipo: (dados.subtipo || '').trim(),
       raridade: normalizarRaridade(dados.raridade),
+      origemRegistro: 'personalizado',
       personalizado: true,
       atualizadoEm: new Date().toISOString()
     };
@@ -141,54 +159,93 @@
     return ok;
   }
 
-  /* ---------- Unificação: Pacotes Oficiais + Customizados ---------- */
-  function listarOficiais(incluirOcultos = true) {
-    if (typeof listarOficiaisFn === 'function') {
-      const res = listarOficiaisFn(incluirOcultos);
-      return Array.isArray(res) ? res : [];
+  /* ---------- Exportar & Importar JSON ---------- */
+  function exportarCustomJson() {
+    const lista = lerCustomBruto();
+    if (lista.length === 0) {
+      window.NOVA?.toast?.('Crie ao menos 1 Homebrew local antes de exportar.');
+      return;
     }
-    if (window.NOVA_HOMEBREW_DADOS && typeof window.NOVA_HOMEBREW_DADOS.listarTodos === 'function') {
-      const res = window.NOVA_HOMEBREW_DADOS.listarTodos(incluirOcultos);
-      return Array.isArray(res) ? res : [];
-    }
-    return [];
+
+    const limpos = lista.map((item) => {
+      const copia = { ...item };
+      delete copia.personalizado;
+      copia.origemRegistro = 'oficial';
+      return copia;
+    });
+
+    const blob = new Blob([JSON.stringify(limpos, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `homebrew-lote-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    window.NOVA?.toast?.(`${limpos.length} ${limpos.length === 1 ? 'item exportado' : 'itens exportados'} em JSON!`);
   }
 
-  function listarTodosRegistros(incluirOcultos = true) {
-    const oficiais = listarOficiais(incluirOcultos).map((r) => ({
-      ...r,
-      raridade: normalizarRaridade(r.raridade),
-      personalizado: false
-    }));
+  async function importarJsonArquivo(arquivo) {
+    if (!arquivo) return;
+    try {
+      const texto = await arquivo.text();
+      const json = JSON.parse(texto);
+      const bruto = Array.isArray(json)
+        ? json
+        : (Array.isArray(json?.itens) ? json.itens : (json && typeof json === 'object' ? [json] : []));
 
-    const custom = lerCustomBruto()
-      .map((r) => ({
+      if (bruto.length === 0) {
+        window.NOVA?.toast?.('Nenhum registro válido encontrado no arquivo JSON.');
+        return;
+      }
+
+      let importados = 0;
+      bruto.forEach((item) => {
+        if (!item || !item.nome) return;
+        const salvo = salvarCustom({
+          ...item,
+          id: item.id || gerarId('hb')
+        });
+        if (salvo) importados += 1;
+      });
+
+      renderizar();
+      window.NOVA?.toast?.(`${importados} ${importados === 1 ? 'Homebrew importado' : 'Homebrews importados'}!`);
+    } catch (erro) {
+      console.warn('[N.O.V.A] Erro ao importar JSON:', erro);
+      window.NOVA?.toast?.('Arquivo JSON inválido. Verifique o formato.');
+    }
+  }
+
+  /* ---------- Unificação: Pacotes Oficiais + Customizados ---------- */
+  function listarTodosRegistros(incluirOcultos = true) {
+    const fonte = window.NOVA_HOMEBREW_DADOS;
+    let lista = [];
+
+    if (fonte && typeof fonte.listarTodos === 'function') {
+      lista = fonte.listarTodos(true);
+    } else {
+      lista = lerCustomBruto().map((r) => ({
         ...r,
         raridade: normalizarRaridade(r.raridade),
         personalizado: true
+      }));
+    }
+
+    return lista
+      .map((r) => ({
+        ...r,
+        raridade: normalizarRaridade(r.raridade),
+        personalizado: Boolean(r.personalizado || r.origemRegistro === 'personalizado')
       }))
       .filter((r) => incluirOcultos || r.raridade === 'comum');
-
-    return [...custom, ...oficiais];
   }
 
   function obterPorId(id) {
     if (!id) return null;
     return listarTodosRegistros(true).find((r) => r.id === id) || null;
-  }
-
-  /* Integra registros locais ao NOVA_HOMEBREW_DADOS para Campanhas e Ficha enxergarem */
-  function estenderFonteDados() {
-    const base = window.NOVA_HOMEBREW_DADOS;
-    if (!base || base.__estendidoComLocal) return;
-
-    if (typeof base.listarTodos === 'function') {
-      listarOficiaisFn = base.listarTodos.bind(base);
-    }
-
-    base.listarTodos = (incluirOcultos = false) => listarTodosRegistros(Boolean(incluirOcultos));
-    base.obterPorId = (id) => obterPorId(id);
-    base.__estendidoComLocal = true;
   }
 
   /* ---------- Envio de Registro para um Maculado ---------- */
@@ -349,7 +406,7 @@
         if (item.critico) caixas.push({ r: 'Crítico', v: String(item.critico) });
         if (Number(item.bonusAcerto)) caixas.push({ r: 'Acerto', v: formatarSinal(item.bonusAcerto) });
         if (Number(item.bonusDano)) caixas.push({ r: 'Bônus Dano', v: formatarSinal(item.bonusDano) });
-        if (item.tipoAcao) caixas.push({ r: 'Ação', v: String(item.tipoAcao) });
+        if (item.tipoAcao) caixas.push({ r: 'Ação', v: rotuloTipoAcao(item.tipoAcao) });
 
         if (caixas.length > 0) {
           const grid = criarEl('div', 'hb-stat-grid');
@@ -454,7 +511,7 @@
         const inpNome = document.createElement('input');
         inpNome.type = 'text';
         inpNome.maxLength = 70;
-        inpNome.placeholder = 'Ex.: Espada das Cinzas, Benção do Crepúsculo...';
+        inpNome.placeholder = 'Ex.: Espada das Cinzas, Bênção do Crepúsculo...';
         inpNome.value = itemEditar?.nome || '';
 
         const selCat = document.createElement('select');
@@ -487,8 +544,17 @@
         const inpSubtipo = document.createElement('input');
         inpSubtipo.type = 'text';
         inpSubtipo.maxLength = 40;
-        inpSubtipo.placeholder = 'Ex.: Arma, Armadura, Relíquia, Consumível...';
+        inpSubtipo.placeholder = 'Ex.: arma, armadura, amuleto, runa, consumivel...';
         inpSubtipo.value = itemEditar?.subtipo || '';
+
+        const selAcao = document.createElement('select');
+        TIPOS_ACAO.forEach((o) => {
+          const opt = document.createElement('option');
+          opt.value = o.id;
+          opt.textContent = o.nome;
+          if ((itemEditar?.tipoAcao || 'acao') === o.id) opt.selected = true;
+          selAcao.appendChild(opt);
+        });
 
         const inpPeso = document.createElement('input');
         inpPeso.type = 'number';
@@ -498,21 +564,21 @@
 
         const inpCusto = document.createElement('input');
         inpCusto.type = 'text';
-        inpCusto.placeholder = 'Ex.: 4 PM, 2 EST, 150 Chroma...';
+        inpCusto.placeholder = 'Ex.: 6 PM, 5 EST, Equipado...';
         inpCusto.value = itemEditar?.custo || '';
 
         const inpAlcance = document.createElement('input');
         inpAlcance.type = 'text';
-        inpAlcance.placeholder = 'Ex.: Corpo a corpo, 9m, Pessoal...';
+        inpAlcance.placeholder = 'Ex.: Corpo a corpo (1,5m), 9m...';
         inpAlcance.value = itemEditar?.alcance || '';
 
         const inpTipoDano = document.createElement('input');
         inpTipoDano.type = 'text';
-        inpTipoDano.placeholder = 'Ex.: Cortante, Fogo, Sagrado...';
+        inpTipoDano.placeholder = 'Ex.: Cortante, Fogo, Arcano...';
         inpTipoDano.value = itemEditar?.tipoDano || '';
 
         const selEscala = document.createElement('select');
-        ['', 'FOR', 'DES', 'CON', 'INT', 'SAB', 'FE', 'CAR'].forEach((st) => {
+        ATRIBUTOS_NOVA.forEach((st) => {
           const opt = document.createElement('option');
           opt.value = st;
           opt.textContent = st || 'Nenhuma';
@@ -549,24 +615,25 @@
 
         const g2 = criarEl('div', 'hb-grid-2');
         g2.appendChild(campo('Subtipo', inpSubtipo));
-        g2.appendChild(campo('Peso (kg)', inpPeso));
+        g2.appendChild(campo('Tipo de Ação', selAcao));
         corpo.appendChild(g2);
 
         const g3 = criarEl('div', 'hb-grid-2');
-        g3.appendChild(campo('Custo (PM / EST / Chroma)', inpCusto));
-        g3.appendChild(campo('Alcance', inpAlcance));
+        g3.appendChild(campo('Peso (kg)', inpPeso));
+        g3.appendChild(campo('Custo (PM / EST)', inpCusto));
         corpo.appendChild(g3);
 
         const g4 = criarEl('div', 'hb-grid-2');
+        g4.appendChild(campo('Alcance', inpAlcance));
         g4.appendChild(campo('Tipo de Dano', inpTipoDano));
-        g4.appendChild(campo('Atributo de Escala', selEscala));
         corpo.appendChild(g4);
 
         const g5 = criarEl('div', 'hb-grid-2');
+        g5.appendChild(campo('Atributo de Escala', selEscala));
         g5.appendChild(campo('Bônus de Acerto', inpAcerto));
-        g5.appendChild(campo('Bônus de Dano', inpDano));
         corpo.appendChild(g5);
 
+        corpo.appendChild(campo('Bônus de Dano', inpDano));
         corpo.appendChild(campo('Descrição & Efeitos *', txtDesc));
 
         const btnSalvar = criarEl(
@@ -593,11 +660,13 @@
             categoria: selCat.value,
             raridade: selRar.value,
             subtipo: inpSubtipo.value.trim() || (selCat.value === 'itens' ? 'item' : selCat.value),
+            tipoAcao: selAcao.value,
             peso: Math.max(0, Number(inpPeso.value) || 0),
             custo: inpCusto.value.trim(),
             alcance: inpAlcance.value.trim(),
             tipoDano: inpTipoDano.value.trim(),
             escalaAtributo: selEscala.value,
+            statExigido: selEscala.value,
             bonusAcerto: Number(inpAcerto.value) || 0,
             bonusDano: Number(inpDano.value) || 0,
             descricao
@@ -790,8 +859,6 @@
 
   /* ---------- Inicialização ---------- */
   function iniciarHomebrew() {
-    estenderFonteDados();
-
     const listaEl = document.getElementById('hb-lista');
     if (!listaEl) return;
 
@@ -799,6 +866,9 @@
       contador: document.getElementById('hb-contador'),
       busca: document.getElementById('hb-busca'),
       btnNovo: document.getElementById('btn-hb-novo'),
+      btnExportar: document.getElementById('btn-hb-exportar'),
+      btnImportar: document.getElementById('btn-hb-importar'),
+      inpImportar: document.getElementById('inp-hb-importar'),
       filtrosCat: document.getElementById('hb-filtros-categoria'),
       filtrosRar: document.getElementById('hb-filtros-raridade'),
       lista: listaEl,
@@ -819,6 +889,19 @@
       els.btnNovo.addEventListener('click', () => abrirModalCriarHomebrew());
     }
 
+    if (els.btnExportar) {
+      els.btnExportar.addEventListener('click', exportarCustomJson);
+    }
+
+    if (els.btnImportar && els.inpImportar) {
+      els.btnImportar.addEventListener('click', () => els.inpImportar.click());
+      els.inpImportar.addEventListener('change', (e) => {
+        const arq = e.target.files?.[0];
+        if (arq) importarJsonArquivo(arq);
+        els.inpImportar.value = '';
+      });
+    }
+
     if (els.modalFechar) {
       els.modalFechar.addEventListener('click', fecharModal);
     }
@@ -833,6 +916,9 @@
       if (e.key === 'Escape') fecharModal();
     });
 
+    /* Atualiza automaticamente assim que carregador.js terminar de ler indice.json */
+    window.addEventListener('nova:homebrew-carregado', renderizar);
+
     renderizar();
   }
 
@@ -840,7 +926,8 @@
     listarTodos: listarTodosRegistros,
     obterPorId,
     salvarCustom,
-    removerCustom
+    removerCustom,
+    exportarCustomJson
   };
 
   if (document.readyState === 'loading') {
