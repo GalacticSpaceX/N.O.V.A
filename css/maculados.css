@@ -1,5 +1,5 @@
 /* =========================================================
-   N.O.V.A • COROA DE CINZAS — ABA MACULADOS (LISTA & CRIADOR)
+   N.O.V.A • COROA DE CINZAS — ABA MACULADOS (LISTA & CRIADOR v4.4)
    Arquivo: css/maculados.css
    ========================================================= */
 
@@ -346,6 +346,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+  flex-wrap: wrap;
 }
 
 .opcao-nome {
@@ -374,6 +375,28 @@
   color: var(--dourado-claro);
 }
 
+/* Prévia Compacta de Especializações no Cartão da Classe (v4.4) */
+.opcao-espec-previa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem;
+  padding: 0.38rem 0.55rem;
+  border-radius: var(--raio-sm);
+  background: rgba(201, 162, 85, 0.08);
+  border: 1px solid rgba(201, 162, 85, 0.28);
+  font-size: 0.76rem;
+}
+
+.opcao-espec-rotulo {
+  color: var(--dourado-claro);
+  font-weight: 600;
+}
+
+.opcao-espec-nomes {
+  color: var(--texto-principal);
+}
+
 .opcao-lista-tracos {
   list-style: none;
   display: flex;
@@ -392,7 +415,7 @@
   color: var(--texto-principal);
 }
 
-/* Subescolhas (Linhagem Aristocrata / Perícia Livre Humano) */
+/* Subescolhas e Prévia Detalhada da Classe (v4.4) */
 .subescolha-box {
   background: var(--bg-elevado);
   border: 1px solid var(--borda-dourada);
@@ -401,6 +424,34 @@
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
+}
+
+.espec-previa-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.55rem;
+}
+
+.espec-previa-card {
+  background: var(--bg-input);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-sm);
+  padding: 0.7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.espec-previa-nome {
+  font-family: var(--fonte-titulo);
+  font-size: 0.92rem;
+  color: var(--dourado-claro);
+}
+
+.espec-previa-bonus {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #e9d29a;
 }
 
 .chips-escolha {
@@ -487,6 +538,7 @@
   display: flex;
   align-items: baseline;
   gap: 0.4rem;
+  flex-wrap: wrap;
 }
 
 .stat-sigla {
@@ -560,6 +612,10 @@
   }
 
   .opcoes-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .espec-previa-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
