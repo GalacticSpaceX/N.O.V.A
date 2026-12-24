@@ -1,5 +1,5 @@
 /* =========================================================
-   N.O.V.A • COROA DE CINZAS — NÚCLEO DA FICHA ABERTA (v4.3)
+   N.O.V.A • COROA DE CINZAS — NÚCLEO DA FICHA ABERTA (v4.4)
    Arquivo: js/ficha-core.js
    Depende de: js/menu-atalhos.js, dados/sistema-config.js,
                dados/temporadas.js, dados/origens.js,
@@ -70,6 +70,13 @@
     return Math.max(0, Math.min(100, Math.round((atual / max) * 100)));
   }
 
+  function fmtChroma(valor) {
+    if (window.NOVA_SISTEMA?.formatarNumero) {
+      return window.NOVA_SISTEMA.formatarNumero(valor);
+    }
+    return Math.floor(Number(valor) || 0).toLocaleString('pt-BR');
+  }
+
   function chaveHistorico(id) {
     return `nova_rolagens_v1_${id}`;
   }
@@ -119,8 +126,23 @@
     return orig ? orig.nome : (maculado.origemId || 'Sem origem');
   }
 
-  /* Garante compatibilidade com fichas antigas salvas antes da v4.3 */
-  function garantirCamposV43(maculado) {
+  function usaFragmentosGraca(maculado) {
+    if (!maculado) return false;
+    return maculado.classeId === 'sacerdote' || maculado.especializacaoId === 'paladino';
+  }
+
+  function especializacaoDisponivel(maculado) {
+    if (!maculado || maculado.especializacaoId) return null;
+    const grupo = window.NOVA_SISTEMA?.obterEspecializacoesClasse?.(maculado.classeId);
+    if (!grupo) return null;
+    if (Number(maculado.nivel || 1) >= Number(grupo.nivelRequerido || 999)) {
+      return grupo;
+    }
+    return null;
+  }
+
+  /* Garante compatibilidade com fichas antigas salvas antes da v4.3 e v4.4 */
+  function garantirCamposV44(maculado) {
     if (!maculado) return maculado;
     const eco = window.NOVA_ACOES
       ? window.NOVA_ACOES.calcularEconomiaTurno(maculado)
@@ -129,6 +151,9 @@
           acoesBonus: (maculado.origemId === 'aristocrata' ? 2 : 1) + Number(maculado.acoesBonusExtras || 0),
           reacoes: 1 + Number(maculado.reacoesExtras || 0)
         };
+
+    maculado.nivel = Math.max(1, Math.floor(Number(maculado.nivel || 1)));
+    maculado.chroma = Math.max(0, Math.floor(Number(maculado.chroma || 0)));
 
     if (!['neutra', 'ataque', 'defesa'].includes(maculado.posicaoCombate)) {
       maculado.posicaoCombate = 'neutra';
@@ -171,12 +196,53 @@
       maculado.aristocrataHabilidadesLinhagem = [];
     }
 
+    /* Campos v4.4 (Especialização, Fragmentos de Graça, Cajado e Cinzas) */
+    if (maculado.especializacaoId === undefined) maculado.especializacaoId = null;
+    if (maculado.especializacaoNome === undefined) maculado.especializacaoNome = '';
+    if (maculado.especializacaoNivel === undefined) maculado.especializacaoNivel = null;
+    if (maculado.especializacaoAplicada === undefined) maculado.especializacaoAplicada = false;
+
+    if (usaFragmentosGraca(maculado)) {
+      if (!maculado.fragmentosGraca || typeof maculado.fragmentosGraca !== 'object') {
+        maculado.fragmentosGraca = { atual: 3, max: 3 };
+      } else {
+        const fMax = Math.max(0, Math.floor(Number(maculado.fragmentosGraca.max ?? 3)));
+        const fAtual = Math.max(0, Math.min(fMax, Math.floor(Number(maculado.fragmentosGraca.atual ?? fMax))));
+        maculado.fragmentosGraca = { atual: fAtual, max: fMax };
+      }
+    }
+
+    if (maculado.classeId === 'mago' && maculado.magiaCajado === undefined) {
+      maculado.magiaCajado = '';
+    }
+    if (maculado.classeId === 'druida' && !Array.isArray(maculado.cinzasEquipadas)) {
+      maculado.cinzasEquipadas = [];
+    }
+
     return maculado;
   }
 
-  function aplicarLimitesRecursos(maculado) {
-    garantirCamposV43(maculado);
+  /* Calcula resumo incluindo bônus percentuais de Especialização (ex.: Paladino +10% PV) */
+  function calcularResumoFicha(maculado) {
     const resumo = window.NOVA_MACULADOS.calcularResumo(maculado);
+    if (!resumo || !resumo.recursos) return resumo;
+
+    if (maculado.especializacaoId === 'paladino' && !resumo._paladinoPvAplicado) {
+      const bonusPctPv = Math.floor(resumo.recursos.pvMax * 0.1);
+      resumo.recursos.pvMax += bonusPctPv;
+      resumo.extras = {
+        ...(resumo.extras || {}),
+        pv: Number(resumo.extras?.pv || 0) + bonusPctPv
+      };
+      resumo._paladinoPvAplicado = true;
+    }
+
+    return resumo;
+  }
+
+  function aplicarLimitesRecursos(maculado) {
+    garantirCamposV44(maculado);
+    const resumo = calcularResumoFicha(maculado);
     maculado.recursosAtuais = {
       pv: Math.max(0, Math.min(resumo.recursos.pvMax, Number(maculado.recursosAtuais?.pv ?? resumo.recursos.pvMax))),
       pm: Math.max(0, Math.min(resumo.recursos.pmMax, Number(maculado.recursosAtuais?.pm ?? resumo.recursos.pmMax))),
@@ -201,9 +267,10 @@
 
     if (!salvo) return null;
 
-    estado.maculado = garantirCamposV43(salvo);
-    estado.resumo = window.NOVA_MACULADOS.calcularResumo(estado.maculado);
+    estado.maculado = garantirCamposV44(salvo);
+    estado.resumo = calcularResumoFicha(estado.maculado);
 
+    atualizarBotaoSubirNivelTopo();
     renderizarHeroi();
     renderizarRecursos();
     renderizarBarraRolagem();
@@ -218,6 +285,13 @@
     }
 
     return salvo;
+  }
+
+  function atualizarBotaoSubirNivelTopo() {
+    if (!els.btnSubirNivelTopo || !estado.maculado) return;
+    const custo = window.NOVA_SISTEMA?.calcularCustoNivel?.(estado.maculado.nivel) || 500;
+    const pronto = Number(estado.maculado.chroma || 0) >= custo;
+    els.btnSubirNivelTopo.textContent = pronto ? 'Subir Nível ★' : 'Subir Nível';
   }
 
   /* ---------- Controle de Turno e Posição de Combate (v4.3) ---------- */
@@ -253,7 +327,7 @@
     if (!cfg) return;
 
     salvarEAtualizar((m) => {
-      garantirCamposV43(m);
+      garantirCamposV44(m);
       const maxVal = Number(m.estadoTurno[cfg.max] || 1);
       const curVal = Number(m.estadoTurno[cfg.atual] ?? maxVal);
       m.estadoTurno[cfg.atual] = Math.max(0, Math.min(maxVal, curVal + Number(delta || 0)));
@@ -262,7 +336,7 @@
 
   function gastarAcaoTurno(tipo) {
     if (!estado.maculado) return false;
-    garantirCamposV43(estado.maculado);
+    garantirCamposV44(estado.maculado);
     const mapa = {
       acao: { atual: 'acoesAtuais', rotulo: 'Ação' },
       acao_bonus: { atual: 'bonusAtuais', rotulo: 'Ação Bônus' },
@@ -286,7 +360,7 @@
   function trocarPosicaoCombate(novaPosicaoId, { ignorarCusto = false } = {}) {
     if (!estado.maculado) return false;
     const pos = ['neutra', 'ataque', 'defesa'].includes(novaPosicaoId) ? novaPosicaoId : 'neutra';
-    garantirCamposV43(estado.maculado);
+    garantirCamposV44(estado.maculado);
 
     if (estado.maculado.posicaoCombate === pos) return true;
 
@@ -316,7 +390,7 @@
     return true;
   }
 
-  /* ---------- Ações de Recursos, Frascos e Descansos ---------- */
+  /* ---------- Ações de Recursos, Frascos, Fragmentos e Descansos ---------- */
   function obterMaxRecurso(tipo) {
     const rec = estado.resumo?.recursos;
     if (!rec) return 0;
@@ -390,6 +464,36 @@
     });
   }
 
+  function usarFragmentoGraca() {
+    if (!estado.maculado || !usaFragmentosGraca(estado.maculado)) return;
+    const atual = Number(estado.maculado.fragmentosGraca?.atual ?? 0);
+    if (atual <= 0) {
+      window.NOVA?.toast?.('Sem Fragmentos de Graça disponíveis (descanse em uma Graça Menor).');
+      return;
+    }
+    salvarEAtualizar((m) => {
+      m.fragmentosGraca = {
+        ...m.fragmentosGraca,
+        atual: Math.max(0, atual - 1)
+      };
+    }, {
+      reRenderAbas: false,
+      mensagemToast: 'Fragmento de Graça consumido (−1 turno de Oração ou +1d20 de poder).'
+    });
+  }
+
+  function ajustarFragmentoGraca(delta) {
+    if (!estado.maculado || !usaFragmentosGraca(estado.maculado)) return;
+    salvarEAtualizar((m) => {
+      const fMax = Math.max(0, Number(m.fragmentosGraca?.max ?? 3));
+      const fAtual = Number(m.fragmentosGraca?.atual ?? 0);
+      m.fragmentosGraca = {
+        ...m.fragmentosGraca,
+        atual: Math.max(0, Math.min(fMax, fAtual + delta))
+      };
+    }, { reRenderAbas: false });
+  }
+
   function fazerDescanso(tipo) {
     if (!estado.maculado) return;
 
@@ -400,7 +504,7 @@
       if (!ok) return;
 
       salvarEAtualizar((m) => {
-        const res = window.NOVA_MACULADOS.calcularResumo(m).recursos;
+        const res = calcularResumoFicha(m).recursos;
         const eco = window.NOVA_ACOES ? window.NOVA_ACOES.calcularEconomiaTurno(m) : { acoes: 1, acoesBonus: 1, reacoes: 1 };
         const pvNovo = Math.min(res.pvMax, Number(m.recursosAtuais.pv) + Math.ceil(res.pvMax * 0.5));
         const pmNovo = Math.min(res.pmMax, Number(m.recursosAtuais.pm) + Math.ceil(res.pmMax * 0.5));
@@ -420,12 +524,12 @@
     }
 
     const okLongo = window.confirm(
-      'Descansar em uma Graça (Descanso Longo)?\nRestaura 100% de PV, PM, Estamina e todos os Frascos.'
+      'Descansar em uma Graça Menor (Descanso Longo)?\nRestaura 100% de PV, PM, Estamina, Frascos e Fragmentos de Graça.'
     );
     if (!okLongo) return;
 
     salvarEAtualizar((m) => {
-      const res = window.NOVA_MACULADOS.calcularResumo(m).recursos;
+      const res = calcularResumoFicha(m).recursos;
       const eco = window.NOVA_ACOES ? window.NOVA_ACOES.calcularEconomiaTurno(m) : { acoes: 1, acoesBonus: 1, reacoes: 1 };
       m.recursosAtuais = { pv: res.pvMax, pm: res.pmMax, est: res.estMax };
       m.frascos = {
@@ -433,6 +537,9 @@
         vidaAtual: Number(m.frascos?.vidaMax ?? 3),
         focoAtual: Number(m.frascos?.focoMax ?? 2)
       };
+      if (usaFragmentosGraca(m) && m.fragmentosGraca) {
+        m.fragmentosGraca.atual = Number(m.fragmentosGraca.max ?? 3);
+      }
       m.posicaoCombate = 'neutra';
       m.estadoTurno = {
         posicao: 'neutra',
@@ -444,7 +551,7 @@
         reacoesMax: eco.reacoes,
         reacoesAtuais: eco.reacoes
       };
-    }, { mensagemToast: 'Graça alcançada: PV, PM, EST e Frascos restaurados.' });
+    }, { mensagemToast: 'Graça Menor alcançada: PV, PM, EST e cargas restaurados.' });
   }
 
   /* ---------- Funções de Rolagem ---------- */
@@ -533,6 +640,375 @@
     if (!els.modalBackdrop) return;
     els.modalBackdrop.classList.add('oculto');
     document.body.style.overflow = '';
+  }
+
+  /* ---------- Modal: Subir de Nível com Chroma (v4.4 — Opção A) ---------- */
+  function abrirModalSubirNivel() {
+    if (!estado.maculado || !window.NOVA_SISTEMA) return;
+    const m = estado.maculado;
+    const sis = window.NOVA_SISTEMA;
+    const nivelAtual = Math.max(1, Number(m.nivel || 1));
+    const proximoNivel = nivelAtual + 1;
+    const custo = sis.calcularCustoNivel(nivelAtual);
+    const saldoAtual = Math.max(0, Number(m.chroma || 0));
+    const saldoPos = saldoAtual - custo;
+    const temChroma = saldoAtual >= custo;
+    const statsBase = m.stats || {};
+    const statsEfetivosAtuais = estado.resumo?.stats || statsBase;
+
+    let statSelecionado = sis.ATRIBUTOS[0].id;
+
+    abrirModal({
+      titulo: `Subir de Nível (${nivelAtual} → ${proximoNivel})`,
+      montarCorpo: (corpo) => {
+        /* 1. Resumo de Chroma */
+        const resumoGrid = criarEl('div', 'levelup-resumo');
+
+        const metAtual = criarEl('div', 'levelup-metrica');
+        metAtual.appendChild(criarEl('span', 'status-rotulo', 'Seu Chroma'));
+        metAtual.appendChild(criarEl('span', 'status-valor', fmtChroma(saldoAtual)));
+        resumoGrid.appendChild(metAtual);
+
+        const metCusto = criarEl('div', `levelup-metrica ${temChroma ? 'ok' : 'insuficiente'}`);
+        metCusto.appendChild(criarEl('span', 'status-rotulo', `Custo Nív. ${proximoNivel}`));
+        metCusto.appendChild(criarEl('span', 'status-valor', fmtChroma(custo)));
+        resumoGrid.appendChild(metCusto);
+
+        const metSaldo = criarEl('div', `levelup-metrica ${temChroma ? 'ok' : 'insuficiente'}`);
+        metSaldo.appendChild(criarEl('span', 'status-rotulo', temChroma ? 'Restará' : 'Faltam'));
+        metSaldo.appendChild(criarEl('span', 'status-valor', fmtChroma(Math.abs(saldoPos))));
+        resumoGrid.appendChild(metSaldo);
+
+        corpo.appendChild(resumoGrid);
+
+        if (m.classeId === 'feiticeiro') {
+          const pct = sis.calcularBonusChromaFeiticeiro('feiticeiro', statsEfetivosAtuais.ARC);
+          corpo.appendChild(
+            criarEl(
+              'p',
+              'texto-suave',
+              `Passiva de Feiticeiro: +${pct}% de Chroma bônus em recompensas (+1% a cada 10 ARC).`
+            )
+          );
+        }
+
+        /* 2. Grade de escolha de +1 Atributo */
+        corpo.appendChild(criarEl('label', '', 'Escolha +1 ponto de Atributo (Custo Global — Opção A):'));
+        const gridStats = criarEl('div', 'levelup-stats-grid');
+        const previaBox = criarEl('div', 'levelup-previa');
+        const marcosBox = criarEl('div', 'pilha-sm');
+
+        function simularResumo(statId) {
+          const clone = {
+            ...m,
+            nivel: proximoNivel,
+            stats: {
+              ...statsBase,
+              [statId]: Number(statsBase[statId] || 10) + 1
+            },
+            recursosAtuais: { ...(m.recursosAtuais || {}) }
+          };
+          return calcularResumoFicha(clone);
+        }
+
+        function atualizarPrevia() {
+          const attr = sis.ATRIBUTOS_MAPA[statSelecionado];
+          const atualRes = estado.resumo;
+          const novoRes = simularResumo(statSelecionado);
+
+          const baseAntes = Number(statsBase[statSelecionado] || 10);
+          const baseDepois = baseAntes + 1;
+          const efAntes = Number(atualRes.stats?.[statSelecionado] ?? baseAntes);
+          const efDepois = Number(novoRes.stats?.[statSelecionado] ?? baseDepois);
+
+          const testeAntes = sis.calcularTesteStat(efAntes);
+          const testeDepois = sis.calcularTesteStat(efDepois);
+          const danoAntes = sis.calcularEscalaDano(efAntes);
+          const danoDepois = sis.calcularEscalaDano(efDepois);
+
+          previaBox.textContent = '';
+          previaBox.appendChild(criarEl('strong', '', `Prévia — ${attr.nome} (${attr.sigla})`));
+
+          function addLinha(rotulo, textoVal) {
+            const l = criarEl('div', 'levelup-previa-linha');
+            l.appendChild(criarEl('span', 'texto-suave', rotulo));
+            l.appendChild(criarEl('strong', '', textoVal));
+            previaBox.appendChild(l);
+          }
+
+          if (efAntes !== baseAntes || efDepois !== baseDepois) {
+            addLinha('Base / Efetivo', `${baseAntes} → ${baseDepois} (Efetivo: ${efAntes} → ${efDepois})`);
+          } else {
+            addLinha('Valor do Atributo', `${baseAntes} → ${baseDepois}`);
+          }
+
+          const dPv = novoRes.recursos.pvMax - atualRes.recursos.pvMax;
+          const dPm = novoRes.recursos.pmMax - atualRes.recursos.pmMax;
+          const dEst = novoRes.recursos.estMax - atualRes.recursos.estMax;
+          const dDef = novoRes.recursos.defesa - atualRes.recursos.defesa;
+          const dCarga = novoRes.recursos.cargaMax - atualRes.recursos.cargaMax;
+
+          if (dPv !== 0) addLinha('Vida Máxima (PV)', `${atualRes.recursos.pvMax} → ${novoRes.recursos.pvMax} (+${dPv})`);
+          if (dPm !== 0) addLinha('Mana / Foco (PM)', `${atualRes.recursos.pmMax} → ${novoRes.recursos.pmMax} (+${dPm})`);
+          if (dEst !== 0) addLinha('Estamina (EST)', `${atualRes.recursos.estMax} → ${novoRes.recursos.estMax} (+${dEst})`);
+          if (dCarga !== 0) addLinha('Capacidade de Carga', `${atualRes.recursos.cargaMax} → ${novoRes.recursos.cargaMax} (+${dCarga})`);
+          if (dDef !== 0) addLinha('Defesa', `${atualRes.recursos.defesa} → ${novoRes.recursos.defesa} (+${dDef})`);
+
+          if (testeAntes.formula !== testeDepois.formula) {
+            addLinha('Teste (1d20)', `${testeAntes.formula} → ${testeDepois.formula}`);
+          }
+          if (danoAntes.formula !== danoDepois.formula) {
+            addLinha('Escala de Dano / Cura', `${danoAntes.formula} → ${danoDepois.formula}`);
+          }
+          if (m.classeId === 'feiticeiro' && statSelecionado === 'ARC') {
+            const pAntes = sis.calcularBonusChromaFeiticeiro('feiticeiro', efAntes);
+            const pDepois = sis.calcularBonusChromaFeiticeiro('feiticeiro', efDepois);
+            if (pDepois > pAntes) {
+              addLinha('Bônus de Chroma (Feiticeiro)', `+${pAntes}% → +${pDepois}%`);
+            }
+          }
+          if (dPv === 0 && dPm === 0 && dEst === 0 && dDef === 0 && testeAntes.formula === testeDepois.formula && danoAntes.formula === danoDepois.formula) {
+            addLinha('Efeito', `Aproxima ${attr.sigla} do próximo degrau de bônus/dano.`);
+          }
+        }
+
+        function renderBotoesStats() {
+          gridStats.textContent = '';
+          sis.ATRIBUTOS.forEach((attr) => {
+            const baseVal = Number(statsBase[attr.id] || 10);
+            const efVal = Number(statsEfetivosAtuais[attr.id] ?? baseVal);
+            const btn = criarEl(
+              'button',
+              `levelup-stat-opcao${statSelecionado === attr.id ? ' selecionado' : ''}`
+            );
+            btn.type = 'button';
+
+            const topo = criarEl('div', 'levelup-stat-topo');
+            topo.appendChild(criarEl('span', 'levelup-stat-sigla', attr.sigla));
+            topo.appendChild(criarEl('span', 'levelup-stat-val', `${baseVal} → ${baseVal + 1}`));
+            btn.appendChild(topo);
+
+            const subTxt = efVal !== baseVal
+              ? `${attr.nome} (ef. ${efVal})`
+              : attr.nome;
+            btn.appendChild(criarEl('span', 'levelup-stat-sub', subTxt));
+
+            btn.addEventListener('click', () => {
+              statSelecionado = attr.id;
+              renderBotoesStats();
+              atualizarPrevia();
+            });
+            gridStats.appendChild(btn);
+          });
+        }
+
+        renderBotoesStats();
+        atualizarPrevia();
+        corpo.appendChild(gridStats);
+        corpo.appendChild(previaBox);
+
+        /* 3. Marcos desbloqueados no próximo nível */
+        const marcos = sis.obterMarcosNivel(proximoNivel, m);
+        if (marcos.length > 0) {
+          const boxM = criarEl('div', 'levelup-marcos');
+          boxM.appendChild(criarEl('strong', '', `Desbloqueios no Nível ${proximoNivel}:`));
+          marcos.forEach((mc) => {
+            const item = criarEl('div', 'levelup-marco-item');
+            item.appendChild(criarEl('strong', '', `${mc.fonte}: `));
+            item.appendChild(document.createTextNode(mc.texto));
+            boxM.appendChild(item);
+          });
+          marcosBox.appendChild(boxM);
+          corpo.appendChild(marcosBox);
+        }
+
+        /* 4. Botão de confirmação */
+        const btnConfirmar = criarEl(
+          'button',
+          'btn btn-dourado btn-bloco',
+          temChroma
+            ? `Confirmar Nível ${proximoNivel} (−${fmtChroma(custo)} Chroma)`
+            : `Chroma insuficiente (faltam ${fmtChroma(custo - saldoAtual)})`
+        );
+        btnConfirmar.type = 'button';
+        btnConfirmar.disabled = !temChroma;
+
+        btnConfirmar.addEventListener('click', () => {
+          if (!temChroma) return;
+          const antesRec = { ...estado.resumo.recursos };
+
+          salvarEAtualizar((mac) => {
+            mac.chroma = Math.max(0, Number(mac.chroma || 0) - custo);
+            mac.nivel = proximoNivel;
+            mac.stats = {
+              ...(mac.stats || {}),
+              [statSelecionado]: Number(mac.stats?.[statSelecionado] || 10) + 1
+            };
+            const depoisRec = calcularResumoFicha(mac).recursos;
+            const ganhoPv = Math.max(0, depoisRec.pvMax - antesRec.pvMax);
+            const ganhoPm = Math.max(0, depoisRec.pmMax - antesRec.pmMax);
+            const ganhoEst = Math.max(0, depoisRec.estMax - antesRec.estMax);
+            mac.recursosAtuais = {
+              pv: Math.min(depoisRec.pvMax, Number(mac.recursosAtuais?.pv ?? 0) + ganhoPv),
+              pm: Math.min(depoisRec.pmMax, Number(mac.recursosAtuais?.pm ?? 0) + ganhoPm),
+              est: Math.min(depoisRec.estMax, Number(mac.recursosAtuais?.est ?? 0) + ganhoEst)
+            };
+          }, {
+            mensagemToast: `Nível ${proximoNivel} alcançado! +1 em ${sis.ATRIBUTOS_MAPA[statSelecionado].nome}.`
+          });
+
+          fecharModal();
+
+          /* Se acabou de liberar a Especialização, abre o seletor automaticamente */
+          if (especializacaoDisponivel(estado.maculado)) {
+            setTimeout(() => abrirModalEspecializacao(), 180);
+          }
+        });
+
+        corpo.appendChild(btnConfirmar);
+      }
+    });
+  }
+
+  /* ---------- Modal: Especialização de Classe (Nív. 10 / 15) ---------- */
+  function abrirModalEspecializacao() {
+    if (!estado.maculado || !window.NOVA_SISTEMA) return;
+    const m = estado.maculado;
+    const grupo = window.NOVA_SISTEMA.obterEspecializacoesClasse(m.classeId);
+
+    if (!grupo) {
+      window.NOVA?.toast?.('Esta classe não possui árvore de Especialização separada.');
+      return;
+    }
+
+    const escolhida = m.especializacaoId
+      ? window.NOVA_SISTEMA.obterEspecializacaoPorId(m.classeId, m.especializacaoId)
+      : null;
+
+    abrirModal({
+      titulo: escolhida
+        ? `Especialização: ${escolhida.nome}`
+        : `Escolher Especialização (Nív. ${grupo.nivelRequerido})`,
+      montarCorpo: (corpo) => {
+        if (escolhida) {
+          const card = criarEl('div', 'espec-card selecionada');
+          const topo = criarEl('div', 'espec-topo');
+          topo.appendChild(criarEl('span', 'espec-nome', escolhida.nome));
+          topo.appendChild(criarEl('span', 'selo selo-dourado', escolhida.eixo));
+          card.appendChild(topo);
+          card.appendChild(criarEl('div', 'pilula-bonus', `Bônus aplicados: ${escolhida.bonusResumo}`));
+          card.appendChild(criarEl('strong', '', escolhida.passivaNome));
+          card.appendChild(criarEl('p', 'espec-passiva', escolhida.passivaDescricao));
+          corpo.appendChild(card);
+          corpo.appendChild(
+            criarEl('p', 'texto-suave', 'Especialização permanente ativa na sua ficha.')
+          );
+          return;
+        }
+
+        const nivelAtual = Number(m.nivel || 1);
+        if (nivelAtual < grupo.nivelRequerido) {
+          corpo.appendChild(
+            criarEl(
+              'p',
+              'texto-suave',
+              `Especializações de ${resolverNomeClasse(m)} desbloqueiam no Nível ${grupo.nivelRequerido} (você está no Nível ${nivelAtual}).`
+            )
+          );
+        } else {
+          corpo.appendChild(
+            criarEl(
+              'p',
+              'texto-suave',
+              `Escolha sua Especialização definitiva de ${resolverNomeClasse(m)}. Os bônus de atributo e a passiva serão aplicados automaticamente.`
+            )
+          );
+        }
+
+        const lista = criarEl('div', 'espec-lista');
+        grupo.opcoes.forEach((op) => {
+          const card = criarEl('div', 'espec-card');
+          const topo = criarEl('div', 'espec-topo');
+          topo.appendChild(criarEl('span', 'espec-nome', op.nome));
+          topo.appendChild(criarEl('span', 'selo selo-dourado', op.eixo));
+          card.appendChild(topo);
+
+          const bonusLinha = criarEl('div', 'inv-bonus-lista');
+          bonusLinha.appendChild(criarEl('span', 'pilula-bonus', op.bonusResumo));
+          card.appendChild(bonusLinha);
+
+          card.appendChild(
+            criarEl('p', 'espec-passiva', `${op.passivaNome}: ${op.passivaDescricao}`)
+          );
+
+          if (nivelAtual >= grupo.nivelRequerido) {
+            const btn = criarEl('button', 'btn btn-dourado btn-compacto', `Escolher ${op.nome}`);
+            btn.type = 'button';
+            btn.addEventListener('click', () => {
+              const ok = window.confirm(
+                `Confirmar a Especialização "${op.nome}"?\n\nBônus: ${op.bonusResumo}\nPassiva: ${op.passivaDescricao}\n\nEsta escolha é permanente.`
+              );
+              if (!ok) return;
+
+              const antesRec = { ...estado.resumo.recursos };
+
+              salvarEAtualizar((mac) => {
+                mac.especializacaoId = op.id;
+                mac.especializacaoNome = op.nome;
+                mac.especializacaoNivel = grupo.nivelRequerido;
+
+                if (!mac.especializacaoAplicada && op.bonusStats) {
+                  const novosStats = { ...(mac.stats || {}) };
+                  Object.entries(op.bonusStats).forEach(([k, val]) => {
+                    novosStats[k] = Number(novosStats[k] || 10) + Number(val || 0);
+                  });
+                  mac.stats = novosStats;
+                  mac.especializacaoAplicada = true;
+                }
+
+                if (op.usaFragmentosGraca && !mac.fragmentosGraca) {
+                  mac.fragmentosGraca = { atual: 3, max: 3 };
+                }
+
+                /* Registra a passiva da Especialização na aba Habilidades */
+                const habs = Array.isArray(mac.habilidades) ? mac.habilidades : [];
+                const idHab = `esp_${op.id}`;
+                if (!habs.some((h) => h.id === idHab)) {
+                  habs.unshift({
+                    id: idHab,
+                    nome: `${op.passivaNome} (${op.nome})`,
+                    fonte: 'especializacao',
+                    tipo: op.passivaTipo || 'passiva',
+                    custo: op.passivaCusto || 'Passiva',
+                    descricao: op.passivaDescricao
+                  });
+                  mac.habilidades = habs;
+                }
+
+                const depoisRec = calcularResumoFicha(mac).recursos;
+                const ganhoPv = Math.max(0, depoisRec.pvMax - antesRec.pvMax);
+                const ganhoPm = Math.max(0, depoisRec.pmMax - antesRec.pmMax);
+                const ganhoEst = Math.max(0, depoisRec.estMax - antesRec.estMax);
+                mac.recursosAtuais = {
+                  pv: Math.min(depoisRec.pvMax, Number(mac.recursosAtuais?.pv ?? 0) + ganhoPv),
+                  pm: Math.min(depoisRec.pmMax, Number(mac.recursosAtuais?.pm ?? 0) + ganhoPm),
+                  est: Math.min(depoisRec.estMax, Number(mac.recursosAtuais?.est ?? 0) + ganhoEst)
+                };
+              }, {
+                mensagemToast: `Especialização "${op.nome}" aplicada à ficha!`
+              });
+
+              fecharModal();
+            });
+            card.appendChild(btn);
+          }
+
+          lista.appendChild(card);
+        });
+
+        corpo.appendChild(lista);
+      }
+    });
   }
 
   /* ---------- Modais do Núcleo ---------- */
@@ -688,6 +1164,11 @@
         inpFrascoFocoMax.min = '0';
         inpFrascoFocoMax.value = String(m.frascos?.focoMax ?? 2);
 
+        const inpFragMax = document.createElement('input');
+        inpFragMax.type = 'number';
+        inpFragMax.min = '0';
+        inpFragMax.value = String(m.fragmentosGraca?.max ?? 3);
+
         const inpAcoesExtras = document.createElement('input');
         inpAcoesExtras.type = 'number';
         inpAcoesExtras.min = '0';
@@ -727,7 +1208,7 @@
 
         const g1 = criarEl('div', 'modal-grid-2');
         g1.appendChild(campo('Jogador', inpJogador));
-        g1.appendChild(campo('Nível', inpNivel));
+        g1.appendChild(campo('Nível (Manual)', inpNivel));
         corpo.appendChild(g1);
 
         const g2 = criarEl('div', 'modal-grid-2');
@@ -739,6 +1220,10 @@
         g3.appendChild(campo('Frascos Vida (Máx.)', inpFrascoVidaMax));
         g3.appendChild(campo('Frascos Foco (Máx.)', inpFrascoFocoMax));
         corpo.appendChild(g3);
+
+        if (usaFragmentosGraca(m)) {
+          corpo.appendChild(campo('Fragmentos de Graça (Máx.)', inpFragMax));
+        }
 
         const g4 = criarEl('div', 'modal-grid-3');
         g4.appendChild(campo('+ Ações', inpAcoesExtras));
@@ -769,6 +1254,13 @@
               focoMax: fMax,
               focoAtual: Math.min(fMax, Number(mac.frascos?.focoAtual ?? fMax))
             };
+            if (usaFragmentosGraca(mac)) {
+              const fgMax = Math.max(0, Math.floor(Number(inpFragMax.value) || 0));
+              mac.fragmentosGraca = {
+                max: fgMax,
+                atual: Math.min(fgMax, Number(mac.fragmentosGraca?.atual ?? fgMax))
+              };
+            }
           }, { mensagemToast: 'Dados da ficha atualizados.' });
           fecharModal();
         });
@@ -928,12 +1420,18 @@
   function renderizarHeroi() {
     if (!els.heroi || !estado.maculado || !estado.resumo) return;
     const m = estado.maculado;
+    const sis = window.NOVA_SISTEMA;
     const temp = window.NOVA_TEMPORADAS?.obterPorId?.(m.temporadaId);
     const eco = estado.resumo.economiaTurno;
     const pos = estado.resumo.posicao;
     const tracoPigmeu = m.pigmeuTracoId
       ? window.NOVA_ORIGENS?.obterTracoPigmeu?.(m.pigmeuTracoId)
       : null;
+    const espGrupo = sis?.obterEspecializacoesClasse?.(m.classeId);
+    const espDisp = especializacaoDisponivel(m);
+    const conjInfo = sis?.obterInfoConjuracao?.(m.classeId, m.nivel, estado.resumo.stats);
+    const custoProx = sis?.calcularCustoNivel?.(m.nivel) || 500;
+    const podeEvoluir = Number(m.chroma || 0) >= custoProx;
 
     els.heroi.textContent = '';
 
@@ -958,14 +1456,29 @@
 
     const ident = criarEl('div', 'ficha-identidade');
     ident.appendChild(criarEl('h1', 'ficha-nome', m.nome));
+
+    const classeExib = m.especializacaoNome
+      ? `${resolverNomeClasse(m)} (${m.especializacaoNome})`
+      : resolverNomeClasse(m);
     ident.appendChild(
-      criarEl('div', 'ficha-subtitulo', `${resolverNomeClasse(m)} • ${resolverNomeOrigem(m)}`)
+      criarEl('div', 'ficha-subtitulo', `${classeExib} • ${resolverNomeOrigem(m)}`)
     );
 
     const selos = criarEl('div', 'ficha-selos');
     selos.appendChild(criarEl('span', 'selo selo-dourado', `Nív. ${m.nivel || 1}`));
     selos.appendChild(criarEl('span', 'selo selo-dourado', `${eco.acoes}A • ${eco.acoesBonus}B • ${eco.reacoes}R`));
     selos.appendChild(criarEl('span', 'selo', `Posição: ${pos ? pos.nome : 'Neutra'}`));
+    if (m.especializacaoNome) {
+      selos.appendChild(criarEl('span', 'selo selo-dourado', `Esp.: ${m.especializacaoNome}`));
+    } else if (espDisp) {
+      selos.appendChild(criarEl('span', 'selo selo-alerta-dourado', `Especialização Nív. ${espDisp.nivelRequerido}!`));
+    }
+    if (conjInfo) {
+      selos.appendChild(criarEl('span', 'selo', `${conjInfo.tipo}: ${conjInfo.limiteTexto}`));
+      if (conjInfo.bonusChromaPct > 0) {
+        selos.appendChild(criarEl('span', 'selo selo-dourado', `+${conjInfo.bonusChromaPct}% Chroma`));
+      }
+    }
     if (temp) selos.appendChild(criarEl('span', 'selo', `Temp. ${temp.numeroRomano}`));
     if (m.linhagemElemental) selos.appendChild(criarEl('span', 'selo', `Linhagem: ${m.linhagemElemental}`));
     if (m.origemId === 'elfo') selos.appendChild(criarEl('span', 'selo', `Graça Nív. ${m.elfoGracaNivel || 1}`));
@@ -987,6 +1500,30 @@
     btnInic.type = 'button';
     btnInic.addEventListener('click', rolarIniciativaFicha);
 
+    const btnSubir = criarEl(
+      'button',
+      `btn ${podeEvoluir ? 'btn-dourado' : 'btn-contorno'} btn-compacto`,
+      podeEvoluir ? 'Subir de Nível ★' : `Subir Nível (${fmtChroma(custoProx)})`
+    );
+    btnSubir.type = 'button';
+    btnSubir.addEventListener('click', abrirModalSubirNivel);
+
+    acoes.appendChild(btnInic);
+    acoes.appendChild(btnSubir);
+
+    if (espGrupo) {
+      const btnEsp = criarEl(
+        'button',
+        `btn ${espDisp ? 'btn-dourado' : 'btn-fantasma'} btn-compacto`,
+        m.especializacaoNome
+          ? `Esp.: ${m.especializacaoNome}`
+          : (espDisp ? 'Escolher Especialização ★' : `Esp. (Nív. ${espGrupo.nivelRequerido})`)
+      );
+      btnEsp.type = 'button';
+      btnEsp.addEventListener('click', abrirModalEspecializacao);
+      acoes.appendChild(btnEsp);
+    }
+
     const btnFotoTxt = criarEl('button', 'btn btn-contorno btn-compacto', 'Foto / Token');
     btnFotoTxt.type = 'button';
     btnFotoTxt.addEventListener('click', abrirModalRetrato);
@@ -995,13 +1532,12 @@
     btnEditar.type = 'button';
     btnEditar.addEventListener('click', abrirModalEditarIdentidade);
 
-    acoes.appendChild(btnInic);
     acoes.appendChild(btnFotoTxt);
     acoes.appendChild(btnEditar);
     els.heroi.appendChild(acoes);
   }
 
-  /* ---------- Renderização: Barras PV/PM/EST + Status + Frascos + Condições ---------- */
+  /* ---------- Renderização: Barras PV/PM/EST + Status + Frascos + Fragmentos + Condições ---------- */
   function criarCardBarra({ tipo, rotulo, classe, atual, max, bonusEquip }) {
     const card = criarEl('div', `ficha-barra-card ${classe}`);
 
@@ -1012,7 +1548,7 @@
     valWrap.appendChild(criarEl('span', 'ficha-barra-numeros', `${atual} / ${max}`));
     if (bonusEquip) {
       valWrap.appendChild(
-        criarEl('span', 'ficha-barra-bonus', `(${bonusEquip > 0 ? `+${bonusEquip}` : bonusEquip} eq.)`)
+        criarEl('span', 'ficha-barra-bonus', `(${bonusEquip > 0 ? `+${bonusEquip}` : bonusEquip} bônus)`)
       );
     }
     cab.appendChild(valWrap);
@@ -1060,6 +1596,7 @@
   function renderizarRecursos() {
     if (!els.recursos || !estado.maculado || !estado.resumo) return;
     const m = estado.maculado;
+    const sis = window.NOVA_SISTEMA;
     const { recursos, extras, posicao, posicaoMods, pvAtual, pmAtual, estAtual, pesoAtual } = estado.resumo;
 
     els.recursos.textContent = '';
@@ -1123,13 +1660,18 @@
     boxCarga.appendChild(criarEl('span', 'status-detalhe', sobrecarregado ? 'Sobrecarregado' : 'Dentro do limite'));
     grade.appendChild(boxCarga);
 
-    const boxChroma = criarEl('div', 'status-box');
+    /* Box de Chroma com custo do próximo nível e atalho direto */
+    const custoProx = sis?.calcularCustoNivel?.(m.nivel) || 500;
+    const saldoChroma = Math.max(0, Number(m.chroma || 0));
+    const prontoNivel = saldoChroma >= custoProx;
+
+    const boxChroma = criarEl('div', `status-box${prontoNivel ? ' chroma-pronto' : ''}`);
     boxChroma.appendChild(criarEl('span', 'status-rotulo', 'Chroma'));
     const chromaWrap = criarEl('div', 'chroma-controles');
     const inpChroma = document.createElement('input');
     inpChroma.type = 'number';
     inpChroma.min = '0';
-    inpChroma.value = String(m.chroma || 0);
+    inpChroma.value = String(saldoChroma);
     inpChroma.setAttribute('aria-label', 'Chroma atual');
     inpChroma.addEventListener('change', () => {
       const val = Math.max(0, Math.floor(Number(inpChroma.value) || 0));
@@ -1137,12 +1679,37 @@
     });
     chromaWrap.appendChild(inpChroma);
     boxChroma.appendChild(chromaWrap);
-    boxChroma.appendChild(criarEl('span', 'status-detalhe', 'Moeda / Evolução'));
+
+    const trilhoChroma = criarEl('div', 'chroma-progresso-trilho');
+    const fillChroma = criarEl('div', 'chroma-progresso-fill');
+    fillChroma.style.width = `${percentual(saldoChroma, custoProx)}%`;
+    trilhoChroma.appendChild(fillChroma);
+    boxChroma.appendChild(trilhoChroma);
+
+    boxChroma.appendChild(
+      criarEl(
+        'span',
+        'status-detalhe',
+        prontoNivel
+          ? `Pronto p/ Nív. ${m.nivel + 1}!`
+          : `Nív. ${m.nivel + 1}: ${fmtChroma(custoProx)}`
+      )
+    );
+
+    const btnEvoluirBox = criarEl(
+      'button',
+      `btn ${prontoNivel ? 'btn-dourado' : 'btn-contorno'} btn-subir-nivel-inline`,
+      prontoNivel ? 'Evoluir Agora' : 'Subir Nível'
+    );
+    btnEvoluirBox.type = 'button';
+    btnEvoluirBox.addEventListener('click', abrirModalSubirNivel);
+    boxChroma.appendChild(btnEvoluirBox);
+
     grade.appendChild(boxChroma);
 
     els.recursos.appendChild(grade);
 
-    /* 3. Frascos & Descansos */
+    /* 3. Frascos & Fragmentos de Graça */
     const frascosGrid = criarEl('div', 'ficha-frascos-grid');
     [
       { tipo: 'vida', nome: 'Frasco de Vida', atual: m.frascos?.vidaAtual ?? 3, max: m.frascos?.vidaMax ?? 3 },
@@ -1175,6 +1742,38 @@
       box.appendChild(acoes);
       frascosGrid.appendChild(box);
     });
+
+    if (usaFragmentosGraca(m)) {
+      const fg = m.fragmentosGraca || { atual: 3, max: 3 };
+      const boxFg = criarEl('div', 'frasco-box fragmentos-box');
+      boxFg.style.gridColumn = '1 / -1';
+      const topoFg = criarEl('div', 'frasco-topo');
+      topoFg.appendChild(criarEl('span', 'frasco-nome', 'Fragmentos de Graça'));
+      topoFg.appendChild(criarEl('span', 'frasco-qtd', `${fg.atual}/${fg.max}`));
+      boxFg.appendChild(topoFg);
+
+      const acoesFg = criarEl('div', 'frasco-acoes');
+      const btnUsarFg = criarEl('button', 'btn-recurso', 'Gastar Fragmento');
+      btnUsarFg.type = 'button';
+      btnUsarFg.style.borderColor = 'var(--borda-dourada)';
+      btnUsarFg.style.color = 'var(--dourado-claro)';
+      btnUsarFg.addEventListener('click', usarFragmentoGraca);
+
+      const btnMenosFg = criarEl('button', 'btn-recurso', '−');
+      btnMenosFg.type = 'button';
+      btnMenosFg.addEventListener('click', () => ajustarFragmentoGraca(-1));
+
+      const btnMaisFg = criarEl('button', 'btn-recurso', '+');
+      btnMaisFg.type = 'button';
+      btnMaisFg.addEventListener('click', () => ajustarFragmentoGraca(1));
+
+      acoesFg.appendChild(btnUsarFg);
+      acoesFg.appendChild(btnMenosFg);
+      acoesFg.appendChild(btnMaisFg);
+      boxFg.appendChild(acoesFg);
+      frascosGrid.appendChild(boxFg);
+    }
+
     els.recursos.appendChild(frascosGrid);
 
     const descansos = criarEl('div', 'descansos-linha');
@@ -1330,6 +1929,7 @@
   }
 
   function renderizarTudo() {
+    atualizarBotaoSubirNivelTopo();
     renderizarHeroi();
     renderizarRecursos();
     renderizarBarraRolagem();
@@ -1359,12 +1959,16 @@
     ajustarRecurso,
     setRecursoExato,
     usarFrasco,
+    usarFragmentoGraca,
+    ajustarFragmentoGraca,
     fazerDescanso,
     rolarTesteFicha,
     rolarDanoFicha,
     rolarIniciativaFicha,
     abrirModal,
     fecharModal,
+    abrirModalSubirNivel,
+    abrirModalEspecializacao,
     abrirModalRetrato,
     abrirModalEditarIdentidade,
     abrirModalCondicao,
@@ -1388,6 +1992,7 @@
       recursos: document.getElementById('ficha-recursos-container'),
       rolagem: document.getElementById('ficha-rolagem-container'),
       abasNav: document.getElementById('ficha-abas-nav'),
+      btnSubirNivelTopo: document.getElementById('btn-ficha-subir-nivel'),
       btnBackup: document.getElementById('btn-ficha-backup'),
       btnHistoricoTopo: document.getElementById('btn-ficha-historico'),
       modalBackdrop: document.getElementById('ficha-modal-backdrop'),
@@ -1406,12 +2011,15 @@
       return;
     }
 
-    estado.maculado = garantirCamposV43(carregado);
-    estado.resumo = window.NOVA_MACULADOS.calcularResumo(estado.maculado);
+    estado.maculado = garantirCamposV44(carregado);
+    estado.resumo = calcularResumoFicha(estado.maculado);
     estado.historicoRolagens = carregarHistorico(carregado.id);
     estado.ultimaRolagem = estado.historicoRolagens[0] || null;
     document.title = `${carregado.nome} • Ficha N.O.V.A`;
 
+    if (els.btnSubirNivelTopo) {
+      els.btnSubirNivelTopo.addEventListener('click', abrirModalSubirNivel);
+    }
     if (els.btnBackup) {
       els.btnBackup.addEventListener('click', abrirModalBackup);
     }
@@ -1435,8 +2043,8 @@
       if (e.detail?.id === estado.maculado.id) {
         const atualizado = window.NOVA_MACULADOS.obterPorId(estado.maculado.id);
         if (atualizado) {
-          estado.maculado = garantirCamposV43(atualizado);
-          estado.resumo = window.NOVA_MACULADOS.calcularResumo(estado.maculado);
+          estado.maculado = garantirCamposV44(atualizado);
+          estado.resumo = calcularResumoFicha(estado.maculado);
           renderizarTudo();
         }
       }
