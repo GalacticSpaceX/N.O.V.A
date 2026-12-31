@@ -1,5 +1,5 @@
 /* =========================================================
-   N.O.V.A • COROA DE CINZAS — MOTOR DE REGRAS BASE (v4.4)
+   N.O.V.A • COROA DE CINZAS — MOTOR DE REGRAS BASE (v5.1)
    Arquivo: dados/sistema-config.js
    Exporta: window.NOVA_SISTEMA e window.NOVA.sistema
    ========================================================= */
@@ -79,6 +79,7 @@
 
   /* ---------- 2. Constantes Ajustáveis de Regras ---------- */
   const CONSTANTES = {
+    versaoRegras: '5.1',
     pvPorVig: 5,
     pmPorMen: 3,
     estPorFtd: 3,
@@ -88,6 +89,7 @@
     metrosPorQuadrado: 1.5,
     cargaPorFtd: 5,
     multiplicadorCargaHumano: 1.25,
+    limiteModificacoesItem: 3,
     chromaBaseNivel1: 500,
     chromaPassoLinear: 200,
     chromaPassoQuadratico: 40,
@@ -168,7 +170,7 @@
     { id: 'oculto', nome: 'Oculto', exclusivaMestre: true }
   ];
 
-  /* ---------- 5. Especializações & Marcos de Classe (v4.4) ---------- */
+  /* ---------- 5. Especializações & Marcos de Classe (v5.1) ---------- */
   const ESPECIALIZACOES = {
     guerreiro: {
       nivelRequerido: 15,
@@ -437,10 +439,23 @@
     };
   }
 
+  /* Trava de versão v5.0+: só prioriza clsDados.especializacoes em arquivos já migrados */
+  function classeEhVersaoV5(clsDados) {
+    if (!clsDados || clsDados.versao === undefined || clsDados.versao === null) return false;
+    const texto = String(clsDados.versao).trim().replace(/^v/i, '');
+    const numero = Number.parseFloat(texto);
+    return Number.isFinite(numero) && numero >= 5;
+  }
+
   function obterEspecializacoesClasse(classeId = '') {
     const chave = String(classeId || '').trim().toLowerCase();
     const clsDados = window.NOVA_CLASSES?.obterPorId?.(chave);
-    if (clsDados && clsDados.especializacoes && Array.isArray(clsDados.especializacoes.opcoes)) {
+    if (
+      classeEhVersaoV5(clsDados) &&
+      clsDados.especializacoes &&
+      Array.isArray(clsDados.especializacoes.opcoes) &&
+      clsDados.especializacoes.opcoes.length > 0
+    ) {
       return clsDados.especializacoes;
     }
     return ESPECIALIZACOES[chave] || null;
@@ -451,6 +466,43 @@
     const grupo = obterEspecializacoesClasse(classeId);
     if (!grupo || !Array.isArray(grupo.opcoes)) return null;
     return grupo.opcoes.find((e) => e.id === especializacaoId) || null;
+  }
+
+  /* Helper central para o bônus percentual de PV de Especialização (ex.: Paladino +10% PV) */
+  function obterBonusPvPctEspecializacao(classeId = '', especializacaoId = '') {
+    const esp = obterEspecializacaoPorId(classeId, especializacaoId);
+    if (esp && Number(esp.bonusPvPct) > 0) return Number(esp.bonusPvPct);
+    if (String(especializacaoId || '').trim().toLowerCase() === 'paladino') return 10;
+    return 0;
+  }
+
+  function resolverBonusPvPctSemDuplicar(recursosCalculados = null, classeId = '', especializacaoId = '') {
+    const pctEsperado = obterBonusPvPctEspecializacao(classeId, especializacaoId);
+    if (pctEsperado <= 0) {
+      return { jaAplicado: false, pct: 0, extraAdicionar: 0 };
+    }
+
+    const jaAplicado = Boolean(
+      recursosCalculados &&
+      (recursosCalculados.pvBonusPctAplicado ||
+        Number(recursosCalculados.pvBonusPct || 0) >= pctEsperado ||
+        Number(recursosCalculados.pvExtraPct || 0) > 0)
+    );
+
+    if (jaAplicado) {
+      return {
+        jaAplicado: true,
+        pct: Number(recursosCalculados.pvBonusPct || pctEsperado),
+        extraAdicionar: 0
+      };
+    }
+
+    const baseCalculo = Number(recursosCalculados?.pvSubtotal || recursosCalculados?.pvMax || 0);
+    return {
+      jaAplicado: false,
+      pct: pctEsperado,
+      extraAdicionar: Math.floor((baseCalculo * pctEsperado) / 100)
+    };
   }
 
   function obterInfoConjuracao(classeId = '', nivel = 1, statsEntrada = {}) {
@@ -567,7 +619,117 @@
     return marcos;
   }
 
-  /* ---------- 7. Cálculos da Régua Oficial (Opção 2) ---------- */
+  /* ---------- 7. Helpers Centrais de Modificações de Itens (3 Slots — v5.1) ---------- */
+  function criarStatsZerados() {
+    const mapa = {};
+    ATRIBUTOS.forEach((attr) => {
+      mapa[attr.id] = 0;
+    });
+    return mapa;
+  }
+
+  function normalizarModificacao(mod = {}, indice = 0) {
+    if (!mod || typeof mod !== 'object') return null;
+    const b = (mod.bonus && typeof mod.bonus === 'object') ? mod.bonus : {};
+    const bStatsOrig = (b.stats && typeof b.stats === 'object') ? b.stats : {};
+    const stats = {};
+
+    ATRIBUTOS.forEach((attr) => {
+      const valAninhado = Number(bStatsOrig[attr.id] || 0);
+      const valPlano = bStatsOrig[attr.id] === undefined ? Number(b[attr.id] || 0) : 0;
+      const soma = Math.trunc(valAninhado + valPlano);
+      if (soma !== 0) stats[attr.id] = soma;
+    });
+
+    return {
+      id: String(mod.id || `mod_${indice + 1}`),
+      nome: String(mod.nome || 'Modificação').trim() || 'Modificação',
+      tipo: String(mod.tipo || 'melhoria').trim().toLowerCase(),
+      descricao: String(mod.descricao || '').trim(),
+      bonus: {
+        stats,
+        pv: Math.trunc(Number(b.pv || 0)),
+        pm: Math.trunc(Number(b.pm || 0)),
+        est: Math.trunc(Number(b.est || 0)),
+        armadura: Math.trunc(Number(b.armadura || 0)),
+        escudo: Math.trunc(Number(b.escudo || 0)),
+        defesaOutros: Math.trunc(Number(b.defesaOutros || 0)),
+        carga: Number(b.carga || 0),
+        movimento: Number(b.movimento || 0),
+        acerto: Math.trunc(Number(b.acerto || 0)),
+        dano: Math.trunc(Number(b.dano || 0))
+      }
+    };
+  }
+
+  function normalizarModificacoesItem(item = {}) {
+    const limite = Math.max(
+      1,
+      Math.floor(Number(item?.limiteModificacoes || CONSTANTES.limiteModificacoesItem || 3))
+    );
+    const listaBruta = Array.isArray(item?.modificacoes) ? item.modificacoes : [];
+    const modificacoes = listaBruta
+      .map((m, i) => normalizarModificacao(m, i))
+      .filter(Boolean)
+      .slice(0, limite);
+
+    return {
+      limite,
+      ocupados: modificacoes.length,
+      livres: Math.max(0, limite - modificacoes.length),
+      modificacoes
+    };
+  }
+
+  function coletarBonusModificacoes(inventario = [], opcoes = {}) {
+    const apenasEquipados = opcoes.apenasEquipados !== false;
+    const total = {
+      stats: criarStatsZerados(),
+      pv: 0,
+      pm: 0,
+      est: 0,
+      armadura: 0,
+      escudo: 0,
+      defesaOutros: 0,
+      carga: 0,
+      movimento: 0,
+      acerto: 0,
+      dano: 0,
+      qtdModsAplicadas: 0
+    };
+
+    const lista = Array.isArray(inventario) ? inventario : [];
+    lista.forEach((item) => {
+      if (!item || typeof item !== 'object') return;
+      if (apenasEquipados && !item.equipado) return;
+
+      const norm = normalizarModificacoesItem(item);
+      norm.modificacoes.forEach((mod) => {
+        const b = mod.bonus || {};
+        const bStats = b.stats || {};
+
+        ATRIBUTOS.forEach((attr) => {
+          total.stats[attr.id] += Number(bStats[attr.id] || 0);
+        });
+
+        total.pv += Number(b.pv || 0);
+        total.pm += Number(b.pm || 0);
+        total.est += Number(b.est || 0);
+        total.armadura += Number(b.armadura || 0);
+        total.escudo += Number(b.escudo || 0);
+        total.defesaOutros += Number(b.defesaOutros || 0);
+        total.carga += Number(b.carga || 0);
+        total.movimento += Number(b.movimento || 0);
+        total.acerto += Number(b.acerto || 0);
+        total.dano += Number(b.dano || 0);
+        total.qtdModsAplicadas += 1;
+      });
+    });
+
+    return total;
+  }
+
+  /* ---------- 8. Cálculos da Régua Oficial (Opção 2) ---------- */
   function normalizarStat(valor) {
     const num = Number(valor);
     if (!Number.isFinite(num)) return 10;
@@ -661,7 +823,7 @@
     };
   }
 
-  /* ---------- 8. Fórmulas Derivadas da Ficha ---------- */
+  /* ---------- 9. Fórmulas Derivadas da Ficha ---------- */
   function criarStatsPadrao(parcial = {}) {
     const base = {};
     ATRIBUTOS.forEach((attr) => {
@@ -675,7 +837,12 @@
     const modDes = calcularTesteStat(stats.DES).bonus;
 
     const bonusPv = Number(extras.pv || 0);
-    const bonusPvPct = Number(extras.pvBonusPct || 0);
+    const bonusPvPctExplicito = Number(extras.pvBonusPct || 0);
+    const bonusPvPctEsp = extras.especializacaoId
+      ? obterBonusPvPctEspecializacao(extras.classeId, extras.especializacaoId)
+      : 0;
+    const bonusPvPct = bonusPvPctExplicito > 0 ? bonusPvPctExplicito : bonusPvPctEsp;
+
     const bonusPm = Number(extras.pm || 0);
     const bonusEst = Number(extras.est || 0);
     const bonusArmadura = Number(extras.armadura || 0);
@@ -706,6 +873,10 @@
       pvBase,
       pmBase,
       estBase,
+      pvSubtotal,
+      pvBonusPct: bonusPvPct,
+      pvExtraPct,
+      pvBonusPctAplicado: bonusPvPct > 0,
       pvMax: Math.max(1, pvSubtotal + pvExtraPct),
       pmMax: Math.max(0, pmBase + bonusPm),
       estMax: Math.max(0, estBase + bonusEst),
@@ -744,7 +915,7 @@
     };
   }
 
-  /* ---------- 9. Funções de Rolagem ---------- */
+  /* ---------- 10. Funções de Rolagem ---------- */
   function sortearDado(faces = 20) {
     const f = Math.max(2, Math.floor(Number(faces) || 20));
     return Math.floor(Math.random() * f) + 1;
@@ -867,7 +1038,7 @@
     };
   }
 
-  /* ---------- 10. Exportação Global ---------- */
+  /* ---------- 11. Exportação Global ---------- */
   const SISTEMA = {
     ATRIBUTOS,
     ATRIBUTOS_MAPA,
@@ -887,10 +1058,17 @@
     calcularChromaAcumulado,
     calcularBonusChromaFeiticeiro,
     aplicarBonusChroma,
+    classeEhVersaoV5,
     obterEspecializacoesClasse,
     obterEspecializacaoPorId,
+    obterBonusPvPctEspecializacao,
+    resolverBonusPvPctSemDuplicar,
     obterInfoConjuracao,
     obterMarcosNivel,
+    criarStatsZerados,
+    normalizarModificacao,
+    normalizarModificacoesItem,
+    coletarBonusModificacoes,
     criarStatsPadrao,
     calcularTesteStat,
     calcularEscalaDano,
