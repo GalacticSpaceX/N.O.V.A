@@ -19,6 +19,13 @@
     { id: 'lore', nome: 'Lore / Locais' }
   ];
 
+  const OPCOES_TAMANHO = [
+    { nome: 'Médio', grid: 1, rotulo: 'Médio (1×1)' },
+    { nome: 'Grande', grid: 2, rotulo: 'Grande (2×2)' },
+    { nome: 'Enorme', grid: 3, rotulo: 'Enorme (3×3)' },
+    { nome: 'Colossal', grid: 4, rotulo: 'Colossal (4×4)' }
+  ];
+
   let els = {};
 
   const estado = {
@@ -29,6 +36,185 @@
     registroAtivoId: null,
     ultimaRolagem: null
   };
+
+  /* ---------- Estilos Scoped para Tokens (Auto-contido) ---------- */
+  function injetarEstilosToken() {
+    if (document.getElementById('nova-codice-token-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'nova-codice-token-styles';
+    style.textContent = `
+      /* Miniatura opcional nos cards da lista (Nível 2) */
+      .cod-card-cabecalho-token {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        min-width: 0;
+        flex: 1;
+      }
+      .cod-card-thumb {
+        width: 44px;
+        height: 44px;
+        flex-shrink: 0;
+        border-radius: 10px;
+        border: 1px solid rgba(212, 175, 55, 0.28);
+        background: radial-gradient(circle at 50% 60%, rgba(212, 175, 55, 0.12), rgba(10, 10, 14, 0.55));
+        display: none;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        padding: 3px;
+      }
+      .cod-card-thumb.carregado {
+        display: flex;
+      }
+      .cod-card-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.7));
+      }
+
+      /* Bloco de Token no Cabeçalho da Ficha (Nível 3) */
+      .cod-detalhe-cabecalho {
+        display: flex;
+        align-items: flex-start;
+        gap: 1.15rem;
+      }
+      .cod-detalhe-info {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+      }
+      .cod-token-quadro {
+        position: relative;
+        width: 138px;
+        min-width: 138px;
+        height: 138px;
+        border-radius: 14px;
+        border: 1px solid rgba(212, 175, 55, 0.35);
+        background:
+          radial-gradient(circle at 50% 58%, rgba(212, 175, 55, 0.14), rgba(12, 12, 16, 0.72) 72%),
+          linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(0, 0, 0, 0.28));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px;
+        overflow: hidden;
+        box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.45), 0 6px 16px rgba(0, 0, 0, 0.32);
+        transition: transform 0.18s ease, border-color 0.18s ease;
+      }
+      .cod-token-quadro.tipo-chefe {
+        border-color: rgba(212, 175, 55, 0.65);
+        background:
+          radial-gradient(circle at 50% 58%, rgba(190, 52, 52, 0.2), rgba(14, 10, 12, 0.78) 74%),
+          linear-gradient(180deg, rgba(212, 175, 55, 0.06), rgba(0, 0, 0, 0.32));
+      }
+      .cod-token-quadro.clicavel {
+        cursor: zoom-in;
+      }
+      .cod-token-quadro.clicavel:hover {
+        transform: translateY(-2px);
+        border-color: rgba(212, 175, 55, 0.85);
+      }
+      .cod-token-img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.75));
+        display: block;
+      }
+      .cod-token-placeholder {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.25rem;
+        text-align: center;
+        color: rgba(235, 224, 198, 0.72);
+        user-select: none;
+      }
+      .cod-token-iniciais {
+        font-size: 1.9rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        line-height: 1;
+        color: rgba(212, 175, 55, 0.82);
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+      }
+      .cod-token-sub {
+        font-size: 0.68rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        opacity: 0.72;
+      }
+      .cod-token-grid-badge {
+        position: absolute;
+        right: 6px;
+        bottom: 6px;
+        padding: 2px 6px;
+        border-radius: 999px;
+        font-size: 0.68rem;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        background: rgba(10, 10, 14, 0.84);
+        border: 1px solid rgba(212, 175, 55, 0.4);
+        color: #e9d49a;
+        pointer-events: none;
+      }
+
+      /* Modal de Prévia Ampliada do Token */
+      .cod-token-zoom-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.25rem 0;
+      }
+      .cod-token-zoom-palco {
+        width: 100%;
+        max-width: 380px;
+        aspect-ratio: 1 / 1;
+        border-radius: 16px;
+        border: 1px solid rgba(212, 175, 55, 0.35);
+        background:
+          radial-gradient(circle at 50% 60%, rgba(212, 175, 55, 0.14), rgba(10, 10, 14, 0.82) 72%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+      .cod-token-zoom-palco img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.8));
+      }
+
+      @media (max-width: 600px) {
+        .cod-detalhe-cabecalho {
+          flex-direction: column;
+          align-items: center;
+          text-align: center;
+        }
+        .cod-detalhe-info {
+          width: 100%;
+          align-items: center;
+        }
+        .cod-detalhe-info .cod-detalhe-titulo-linha,
+        .cod-detalhe-info .cod-selos {
+          justify-content: center;
+        }
+        .cod-token-quadro {
+          width: 150px;
+          min-width: 150px;
+          height: 150px;
+        }
+      }
+    `;
+    document.head.appendChild(style);
+  }
 
   /* ---------- Utilitários ---------- */
   function criarEl(tag, classe, texto) {
@@ -47,6 +233,33 @@
     if (window.NOVA_SISTEMA?.formatarSinal) return window.NOVA_SISTEMA.formatarSinal(n);
     const v = Number(n) || 0;
     return v >= 0 ? `+${v}` : String(v);
+  }
+
+  function sanitizarUrlImagem(url) {
+    const texto = String(url || '').trim();
+    if (!texto) return '';
+    if (/^\s*javascript:/i.test(texto)) return '';
+    return texto;
+  }
+
+  function obterTokenSrc(reg) {
+    return sanitizarUrlImagem(reg?.tokenImagem || reg?.imagem || '');
+  }
+
+  function obterIniciais(nome) {
+    const partes = String(nome || '')
+      .replace(/[^A-Za-zÀ-ÖØ-öø-ÿ0-9\s-]/g, ' ')
+      .split(/[\s-]+/)
+      .filter((p) => p.length > 0 && !['de', 'da', 'do', 'das', 'dos', 'o', 'a', 'e'].includes(p.toLowerCase()));
+    if (partes.length === 0) return '??';
+    if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+    return (partes[0][0] + partes[1][0]).toUpperCase();
+  }
+
+  function formatarTamanho(reg) {
+    const grid = Math.max(1, Number(reg?.tamanhoGrid || 1));
+    const nome = reg?.tamanho || (grid === 1 ? 'Médio' : grid === 2 ? 'Grande' : grid === 3 ? 'Enorme' : 'Colossal');
+    return { nome, grid, texto: `${nome} (${grid}×${grid})` };
   }
 
   function classificarTipo(reg) {
@@ -106,6 +319,9 @@
       ...registro,
       id: registro.id || gerarId('cod'),
       temporadaId: registro.temporadaId || 'temp1',
+      tokenImagem: sanitizarUrlImagem(registro.tokenImagem || registro.imagem || ''),
+      tamanho: registro.tamanho || 'Médio',
+      tamanhoGrid: Math.max(1, Number(registro.tamanhoGrid || 1)),
       personalizado: true,
       atualizadoEm: new Date().toISOString()
     };
@@ -134,11 +350,17 @@
     const oficiais = (window.NOVA_CODICE_DADOS?.listarTodos?.() || []).map((r) => ({
       ...r,
       temporadaId: r.temporadaId || 'temp1',
+      tokenImagem: r.tokenImagem || r.imagem || '',
+      tamanho: r.tamanho || 'Médio',
+      tamanhoGrid: Math.max(1, Number(r.tamanhoGrid || 1)),
       personalizado: false
     }));
     const custom = lerCustomBruto().map((r) => ({
       ...r,
       temporadaId: r.temporadaId || 'temp1',
+      tokenImagem: r.tokenImagem || r.imagem || '',
+      tamanho: r.tamanho || 'Médio',
+      tamanhoGrid: Math.max(1, Number(r.tamanhoGrid || 1)),
       personalizado: true
     }));
 
@@ -196,6 +418,84 @@
     estado.ultimaRolagem = res;
     renderizar();
     window.NOVA?.toast?.(`${atk.nome}: ${res.total}`);
+  }
+
+  /* ---------- Prévia Ampliada do Token ---------- */
+  function abrirPreviewToken(reg, src) {
+    const tam = formatarTamanho(reg);
+    abrirModal({
+      titulo: `Token • ${reg.nome}`,
+      montarCorpo: (corpo) => {
+        const wrap = criarEl('div', 'cod-token-zoom-wrap');
+        const palco = criarEl('div', 'cod-token-zoom-palco');
+
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = `Token de ${reg.nome}`;
+        palco.appendChild(img);
+        wrap.appendChild(palco);
+
+        const selos = criarEl('div', 'cod-selos');
+        selos.style.justifyContent = 'center';
+        selos.appendChild(criarEl('span', 'selo selo-dourado', `Tamanho: ${tam.texto}`));
+        if (reg.subtitulo || reg.titulo) {
+          selos.appendChild(criarEl('span', 'selo', reg.subtitulo || reg.titulo));
+        }
+        wrap.appendChild(selos);
+
+        corpo.appendChild(wrap);
+      }
+    });
+  }
+
+  function criarQuadroTokenFicha(reg, tipoNorm) {
+    const src = obterTokenSrc(reg);
+    const tam = formatarTamanho(reg);
+
+    const quadro = criarEl(
+      'div',
+      `cod-token-quadro${tipoNorm === 'chefe' ? ' tipo-chefe' : ''}`
+    );
+
+    const placeholder = criarEl('div', 'cod-token-placeholder');
+    placeholder.appendChild(criarEl('span', 'cod-token-iniciais', obterIniciais(reg.nome)));
+    placeholder.appendChild(criarEl('span', 'cod-token-sub', 'Token'));
+
+    if (src) {
+      const img = document.createElement('img');
+      img.className = 'cod-token-img';
+      img.alt = `Token de ${reg.nome}`;
+      img.decoding = 'async';
+      img.style.display = 'none';
+
+      img.addEventListener('load', () => {
+        placeholder.style.display = 'none';
+        img.style.display = 'block';
+        quadro.classList.add('clicavel');
+        quadro.title = 'Clique para ampliar o token';
+      });
+
+      img.addEventListener('error', () => {
+        img.remove();
+        placeholder.style.display = 'flex';
+      });
+
+      quadro.addEventListener('click', () => {
+        if (!quadro.classList.contains('clicavel')) return;
+        abrirPreviewToken(reg, src);
+      });
+
+      img.src = src;
+      quadro.appendChild(img);
+    }
+
+    quadro.appendChild(placeholder);
+
+    if (tipoNorm !== 'lore') {
+      quadro.appendChild(criarEl('span', 'cod-token-grid-badge', `${tam.grid}×${tam.grid}`));
+    }
+
+    return quadro;
   }
 
   /* ---------- Navegação (3 Níveis) ---------- */
@@ -443,13 +743,35 @@
       });
 
       const topo = criarEl('div', 'cod-card-topo');
-      topo.appendChild(criarEl('div', 'cod-card-titulo', reg.nome));
+      const cabToken = criarEl('div', 'cod-card-cabecalho-token');
+
+      /* Miniatura do token: só aparece automaticamente quando o arquivo existir */
+      const tokenSrc = obterTokenSrc(reg);
+      if (tokenSrc) {
+        const thumb = criarEl('div', 'cod-card-thumb');
+        const img = document.createElement('img');
+        img.alt = '';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.addEventListener('load', () => thumb.classList.add('carregado'));
+        img.addEventListener('error', () => thumb.remove());
+        img.src = tokenSrc;
+        thumb.appendChild(img);
+        cabToken.appendChild(thumb);
+      }
+
+      cabToken.appendChild(criarEl('div', 'cod-card-titulo', reg.nome));
+      topo.appendChild(cabToken);
       topo.appendChild(criarEl('span', `selo ${classeSeloTipo(tipoNorm)}`, rotuloTipo(tipoNorm)));
       card.appendChild(topo);
 
       const selos = criarEl('div', 'cod-selos');
       if (reg.nivel !== undefined && tipoNorm !== 'lore') {
         selos.appendChild(criarEl('span', 'selo selo-dourado', `Nív. ${reg.nivel}`));
+      }
+      if (tipoNorm !== 'lore' && Number(reg.tamanhoGrid || 1) > 1) {
+        const tam = formatarTamanho(reg);
+        selos.appendChild(criarEl('span', 'selo', tam.texto));
       }
       if (Array.isArray(reg.fases) && reg.fases.length > 1) {
         selos.appendChild(criarEl('span', 'selo', `${reg.fases.length} Fases`));
@@ -581,25 +903,40 @@
     nav.appendChild(acoesTopo);
     card.appendChild(nav);
 
-    /* Cabeçalho da Entidade */
+    /* Cabeçalho da Entidade + Token */
     const topo = criarEl('div', 'cod-detalhe-topo');
+    const cab = criarEl('div', 'cod-detalhe-cabecalho');
+
+    /* Exibe o quadro do token para entidades (e para lore caso tenha imagem definida) */
+    if (tipoNorm !== 'lore' || obterTokenSrc(reg)) {
+      cab.appendChild(criarQuadroTokenFicha(reg, tipoNorm));
+    }
+
+    const infoCab = criarEl('div', 'cod-detalhe-info');
     const titLinha = criarEl('div', 'cod-detalhe-titulo-linha');
     const h2 = criarEl('h2', '', reg.nome);
     h2.style.margin = '0';
     titLinha.appendChild(h2);
     titLinha.appendChild(criarEl('span', `selo ${classeSeloTipo(tipoNorm)}`, rotuloTipo(tipoNorm)));
-    topo.appendChild(titLinha);
+    infoCab.appendChild(titLinha);
 
     if (reg.subtitulo || reg.titulo) {
-      topo.appendChild(criarEl('p', 'texto-suave', reg.subtitulo || reg.titulo));
+      infoCab.appendChild(criarEl('p', 'texto-suave', reg.subtitulo || reg.titulo));
     }
 
     const selos = criarEl('div', 'cod-selos');
     const temp = obterTemporada(reg.temporadaId || 'temp1');
     if (temp) selos.appendChild(criarEl('span', 'selo selo-dourado', `Temp. ${temp.numeroRomano} • ${temp.nome}`));
+    if (tipoNorm !== 'lore') {
+      const tam = formatarTamanho(reg);
+      selos.appendChild(criarEl('span', 'selo', `Tamanho: ${tam.texto}`));
+    }
     if (reg.local) selos.appendChild(criarEl('span', 'selo', `Local: ${reg.local}`));
     if (reg.personalizado) selos.appendChild(criarEl('span', 'selo', 'Criado neste dispositivo'));
-    topo.appendChild(selos);
+    infoCab.appendChild(selos);
+
+    cab.appendChild(infoCab);
+    topo.appendChild(cab);
     card.appendChild(topo);
 
     /* Banner de Última Rolagem */
@@ -798,6 +1135,7 @@
   function abrirModalRegistro(regEditar = null) {
     const editando = Boolean(regEditar);
     const atk0 = regEditar?.ataques?.[0] || {};
+    const tamAtual = formatarTamanho(regEditar || {});
 
     abrirModal({
       titulo: editando ? `Editar: ${regEditar.nome}` : 'Novo Registro no Códice',
@@ -831,6 +1169,20 @@
           if (t.id === padrao) opt.selected = true;
           selTemp.appendChild(opt);
         });
+
+        const selTamanho = document.createElement('select');
+        OPCOES_TAMANHO.forEach((o) => {
+          const opt = document.createElement('option');
+          opt.value = `${o.nome}|${o.grid}`;
+          opt.textContent = o.rotulo;
+          if (o.grid === tamAtual.grid) opt.selected = true;
+          selTamanho.appendChild(opt);
+        });
+
+        const inpToken = document.createElement('input');
+        inpToken.type = 'text';
+        inpToken.placeholder = 'Ex.: assets/tokens/meu-chefe.webp ou URL';
+        inpToken.value = obterTokenSrc(regEditar);
 
         const inpNivel = document.createElement('input');
         inpNivel.type = 'number';
@@ -885,6 +1237,11 @@
         g1.appendChild(campo('Temporada', selTemp));
         corpo.appendChild(g1);
 
+        const gTok = criarEl('div', 'cod-grid-2');
+        gTok.appendChild(campo('Tamanho / Grid', selTamanho));
+        gTok.appendChild(campo('Imagem do Token (opcional)', inpToken));
+        corpo.appendChild(gTok);
+
         const g2 = criarEl('div', 'cod-grid-2');
         g2.appendChild(campo('Nível', inpNivel));
         g2.appendChild(campo('Vida (PV)', inpPv));
@@ -914,6 +1271,7 @@
           }
 
           const tipo = selTipo.value;
+          const [tamNome, tamGridStr] = (selTamanho.value || 'Médio|1').split('|');
           const ataques = inpAtkNome.value.trim()
             ? [{
                 nome: inpAtkNome.value.trim(),
@@ -930,6 +1288,9 @@
             tipo,
             chefe: tipo === 'chefe',
             temporadaId: selTemp.value || 'temp1',
+            tamanho: tamNome || 'Médio',
+            tamanhoGrid: Math.max(1, Number(tamGridStr || 1)),
+            tokenImagem: sanitizarUrlImagem(inpToken.value),
             nivel: Math.max(1, Math.floor(Number(inpNivel.value) || 1)),
             pvMax: Math.max(1, Math.floor(Number(inpPv.value) || 30)),
             defesa: Math.max(1, Math.floor(Number(inpDef.value) || 10)),
@@ -995,6 +1356,7 @@
 
   /* ---------- Inicialização ---------- */
   function iniciarCodice() {
+    injetarEstilosToken();
     estenderFonteDados();
 
     const contEl = document.getElementById('cod-conteudo');
