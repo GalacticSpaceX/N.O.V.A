@@ -1,5 +1,5 @@
 /* =========================================================
-   N.O.V.A • COROA DE CINZAS — NÚCLEO DA FICHA ABERTA (v4.4)
+   N.O.V.A • COROA DE CINZAS — NÚCLEO DA FICHA ABERTA (v5.1)
    Arquivo: js/ficha-core.js
    Depende de: js/menu-atalhos.js, dados/sistema-config.js,
                dados/temporadas.js, dados/origens.js,
@@ -10,6 +10,11 @@
 
 (function () {
   'use strict';
+
+  const VERSAO_FICHA_CORE = '5.1';
+  const LIMITE_MODIFICACOES_PADRAO = 3;
+  const STATS_BLOQUEADOS_JOGADOR = true;
+  const ATRIBUTOS_IDS = ['VIG', 'MEN', 'FTD', 'FOR', 'DES', 'INT', 'FE', 'ARC'];
 
   const ABAS = [
     { id: 'atributos', nome: 'Atributos' },
@@ -42,6 +47,13 @@
     { nome: 'Aço', hex: '#7f95a8' }
   ];
 
+  const MARCOS_ESPECIALIZACAO_OFICIAIS = {
+    guerreiro: 15,
+    barbaro: 15,
+    arqueiro: 10,
+    assassino: 10
+  };
+
   const HISTORICO_MAX = 30;
 
   let els = {};
@@ -57,7 +69,7 @@
     historicoRolagens: []
   };
 
-  /* ---------- Utilitários DOM ---------- */
+  /* ---------- Utilitários DOM & Regras Seguras ---------- */
   function criarEl(tag, classe, texto) {
     const el = document.createElement(tag);
     if (classe) el.className = classe;
@@ -75,6 +87,41 @@
       return window.NOVA_SISTEMA.formatarNumero(valor);
     }
     return Math.floor(Number(valor) || 0).toLocaleString('pt-BR');
+  }
+
+  /* Curva Oficial de Chroma — Opção A (Custo Global Quadrático Puro, arred. de 50 em 50) */
+  function calcularCustoNivelSeguro(nivel) {
+    const nv = Math.max(1, Math.floor(Number(nivel || 1)));
+    if (window.NOVA_SISTEMA?.calcularCustoNivel) {
+      return window.NOVA_SISTEMA.calcularCustoNivel(nv);
+    }
+    const delta = nv - 1;
+    const bruto = 500 + (200 * delta) + (40 * delta * delta);
+    return Math.round(bruto / 50) * 50;
+  }
+
+  function calcularModStatSeguro(valor) {
+    const v = Number(valor ?? 10);
+    if (window.NOVA_SISTEMA?.calcularTesteStat) {
+      const res = window.NOVA_SISTEMA.calcularTesteStat(v);
+      if (res && Number.isFinite(Number(res.mod))) return Number(res.mod);
+    }
+    if (v >= 10) return Math.floor((v - 10) / 5);
+    if (v >= 8) return -1;
+    return -2;
+  }
+
+  function obterNivelEspecializacaoSeguro(classeId, grupoSistema) {
+    const viaClasses = window.NOVA_CLASSES?.obterNivelEspecializacao?.(classeId);
+    if (viaClasses) return Number(viaClasses);
+    if (MARCOS_ESPECIALIZACAO_OFICIAIS[classeId]) {
+      return MARCOS_ESPECIALIZACAO_OFICIAIS[classeId];
+    }
+    return Number(grupoSistema?.nivelRequerido || 999);
+  }
+
+  function criarMapaStatsZerado() {
+    return { VIG: 0, MEN: 0, FTD: 0, FOR: 0, DES: 0, INT: 0, FE: 0, ARC: 0 };
   }
 
   function chaveHistorico(id) {
@@ -135,14 +182,15 @@
     if (!maculado || maculado.especializacaoId) return null;
     const grupo = window.NOVA_SISTEMA?.obterEspecializacoesClasse?.(maculado.classeId);
     if (!grupo) return null;
-    if (Number(maculado.nivel || 1) >= Number(grupo.nivelRequerido || 999)) {
-      return grupo;
+    const nivelReq = obterNivelEspecializacaoSeguro(maculado.classeId, grupo);
+    if (Number(maculado.nivel || 1) >= nivelReq) {
+      return { ...grupo, nivelRequerido: nivelReq };
     }
     return null;
   }
 
-  /* Garante compatibilidade com fichas antigas salvas antes da v4.3 e v4.4 */
-  function garantirCamposV44(maculado) {
+  /* Garante compatibilidade com fichas antigas salvas antes da v4.3, v4.4 e v5.1 */
+  function garantirCamposV51(maculado) {
     if (!maculado) return maculado;
     const eco = window.NOVA_ACOES
       ? window.NOVA_ACOES.calcularEconomiaTurno(maculado)
@@ -154,6 +202,18 @@
 
     maculado.nivel = Math.max(1, Math.floor(Number(maculado.nivel || 1)));
     maculado.chroma = Math.max(0, Math.floor(Number(maculado.chroma || 0)));
+
+    /* Garante os 8 stats base com fallback seguro */
+    const oficiaisClasse = window.NOVA_CLASSES?.obterStatsBaseOficiais?.(maculado.classeId) || null;
+    if (!maculado.stats || typeof maculado.stats !== 'object') {
+      maculado.stats = {};
+    }
+    ATRIBUTOS_IDS.forEach((statId) => {
+      const atual = Number(maculado.stats[statId]);
+      if (!Number.isFinite(atual)) {
+        maculado.stats[statId] = Number(oficiaisClasse?.[statId] ?? 10);
+      }
+    });
 
     if (!['neutra', 'ataque', 'defesa'].includes(maculado.posicaoCombate)) {
       maculado.posicaoCombate = 'neutra';
@@ -219,13 +279,158 @@
       maculado.cinzasEquipadas = [];
     }
 
+    /* Campos v5.1 (Modificações de Equipamento — até 3 slots por item com fallback seguro) */
+    if (!Array.isArray(maculado.inventario)) {
+      maculado.inventario = [];
+    } else {
+      maculado.inventario.forEach((item) => {
+        if (!item || typeof item !== 'object') return;
+        const lim = Math.floor(Number(item.limiteModificacoes));
+        if (!Number.isFinite(lim) || lim < 1) {
+          item.limiteModificacoes = LIMITE_MODIFICACOES_PADRAO;
+        }
+        if (!Array.isArray(item.modificacoes)) {
+          item.modificacoes = [];
+        }
+      });
+    }
+
     return maculado;
   }
 
-  /* Calcula resumo incluindo bônus percentuais de Especialização (ex.: Paladino +10% PV) */
+  /* ---------- Motor v5.1: Modificações em Equipamentos Equipados ---------- */
+  function coletarBonusModificacoesEquipadas(maculado) {
+    const total = {
+      quantidade: 0,
+      stats: criarMapaStatsZerado(),
+      pv: 0,
+      pm: 0,
+      est: 0,
+      armadura: 0,
+      defesaOutros: 0,
+      bonusAcerto: 0,
+      bonusDano: 0,
+      acoesArma: []
+    };
+
+    const inv = Array.isArray(maculado?.inventario) ? maculado.inventario : [];
+    inv.forEach((item) => {
+      if (!item || !item.equipado || !Array.isArray(item.modificacoes)) return;
+      item.modificacoes.forEach((mod) => {
+        if (!mod || typeof mod !== 'object') return;
+        total.quantidade += 1;
+
+        const b = (mod.bonus && typeof mod.bonus === 'object') ? mod.bonus : {};
+        const bStats = (b.stats && typeof b.stats === 'object') ? b.stats : {};
+
+        ATRIBUTOS_IDS.forEach((statId) => {
+          const valAninhado = Number(bStats[statId] || 0);
+          const valPlano = bStats[statId] === undefined ? Number(b[statId] || 0) : 0;
+          total.stats[statId] += valAninhado + valPlano;
+        });
+
+        total.pv += Number(b.pv || 0);
+        total.pm += Number(b.pm || 0);
+        total.est += Number(b.est || 0);
+        total.armadura += Number(b.armadura || 0);
+        total.defesaOutros += Number(b.defesaOutros || 0);
+        total.bonusAcerto += Number(b.bonusAcerto ?? mod.bonusAcerto ?? 0);
+        total.bonusDano += Number(b.bonusDano ?? mod.bonusDano ?? 0);
+
+        if (Array.isArray(mod.acoesArma)) {
+          mod.acoesArma.forEach((acao, idx) => {
+            if (!acao || typeof acao !== 'object') return;
+            total.acoesArma.push({
+              ...acao,
+              id: acao.id || `mod_act_${mod.id || total.quantidade}_${idx}`,
+              origemTipo: 'modificacao',
+              itemOrigemId: item.id || '',
+              itemOrigemNome: item.nome || 'Equipamento',
+              modOrigemId: mod.id || '',
+              modOrigemNome: mod.nome || 'Modificação'
+            });
+          });
+        }
+      });
+    });
+
+    return total;
+  }
+
+  function coletarAcoesArmaModificacoes(maculado) {
+    return coletarBonusModificacoesEquipadas(maculado).acoesArma;
+  }
+
+  /* Calcula resumo incluindo Equipamentos/Relíquias, Modificações (v5.1) e Paladino (+10% PV) */
   function calcularResumoFicha(maculado) {
-    const resumo = window.NOVA_MACULADOS.calcularResumo(maculado);
-    if (!resumo || !resumo.recursos) return resumo;
+    const bruto = window.NOVA_MACULADOS.calcularResumo(maculado);
+    if (!bruto || !bruto.recursos) return bruto;
+
+    const resumo = {
+      ...bruto,
+      stats: { ...(bruto.stats || maculado.stats || {}) },
+      recursos: {
+        ...bruto.recursos,
+        defesaDetalhes: { ...(bruto.recursos.defesaDetalhes || {}) }
+      },
+      extras: { ...(bruto.extras || {}) }
+    };
+
+    const mods = coletarBonusModificacoesEquipadas(maculado);
+    const statsBase = maculado.stats || {};
+    const statsSemMods = { ...resumo.stats };
+
+    if (!resumo._modsV51Aplicados) {
+      const desAntes = Number(statsSemMods.DES ?? statsBase.DES ?? 10);
+      const modDesAntes = calcularModStatSeguro(desAntes);
+
+      ATRIBUTOS_IDS.forEach((statId) => {
+        const valAntes = Number(statsSemMods[statId] ?? statsBase[statId] ?? 10);
+        resumo.stats[statId] = valAntes + Number(mods.stats[statId] || 0);
+      });
+
+      const desDepois = Number(resumo.stats.DES ?? desAntes);
+      const modDesDepois = calcularModStatSeguro(desDepois);
+      const deltaDefDes = modDesDepois - modDesAntes;
+
+      const ganhoPvStat = Number(mods.stats.VIG || 0) * 5;
+      const ganhoPmStat = Number(mods.stats.MEN || 0) * 3;
+      const ganhoEstStat = Number(mods.stats.FTD || 0) * 3;
+      const multCarga = maculado.origemId === 'humano' ? 1.25 : 1;
+      const ganhoCargaStat = Math.round(Number(mods.stats.FTD || 0) * 5 * multCarga);
+
+      const deltaPv = ganhoPvStat + mods.pv;
+      const deltaPm = ganhoPmStat + mods.pm;
+      const deltaEst = ganhoEstStat + mods.est;
+      const deltaDefMods = mods.armadura + mods.defesaOutros;
+
+      resumo.recursos.pvMax = Math.max(1, Number(resumo.recursos.pvMax || 0) + deltaPv);
+      resumo.recursos.pmMax = Math.max(0, Number(resumo.recursos.pmMax || 0) + deltaPm);
+      resumo.recursos.estMax = Math.max(0, Number(resumo.recursos.estMax || 0) + deltaEst);
+      resumo.recursos.cargaMax = Math.max(0, Number(resumo.recursos.cargaMax || 0) + ganhoCargaStat);
+      resumo.recursos.defesa = Number(resumo.recursos.defesa || 10) + deltaDefDes + deltaDefMods;
+
+      resumo.recursos.defesaDetalhes = {
+        ...resumo.recursos.defesaDetalhes,
+        des: modDesDepois,
+        armadura: Number(resumo.recursos.defesaDetalhes.armadura || 0) + mods.armadura,
+        outros: Number(resumo.recursos.defesaDetalhes.outros || 0) + mods.defesaOutros,
+        modificacoes: deltaDefMods
+      };
+
+      resumo.extras = {
+        ...resumo.extras,
+        pv: Number(resumo.extras.pv || 0) + deltaPv,
+        pm: Number(resumo.extras.pm || 0) + deltaPm,
+        est: Number(resumo.extras.est || 0) + deltaEst,
+        armadura: Number(resumo.extras.armadura || 0) + mods.armadura,
+        defesaOutros: Number(resumo.extras.defesaOutros || 0) + mods.defesaOutros,
+        bonusAcerto: Number(resumo.extras.bonusAcerto || 0) + mods.bonusAcerto,
+        bonusDano: Number(resumo.extras.bonusDano || 0) + mods.bonusDano
+      };
+
+      resumo._modsV51Aplicados = true;
+    }
 
     if (maculado.especializacaoId === 'paladino' && !resumo._paladinoPvAplicado) {
       const bonusPctPv = Math.floor(resumo.recursos.pvMax * 0.1);
@@ -237,11 +442,26 @@
       resumo._paladinoPvAplicado = true;
     }
 
+    /* Detalhamento claro por Atributo: Base + Equip./Relíquias + Modificações = Total */
+    const statsDetalhados = {};
+    ATRIBUTOS_IDS.forEach((statId) => {
+      const base = Number(statsBase[statId] ?? 10);
+      const semMods = Number(statsSemMods[statId] ?? base);
+      const mod = Number(mods.stats[statId] || 0);
+      const equip = semMods - base;
+      const total = base + equip + mod;
+      statsDetalhados[statId] = { base, equip, mod, total };
+    });
+
+    resumo.statsDetalhados = statsDetalhados;
+    resumo.modificacoesAtivas = mods;
+    resumo.acoesArmaModificacoes = mods.acoesArma;
+
     return resumo;
   }
 
   function aplicarLimitesRecursos(maculado) {
-    garantirCamposV44(maculado);
+    garantirCamposV51(maculado);
     const resumo = calcularResumoFicha(maculado);
     maculado.recursosAtuais = {
       pv: Math.max(0, Math.min(resumo.recursos.pvMax, Number(maculado.recursosAtuais?.pv ?? resumo.recursos.pvMax))),
@@ -267,7 +487,7 @@
 
     if (!salvo) return null;
 
-    estado.maculado = garantirCamposV44(salvo);
+    estado.maculado = garantirCamposV51(salvo);
     estado.resumo = calcularResumoFicha(estado.maculado);
 
     atualizarBotaoSubirNivelTopo();
@@ -289,7 +509,7 @@
 
   function atualizarBotaoSubirNivelTopo() {
     if (!els.btnSubirNivelTopo || !estado.maculado) return;
-    const custo = window.NOVA_SISTEMA?.calcularCustoNivel?.(estado.maculado.nivel) || 500;
+    const custo = calcularCustoNivelSeguro(estado.maculado.nivel);
     const pronto = Number(estado.maculado.chroma || 0) >= custo;
     els.btnSubirNivelTopo.textContent = pronto ? 'Subir Nível ★' : 'Subir Nível';
   }
@@ -327,7 +547,7 @@
     if (!cfg) return;
 
     salvarEAtualizar((m) => {
-      garantirCamposV44(m);
+      garantirCamposV51(m);
       const maxVal = Number(m.estadoTurno[cfg.max] || 1);
       const curVal = Number(m.estadoTurno[cfg.atual] ?? maxVal);
       m.estadoTurno[cfg.atual] = Math.max(0, Math.min(maxVal, curVal + Number(delta || 0)));
@@ -336,7 +556,7 @@
 
   function gastarAcaoTurno(tipo) {
     if (!estado.maculado) return false;
-    garantirCamposV44(estado.maculado);
+    garantirCamposV51(estado.maculado);
     const mapa = {
       acao: { atual: 'acoesAtuais', rotulo: 'Ação' },
       acao_bonus: { atual: 'bonusAtuais', rotulo: 'Ação Bônus' },
@@ -360,7 +580,7 @@
   function trocarPosicaoCombate(novaPosicaoId, { ignorarCusto = false } = {}) {
     if (!estado.maculado) return false;
     const pos = ['neutra', 'ataque', 'defesa'].includes(novaPosicaoId) ? novaPosicaoId : 'neutra';
-    garantirCamposV44(estado.maculado);
+    garantirCamposV51(estado.maculado);
 
     if (estado.maculado.posicaoCombate === pos) return true;
 
@@ -642,19 +862,20 @@
     document.body.style.overflow = '';
   }
 
-  /* ---------- Modal: Subir de Nível com Chroma (v4.4 — Opção A) ---------- */
+  /* ---------- Modal: Subir de Nível com Chroma (v5.1 — Opção A) ---------- */
   function abrirModalSubirNivel() {
     if (!estado.maculado || !window.NOVA_SISTEMA) return;
     const m = estado.maculado;
     const sis = window.NOVA_SISTEMA;
     const nivelAtual = Math.max(1, Number(m.nivel || 1));
     const proximoNivel = nivelAtual + 1;
-    const custo = sis.calcularCustoNivel(nivelAtual);
+    const custo = calcularCustoNivelSeguro(nivelAtual);
     const saldoAtual = Math.max(0, Number(m.chroma || 0));
     const saldoPos = saldoAtual - custo;
     const temChroma = saldoAtual >= custo;
     const statsBase = m.stats || {};
     const statsEfetivosAtuais = estado.resumo?.stats || statsBase;
+    const detalhesAtuais = estado.resumo?.statsDetalhados || {};
 
     let statSelecionado = sis.ATRIBUTOS[0].id;
 
@@ -693,7 +914,7 @@
         }
 
         /* 2. Grade de escolha de +1 Atributo */
-        corpo.appendChild(criarEl('label', '', 'Escolha +1 ponto de Atributo (Custo Global — Opção A):'));
+        corpo.appendChild(criarEl('label', '', 'Escolha +1 ponto de Atributo Base (Curva Chroma Opção A):'));
         const gridStats = criarEl('div', 'levelup-stats-grid');
         const previaBox = criarEl('div', 'levelup-previa');
         const marcosBox = criarEl('div', 'pilha-sm');
@@ -716,15 +937,23 @@
           const atualRes = estado.resumo;
           const novoRes = simularResumo(statSelecionado);
 
-          const baseAntes = Number(statsBase[statSelecionado] || 10);
-          const baseDepois = baseAntes + 1;
-          const efAntes = Number(atualRes.stats?.[statSelecionado] ?? baseAntes);
-          const efDepois = Number(novoRes.stats?.[statSelecionado] ?? baseDepois);
+          const detAntes = atualRes.statsDetalhados?.[statSelecionado] || {
+            base: Number(statsBase[statSelecionado] || 10),
+            equip: 0,
+            mod: 0,
+            total: Number(atualRes.stats?.[statSelecionado] ?? statsBase[statSelecionado] ?? 10)
+          };
+          const detDepois = novoRes.statsDetalhados?.[statSelecionado] || {
+            base: detAntes.base + 1,
+            equip: detAntes.equip,
+            mod: detAntes.mod,
+            total: Number(novoRes.stats?.[statSelecionado] ?? detAntes.total + 1)
+          };
 
-          const testeAntes = sis.calcularTesteStat(efAntes);
-          const testeDepois = sis.calcularTesteStat(efDepois);
-          const danoAntes = sis.calcularEscalaDano(efAntes);
-          const danoDepois = sis.calcularEscalaDano(efDepois);
+          const testeAntes = sis.calcularTesteStat(detAntes.total);
+          const testeDepois = sis.calcularTesteStat(detDepois.total);
+          const danoAntes = sis.calcularEscalaDano(detAntes.total);
+          const danoDepois = sis.calcularEscalaDano(detDepois.total);
 
           previaBox.textContent = '';
           previaBox.appendChild(criarEl('strong', '', `Prévia — ${attr.nome} (${attr.sigla})`));
@@ -736,10 +965,17 @@
             previaBox.appendChild(l);
           }
 
-          if (efAntes !== baseAntes || efDepois !== baseDepois) {
-            addLinha('Base / Efetivo', `${baseAntes} → ${baseDepois} (Efetivo: ${efAntes} → ${efDepois})`);
-          } else {
-            addLinha('Valor do Atributo', `${baseAntes} → ${baseDepois}`);
+          addLinha('Base', `${detAntes.base} → ${detDepois.base}`);
+          if (detAntes.equip !== 0 || detDepois.equip !== 0) {
+            const eqFmt = detDepois.equip > 0 ? `+${detDepois.equip}` : String(detDepois.equip);
+            addLinha('Equip. / Relíquias / Origem', eqFmt);
+          }
+          if (detAntes.mod !== 0 || detDepois.mod !== 0) {
+            const modFmt = detDepois.mod > 0 ? `+${detDepois.mod}` : String(detDepois.mod);
+            addLinha('Modificações Ativas', modFmt);
+          }
+          if (detAntes.total !== detAntes.base || detDepois.total !== detDepois.base) {
+            addLinha('Total Efetivo', `${detAntes.total} → ${detDepois.total}`);
           }
 
           const dPv = novoRes.recursos.pvMax - atualRes.recursos.pvMax;
@@ -761,8 +997,8 @@
             addLinha('Escala de Dano / Cura', `${danoAntes.formula} → ${danoDepois.formula}`);
           }
           if (m.classeId === 'feiticeiro' && statSelecionado === 'ARC') {
-            const pAntes = sis.calcularBonusChromaFeiticeiro('feiticeiro', efAntes);
-            const pDepois = sis.calcularBonusChromaFeiticeiro('feiticeiro', efDepois);
+            const pAntes = sis.calcularBonusChromaFeiticeiro('feiticeiro', detAntes.total);
+            const pDepois = sis.calcularBonusChromaFeiticeiro('feiticeiro', detDepois.total);
             if (pDepois > pAntes) {
               addLinha('Bônus de Chroma (Feiticeiro)', `+${pAntes}% → +${pDepois}%`);
             }
@@ -776,7 +1012,8 @@
           gridStats.textContent = '';
           sis.ATRIBUTOS.forEach((attr) => {
             const baseVal = Number(statsBase[attr.id] || 10);
-            const efVal = Number(statsEfetivosAtuais[attr.id] ?? baseVal);
+            const det = detalhesAtuais[attr.id];
+            const efVal = Number(det?.total ?? statsEfetivosAtuais[attr.id] ?? baseVal);
             const btn = criarEl(
               'button',
               `levelup-stat-opcao${statSelecionado === attr.id ? ' selecionado' : ''}`
@@ -789,7 +1026,7 @@
             btn.appendChild(topo);
 
             const subTxt = efVal !== baseVal
-              ? `${attr.nome} (ef. ${efVal})`
+              ? `${attr.nome} (tot. ${efVal})`
               : attr.nome;
             btn.appendChild(criarEl('span', 'levelup-stat-sub', subTxt));
 
@@ -808,7 +1045,7 @@
         corpo.appendChild(previaBox);
 
         /* 3. Marcos desbloqueados no próximo nível */
-        const marcos = sis.obterMarcosNivel(proximoNivel, m);
+        const marcos = sis.obterMarcosNivel ? sis.obterMarcosNivel(proximoNivel, m) : [];
         if (marcos.length > 0) {
           const boxM = criarEl('div', 'levelup-marcos');
           boxM.appendChild(criarEl('strong', '', `Desbloqueios no Nível ${proximoNivel}:`));
@@ -874,15 +1111,18 @@
   function abrirModalEspecializacao() {
     if (!estado.maculado || !window.NOVA_SISTEMA) return;
     const m = estado.maculado;
-    const grupo = window.NOVA_SISTEMA.obterEspecializacoesClasse(m.classeId);
+    const grupoBruto = window.NOVA_SISTEMA.obterEspecializacoesClasse?.(m.classeId);
 
-    if (!grupo) {
+    if (!grupoBruto) {
       window.NOVA?.toast?.('Esta classe não possui árvore de Especialização separada.');
       return;
     }
 
+    const nivelRequerido = obterNivelEspecializacaoSeguro(m.classeId, grupoBruto);
+    const grupo = { ...grupoBruto, nivelRequerido };
+
     const escolhida = m.especializacaoId
-      ? window.NOVA_SISTEMA.obterEspecializacaoPorId(m.classeId, m.especializacaoId)
+      ? window.NOVA_SISTEMA.obterEspecializacaoPorId?.(m.classeId, m.especializacaoId)
       : null;
 
     abrirModal({
@@ -926,7 +1166,7 @@
         }
 
         const lista = criarEl('div', 'espec-lista');
-        grupo.opcoes.forEach((op) => {
+        (grupo.opcoes || []).forEach((op) => {
           const card = criarEl('div', 'espec-card');
           const topo = criarEl('div', 'espec-topo');
           topo.appendChild(criarEl('span', 'espec-nome', op.nome));
@@ -1137,6 +1377,14 @@
     abrirModal({
       titulo: 'Editar Ficha e Recursos',
       montarCorpo: (corpo) => {
+        corpo.appendChild(
+          criarEl(
+            'p',
+            'texto-suave',
+            'Os 8 Atributos e o Nível são bloqueados para edição manual na ficha do jogador. Evolua usando Chroma em "Subir de Nível", equipe itens/modificações ou peça ajuste ao Mestre na Campanha.'
+          )
+        );
+
         const inpNome = document.createElement('input');
         inpNome.type = 'text';
         inpNome.value = m.nome || '';
@@ -1146,9 +1394,10 @@
         inpJogador.value = m.jogador || '';
 
         const inpNivel = document.createElement('input');
-        inpNivel.type = 'number';
-        inpNivel.min = '1';
-        inpNivel.value = String(m.nivel || 1);
+        inpNivel.type = 'text';
+        inpNivel.value = `Nív. ${m.nivel || 1} (Bloqueado)`;
+        inpNivel.readOnly = true;
+        inpNivel.disabled = true;
 
         const inpDefOutros = document.createElement('input');
         inpDefOutros.type = 'number';
@@ -1208,7 +1457,7 @@
 
         const g1 = criarEl('div', 'modal-grid-2');
         g1.appendChild(campo('Jogador', inpJogador));
-        g1.appendChild(campo('Nível (Manual)', inpNivel));
+        g1.appendChild(campo('Nível (Chroma / Mestre)', inpNivel));
         corpo.appendChild(g1);
 
         const g2 = criarEl('div', 'modal-grid-2');
@@ -1239,7 +1488,6 @@
           salvarEAtualizar((mac) => {
             mac.nome = inpNome.value.trim() || mac.nome;
             mac.jogador = inpJogador.value.trim();
-            mac.nivel = Math.max(1, Math.floor(Number(inpNivel.value) || 1));
             mac.temporadaId = selTemp.value || mac.temporadaId;
             mac.defesaOutros = Number(inpDefOutros.value) || 0;
             mac.acoesExtras = Math.max(0, Math.floor(Number(inpAcoesExtras.value) || 0));
@@ -1427,10 +1675,13 @@
     const tracoPigmeu = m.pigmeuTracoId
       ? window.NOVA_ORIGENS?.obterTracoPigmeu?.(m.pigmeuTracoId)
       : null;
-    const espGrupo = sis?.obterEspecializacoesClasse?.(m.classeId);
+    const espGrupoBruto = sis?.obterEspecializacoesClasse?.(m.classeId);
+    const espGrupo = espGrupoBruto
+      ? { ...espGrupoBruto, nivelRequerido: obterNivelEspecializacaoSeguro(m.classeId, espGrupoBruto) }
+      : null;
     const espDisp = especializacaoDisponivel(m);
     const conjInfo = sis?.obterInfoConjuracao?.(m.classeId, m.nivel, estado.resumo.stats);
-    const custoProx = sis?.calcularCustoNivel?.(m.nivel) || 500;
+    const custoProx = calcularCustoNivelSeguro(m.nivel);
     const podeEvoluir = Number(m.chroma || 0) >= custoProx;
 
     els.heroi.textContent = '';
@@ -1596,7 +1847,6 @@
   function renderizarRecursos() {
     if (!els.recursos || !estado.maculado || !estado.resumo) return;
     const m = estado.maculado;
-    const sis = window.NOVA_SISTEMA;
     const { recursos, extras, posicao, posicaoMods, pvAtual, pmAtual, estAtual, pesoAtual } = estado.resumo;
 
     els.recursos.textContent = '';
@@ -1637,10 +1887,12 @@
     boxDef.appendChild(criarEl('span', 'status-valor', String(recursos.defesa)));
     const d = recursos.defesaDetalhes || {};
     const modPosDef = Number(posicaoMods?.defesa || 0);
-    const eqSemPos = (d.armadura || 0) + (d.escudo || 0) + (d.outros || 0) - modPosDef;
+    const modItemDef = Number(d.modificacoes || 0);
+    const eqSemPosNemMod = (d.armadura || 0) + (d.escudo || 0) + (d.outros || 0) - modPosDef - modItemDef;
+    const modTxt = modItemDef ? ` ${modItemDef > 0 ? `+${modItemDef}` : modItemDef} Mod.` : '';
     const posTxt = modPosDef ? ` ${modPosDef > 0 ? `+${modPosDef}` : modPosDef} Pos.` : '';
     boxDef.appendChild(
-      criarEl('span', 'status-detalhe', `10 + DES(${d.des ?? 0}) + Eq(${eqSemPos})${posTxt}`)
+      criarEl('span', 'status-detalhe', `10 + DES(${d.des ?? 0}) + Eq(${eqSemPosNemMod})${modTxt}${posTxt}`)
     );
     grade.appendChild(boxDef);
 
@@ -1661,7 +1913,7 @@
     grade.appendChild(boxCarga);
 
     /* Box de Chroma com custo do próximo nível e atalho direto */
-    const custoProx = sis?.calcularCustoNivel?.(m.nivel) || 500;
+    const custoProx = calcularCustoNivelSeguro(m.nivel);
     const saldoChroma = Math.max(0, Number(m.chroma || 0));
     const prontoNivel = saldoChroma >= custoProx;
 
@@ -1939,8 +2191,16 @@
 
   /* ---------- Exportação da API ---------- */
   const API_FICHA = {
+    VERSAO: VERSAO_FICHA_CORE,
     ABAS,
+    LIMITE_MODIFICACOES_PADRAO,
+    STATS_BLOQUEADOS_JOGADOR,
+    podeEditarStatsManualmente: () => false,
     criarEl,
+    calcularCustoNivelSeguro,
+    coletarBonusModificacoesEquipadas,
+    coletarAcoesArmaModificacoes,
+    calcularResumoFicha,
     getMaculado: () => estado.maculado,
     getResumo: () => estado.resumo,
     getAbaAtiva: () => estado.abaAtiva,
@@ -2011,7 +2271,7 @@
       return;
     }
 
-    estado.maculado = garantirCamposV44(carregado);
+    estado.maculado = garantirCamposV51(carregado);
     estado.resumo = calcularResumoFicha(estado.maculado);
     estado.historicoRolagens = carregarHistorico(carregado.id);
     estado.ultimaRolagem = estado.historicoRolagens[0] || null;
@@ -2043,7 +2303,7 @@
       if (e.detail?.id === estado.maculado.id) {
         const atualizado = window.NOVA_MACULADOS.obterPorId(estado.maculado.id);
         if (atualizado) {
-          estado.maculado = garantirCamposV44(atualizado);
+          estado.maculado = garantirCamposV51(atualizado);
           estado.resumo = calcularResumoFicha(estado.maculado);
           renderizarTudo();
         }
