@@ -1,6 +1,7 @@
 /* =========================================================
-   N.O.V.A • COROA DE CINZAS — CLASSE BASE: DRUIDA (v4.4)
+   N.O.V.A • COROA DE CINZAS — CLASSE BASE: DRUIDA (v5.0)
    Arquivo: dados/classes/druida.js
+   80 pts fixos | FÉ/ARC • Invocador por Cinzas + Forma Selvagem
    ========================================================= */
 
 (function () {
@@ -11,118 +12,176 @@
   window.NOVA_CLASSES.registrar({
     id: 'druida',
     nome: 'Druida',
+    versao: '5.0',
     temporadaId: 'temp1',
-    papel: 'Híbrido Natural • Controle de Terreno, Cura & Metamorfose',
+    papel: 'Invocador & Metamorfose • Cinzas Espirituais, Forma Selvagem & Suporte Misto',
     dificuldade: 'Intermediário',
-    atributosChave: ['FE', 'MEN', 'VIG'],
-    bonusIniciais: { FE: 2, VIG: 1 },
-    proficiencias: 'Cajados, Lanças, Foices, Armaduras Leves e Médias (não metálicas), Escudos de Madeira.',
-    periciasSugeridas: ['Natureza', 'Sobrevivência', 'Medicina', 'Percepção'],
+    atributosChave: ['FE', 'ARC', 'VIG'],
+    statsBase: {
+      VIG: 11,
+      MEN: 11,
+      FTD: 10,
+      FOR: 8,
+      DES: 9,
+      INT: 8,
+      FE: 12,
+      ARC: 11
+    },
+    nivelEspecializacao: null,
+    proficiencias: 'Cajados, Sinos de Cinzas, Lanças, Foices, Armaduras Leves e Médias (não metálicas), Escudos de Madeira.',
+    periciasSugeridas: ['Sobrevivência', 'Medicina / Alquimia', 'Percepção', 'Ocultismo'],
     equipamentoInicial: [
+      'Sino de Invocação de Cinzas',
       'Cajado de Raiz Antiga',
       'Foice Curva de Pedra',
       'Veste de Couro e Musgo'
     ],
+    resumo:
+      'Invocador espiritual por Cinzas aliado à Forma Selvagem e a um repertório restrito de até 2 técnicas místicas mistas.',
     descricao:
-      'Guardião dos ciclos antigos que ainda resistem sob as cinzas, moldando flora, tempestades e formas bestiais.',
+      'Guardião dos ciclos que resistem sob as cinzas. Canaliza espíritos adormecidos através de Cinzas equipadas, assume a Forma Selvagem para lutar ao lado de sua matilha e mantém um repertório de no máximo 2 técnicas mistas (somando Orações, Magias e Encantamentos aprendidos em Graças Menores).',
+    regrasConjuracao: {
+      atributo: 'FE / ARC',
+      tipo: 'Invocação por Cinzas + Forma Selvagem + Máx. 2 Mistas',
+      limite: '1 Cinza ativa (2 menores no Nív. 20) + máx. 2 skills somando Oração/Magia/Encantamento',
+      execucao: 'Ação (Invocação) / Bônus (Forma Selvagem)',
+      aprendizado: 'Graças Menores',
+      recursoExclusivo: 'Cinzas Equipadas & Forma Selvagem'
+    },
     passiva: {
-      id: 'pas_vinculo_primordial',
-      nome: 'Vínculo Primordial',
+      id: 'pas_dru_veu_selvagem',
+      nome: 'Repertório do Véu Cinza',
+      nivel: 1,
+      nivelDesbloqueio: 1,
       tipoAcao: 'passiva',
+      custo: 'Passiva (Máx. 2 Mistas)',
       descricao:
-        'Ignora terreno difícil natural. Ao iniciar seu turno em terreno natural ou afetado por sua magia, recupera 2 PV.'
+        'Você pode preparar no máximo 2 técnicas místicas no total (somando Orações, Magias e Encantamentos em Graças Menores) e canaliza Cinzas equipadas junto à sua Forma Selvagem. Ignora terreno difícil natural.'
     },
     habilidadesIniciais: [
       {
-        id: 'hab_dru_espinhos',
-        nome: 'Chicote de Espinhos',
+        id: 'hab_dru_sino_cinzas',
+        nome: 'Sino de Cinzas',
+        nivel: 1,
         nivelDesbloqueio: 1,
         tipoAcao: 'acao',
-        custo: '4 PM',
-        alcance: '9m (6 quadrados)',
-        tipoDano: 'Perfurante / Natureza',
-        escalaDano: true,
-        atributoEscala: 'FE',
-        descricao:
-          'Invoca vinhas espinhosas que causam 1d10 + modificador de FE e reduzem o movimento do alvo em 3m até o próximo turno.'
-      },
-      {
-        id: 'hab_dru_seiva',
-        nome: 'Seiva Restauradora',
-        nivelDesbloqueio: 1,
-        tipoAcao: 'bonus',
-        custo: '4 PM',
+        custo: '6 PM',
         alcance: '9m (6 quadrados)',
         tipoDano: '',
+        escalaDano: false,
+        atributoEscala: 'FE',
+        descricao:
+          'Toca o sino espiritual para invocar 1 Cinza equipada em um espaço desocupado a até 9m (1 Cinza ativa por vez até o Nív. 20).'
+      },
+      {
+        id: 'hab_dru_forma_selvagem',
+        nome: 'Forma Selvagem',
+        nivel: 1,
+        nivelDesbloqueio: 1,
+        tipoAcao: 'bonus',
+        custo: '6 PM (2x/DC)',
+        alcance: 'Pessoal',
+        tipoDano: 'Cortante / Perfurante',
         escalaDano: true,
         atributoEscala: 'FE',
         descricao:
-          'Envolve um aliado em seiva luminosa, restaurando 1d8 + modificador de FE de PV.'
+          'Assume forma bestial ou aspecto feral por 3 turnos: ganha +3m de movimento (+2 quadrados), +2 em Defesa e ataques naturais (garras/presas) usando a escala d20 de FÉ ou VIG (o que for maior). Pode lutar em Forma Selvagem mantendo sua Cinza ativa.'
       },
       {
-        id: 'hab_dru_forma_feral',
-        nome: 'Aspecto da Fera',
-        nivelDesbloqueio: 3,
-        tipoAcao: 'bonus',
+        id: 'hab_dru_raizes_protetoras',
+        nome: 'Raízes Protetoras',
+        nivel: 5,
+        nivelDesbloqueio: 5,
+        tipoAcao: 'reacao',
         custo: '6 PM',
-        alcance: 'Pessoal',
-        tipoDano: 'Cortante',
-        escalaDano: true,
-        atributoEscala: 'VIG',
+        alcance: '9m (6 quadrados)',
+        tipoDano: '',
+        escalaDano: false,
+        atributoEscala: 'FE',
         descricao:
-          'Por 3 rodadas, manifesta garras e pelagem espectral: +3m de movimento, +2 Defesa e ataques desarmados causam 1d8 + VIG.'
+          'Ergue raízes espirituais em reação a um ataque, concedendo +3 de Defesa e reduzindo 1d20 de dano físico em você (inclusive em Forma Selvagem) ou em uma Cinza ativa.'
+      },
+      {
+        id: 'hab_dru_elo_cinza',
+        nome: 'Elo de Cinza',
+        nivel: 10,
+        nivelDesbloqueio: 10,
+        tipoAcao: 'passiva',
+        custo: 'Passiva',
+        alcance: 'Pessoal / Cinzas',
+        tipoDano: '',
+        escalaDano: false,
+        atributoEscala: 'FE',
+        descricao:
+          'Suas Cinzas invocadas somam PV adicionais iguais a VIG×2 ou FÉ×2 do Druida (o maior) e acompanham sua escala de dados d20. Ao entrar em Forma Selvagem, recebe PV temporários iguais ao maior entre VIG ou FÉ.'
+      },
+      {
+        id: 'hab_dru_comandar_matilha',
+        nome: 'Comandar Matilha',
+        nivel: 15,
+        nivelDesbloqueio: 15,
+        tipoAcao: 'bonus',
+        custo: '8 PM',
+        alcance: '15m (10 quadrados)',
+        tipoDano: '',
+        escalaDano: false,
+        atributoEscala: 'ARC',
+        descricao:
+          'Suas Cinzas ativas recebem +2 no acerto e executam imediatamente 1 ataque básico OU se deslocam 3m (2 quadrados) sem provocar Ataque de Oportunidade.'
+      },
+      {
+        id: 'hab_dru_dupla_evocacao',
+        nome: 'Dupla Evocação',
+        nivel: 20,
+        nivelDesbloqueio: 20,
+        tipoAcao: 'passiva',
+        custo: 'Passiva',
+        alcance: 'Pessoal',
+        tipoDano: '',
+        escalaDano: false,
+        atributoEscala: 'ARC',
+        descricao:
+          'Permite manter simultaneamente até 2 Cinzas menores ou 1 Cinza Grande/Elite em campo, com redução de −25% no custo em PM das invocações.'
+      },
+      {
+        id: 'hab_dru_fusao_cinzas',
+        nome: 'Fusão das Cinzas',
+        nivel: 25,
+        nivelDesbloqueio: 25,
+        tipoAcao: 'acao',
+        custo: '1x/DL',
+        alcance: 'Pessoal (1 Cinza ativa)',
+        tipoDano: '',
+        escalaDano: false,
+        atributoEscala: 'FE',
+        descricao:
+          'Absorve 1 Cinza ativa por 3 turnos (compatível com Forma Selvagem): restaura 40% do seu PV máximo, soma +1d20 de dano nos ataques e concede Resistência a dano físico (1x por Descanso Longo).'
+      },
+      {
+        id: 'hab_dru_soberano_veu',
+        nome: 'Soberano do Véu Cinza',
+        nivel: 30,
+        nivelDesbloqueio: 30,
+        tipoAcao: 'passiva',
+        custo: 'Passiva',
+        alcance: 'Pessoal',
+        tipoDano: '',
+        escalaDano: false,
+        atributoEscala: 'FE',
+        descricao:
+          'Cinzas invocadas passam a agir no mesmo turno da invocação e você pode reevocar uma Cinza caída 1x por combate pagando metade do custo de PM.'
       }
     ],
     progressao: [
-      { nivel: 1, marco: 'Vínculo Primordial, Chicote de Espinhos e Seiva Restauradora.' },
-      { nivel: 3, marco: 'Aspecto da Fera e resistência a veneno.' },
-      { nivel: 5, marco: 'Desbloqueio de Especialização (Círculo das Feras ou Guardião das Raízes).' },
-      { nivel: 7, marco: 'Seiva Restauradora cura também 1 condição física leve (sangramento ou veneno).' },
-      { nivel: 10, marco: 'Avatar do Ciclo: pode sustentar duas zonas naturais simultâneas.' }
+      { nivel: 1, marco: 'Sino de Cinzas (Ação, 6 PM, 1 Cinza ativa), Forma Selvagem (Bônus, 6 PM, 3t: +3m mov., +2 Def, ataques na escala d20) e Repertório Misto (máx. 2 técnicas).' },
+      { nivel: 5, marco: 'Raízes Protetoras (Reação, 6 PM): +3 Defesa e reduz 1d20 de dano físico em você ou em Cinza ativa.' },
+      { nivel: 10, marco: 'Elo de Cinza (Passiva): Cinzas somam PV = VIG×2 ou FÉ×2 e acompanham sua escala d20; Forma Selvagem ganha PV temp. = maior entre VIG/FÉ.' },
+      { nivel: 15, marco: 'Comandar Matilha (Bônus, 8 PM): Cinzas ativas recebem +2 acerto e 1 ataque imediato ou movem 3m sem AdO.' },
+      { nivel: 20, marco: 'Dupla Evocação (Passiva): mantém 2 Cinzas menores ou 1 Grande/Elite (−25% PM).' },
+      { nivel: 25, marco: 'Fusão das Cinzas (Ação, 1x/DL): absorve 1 Cinza por 3t (cura 40% PV, +1d20 dano e Resistência física; compatível com Forma Selvagem).' },
+      { nivel: 30, marco: 'Soberano do Véu Cinza (Passiva): Cinza age no turno da invocação e reevoca 1x/combate por metade do PM. Pós-Nív. 30: +1 carga/descanso a cada 20 níveis.' }
     ],
-    especializacoes: [
-      {
-        id: 'circulo_feras',
-        nome: 'Círculo das Feras',
-        nivelMinimo: 5,
-        resumo: 'Aprimora metamorfoses selvagens para lutar na linha de frente com ferocidade.',
-        bonus: { pv: 12, movimento: 1.5 },
-        habilidades: [
-          {
-            id: 'esp_fer_investida',
-            nome: 'Bote do Predador',
-            tipoAcao: 'acao',
-            custo: '5 EST',
-            alcance: 'Corpo a corpo',
-            tipoDano: 'Cortante',
-            escalaDano: true,
-            atributoEscala: 'FOR',
-            descricao:
-              'Salta até 4,5m e ataca com garras causando 2d8 de dano. Se acertar, o alvo deve resistir ou cai derrubado.'
-          }
-        ]
-      },
-      {
-        id: 'guardiao_raizes',
-        nome: 'Guardião das Raízes',
-        nivelMinimo: 5,
-        resumo: 'Especialista em controle de área, barreiras vivas e suporte sustentado ao grupo.',
-        bonus: { pm: 6 },
-        habilidades: [
-          {
-            id: 'esp_rai_bosque',
-            nome: 'Bosque Cinzento',
-            tipoAcao: 'acao',
-            custo: '8 PM',
-            alcance: '12m (8 quadrados)',
-            tipoDano: '',
-            escalaDano: false,
-            atributoEscala: 'FE',
-            descricao:
-              'Cria uma área de 4,5m de raio por 3 rodadas: inimigos ficam com terreno difícil e aliados curam 1d6 PV no início do turno.'
-          }
-        ]
-      }
-    ]
+    progressaoPos30: '+1 carga por descanso nas habilidades limitadas a cada 20 níveis (Nív. 50, 70, 90...).',
+    especializacoes: []
   });
 })();
