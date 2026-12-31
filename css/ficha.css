@@ -1,5 +1,5 @@
 /* =========================================================
-   N.O.V.A • COROA DE CINZAS — FICHA ABERTA DO MACULADO (v4.4)
+   N.O.V.A • COROA DE CINZAS — FICHA ABERTA DO MACULADO (v5.1)
    Arquivo: css/ficha.css
    Compatível com: css/tema-livro.css e css/layout.css
    ========================================================= */
@@ -524,7 +524,19 @@
   color: var(--dourado-claro);
 }
 
-/* ---------- Aba 1: Os 8 Atributos ---------- */
+/* ---------- Aba 1: Os 8 Atributos (v5.1 Bloqueado p/ Jogador) ---------- */
+.ficha-aviso-trava {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding: 0.55rem 0.72rem;
+  border-radius: var(--raio-sm);
+  border: 1px solid var(--borda-dourada);
+  background: rgba(201, 162, 85, 0.07);
+  font-size: 0.8rem;
+}
+
 .ficha-stats-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -566,17 +578,64 @@
   gap: 0.35rem;
 }
 
+.ficha-stat-valor-travado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.15rem 0.35rem;
+  border-radius: var(--raio-sm);
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--borda-sutil);
+}
+
 .ficha-stat-num {
   font-family: var(--fonte-titulo);
-  font-size: 1.45rem;
+  font-size: 1.5rem;
   color: var(--texto-principal);
 }
 
+.ficha-stat-badge-fixo {
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0.14rem 0.38rem;
+  border-radius: 999px;
+  border: 1px solid var(--borda-dourada);
+  background: rgba(201, 162, 85, 0.1);
+  color: var(--dourado-claro);
+}
+
+.ficha-stat-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem;
+}
+
 .ficha-stat-sub {
-  font-size: 0.72rem;
+  font-size: 0.69rem;
   color: #8ce5b4;
   text-align: center;
   font-weight: 600;
+  padding: 0.08rem 0.32rem;
+  border-radius: var(--raio-sm);
+  background: rgba(58, 167, 109, 0.1);
+}
+
+.ficha-stat-sub.base {
+  color: var(--texto-secundario);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.ficha-stat-sub.equip {
+  color: var(--dourado-claro);
+  background: rgba(201, 162, 85, 0.14);
+}
+
+.ficha-stat-sub.mods {
+  color: #dbb0ff;
+  background: rgba(168, 95, 224, 0.16);
 }
 
 .ficha-stat-btn {
@@ -878,6 +937,22 @@
   gap: 0.3rem;
 }
 
+.ataque-mods-resumo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.pilula-mod-combate {
+  padding: 0.16rem 0.46rem;
+  border-radius: var(--raio-sm);
+  border: 1px solid rgba(168, 95, 224, 0.5);
+  background: rgba(168, 95, 224, 0.14);
+  color: #e4c6ff;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
 .ataque-acoes-btns {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -900,12 +975,17 @@
   padding: 0.5rem 0.65rem;
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: 0.25rem;
+}
+
+.acao-arma-subcard.origem-mod {
+  border-left-color: #a85fe0;
+  background: rgba(130, 65, 190, 0.08);
 }
 
 .acao-arma-topo {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 0.4rem;
   font-size: 0.84rem;
@@ -989,7 +1069,7 @@
   color: var(--dourado-claro);
 }
 
-/* ---------- Aba 5: Inventário ---------- */
+/* ---------- Aba 5: Inventário & Modificações (3 Slots — v5.1) ---------- */
 .inv-resumo {
   display: flex;
   align-items: center;
@@ -1042,6 +1122,118 @@
   background: rgba(130, 65, 190, 0.18);
 }
 
+.selo-mod-tipo {
+  border-color: rgba(168, 95, 224, 0.65);
+  color: #e0bdff;
+  background: rgba(130, 65, 190, 0.18);
+}
+
+.selo-mod-mochila {
+  border-color: rgba(58, 167, 109, 0.6);
+  color: #8ce5b4;
+  background: rgba(58, 167, 109, 0.14);
+}
+
+.selo-mod-manual {
+  border-color: rgba(201, 162, 85, 0.6);
+  color: var(--dourado-claro);
+  background: rgba(201, 162, 85, 0.14);
+}
+
+.inv-mods-bloco {
+  background: var(--bg-input);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-sm);
+  padding: 0.58rem 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.inv-mods-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.inv-mods-titulo-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.inv-mods-rotulo {
+  font-family: var(--fonte-titulo);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  color: var(--dourado-claro);
+}
+
+.inv-slots-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.inv-slot-pip {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid var(--borda-dourada);
+  background: transparent;
+}
+
+.inv-slot-pip.preenchido {
+  background: var(--dourado-claro);
+  box-shadow: 0 0 6px rgba(235, 208, 140, 0.45);
+}
+
+.inv-mods-vazio {
+  font-size: 0.76rem;
+  color: var(--texto-suave);
+  margin: 0;
+}
+
+.inv-mods-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.inv-mod-item {
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-sutil);
+  border-left: 2.5px solid var(--dourado);
+  border-radius: 0 var(--raio-sm) var(--raio-sm) 0;
+  padding: 0.5rem 0.58rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.inv-mod-item.origem-mochila {
+  border-left-color: #3aa76d;
+}
+
+.inv-mod-item.origem-manual {
+  border-left-color: #a85fe0;
+}
+
+.inv-mod-cab {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+
+.inv-mod-nome {
+  font-size: 0.85rem;
+  color: var(--texto-principal);
+}
+
 .inv-item-rodape {
   display: flex;
   align-items: center;
@@ -1071,6 +1263,86 @@
   background: rgba(58, 167, 109, 0.14);
   color: #8ce5b4;
   font-size: 0.72rem;
+  font-weight: 600;
+}
+
+/* ---------- Modal: Modificações (Da Mochila & Manual — v5.1) ---------- */
+.mod-modal-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.mod-modal-tab {
+  padding: 0.52rem 0.6rem;
+  border-radius: var(--raio-sm);
+  border: 1px solid var(--borda-sutil);
+  background: var(--bg-elevado);
+  color: var(--texto-secundario);
+  font-family: var(--fonte-titulo);
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: border-color var(--transicao), background var(--transicao), color var(--transicao);
+}
+
+.mod-modal-tab.ativa {
+  border-color: var(--dourado-claro);
+  background: var(--dourado-suave);
+  color: var(--dourado-claro);
+}
+
+.mod-mochila-acoes {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+  flex-shrink: 0;
+  min-width: 112px;
+}
+
+.mod-tipo-select-compacto {
+  padding: 0.28rem 0.38rem;
+  font-size: 0.75rem;
+}
+
+.mod-secao-box {
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-sm);
+  padding: 0.62rem 0.68rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.48rem;
+}
+
+.mod-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.42rem;
+}
+
+.mod-stat-campo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  padding: 0.28rem 0.42rem;
+  background: var(--bg-input);
+  border: 1px solid var(--borda-sutil);
+  border-radius: var(--raio-sm);
+}
+
+.mod-stat-rotulo {
+  font-family: var(--fonte-titulo);
+  font-size: 0.78rem;
+  color: var(--dourado-claro);
+}
+
+.mod-stat-campo input {
+  width: 54px;
+  padding: 0.22rem 0.3rem;
+  text-align: center;
+  font-size: 0.82rem;
   font-weight: 600;
 }
 
@@ -1341,6 +1613,10 @@
   }
 
   .levelup-stats-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .mod-stats-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
