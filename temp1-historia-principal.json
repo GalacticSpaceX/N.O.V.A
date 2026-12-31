@@ -1,0 +1,2948 @@
+[
+  {
+    "id": "cod_hp_peregrino_descarnado",
+    "nome": "Peregrino Descarnado",
+    "subtitulo": "Morto sem dono • Errante das criptas e estradas",
+    "tipo": "ameaca",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Sepulcros da Névoa, Estrada Real, Lago do Espelho Partido e Forte da Maré Baixa",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/peregrino-descarnado.webp",
+    "nivel": 1,
+    "pvMax": 35,
+    "defesa": 10,
+    "bonusIniciativa": -1,
+    "movimento": "6m",
+    "chroma": 80,
+    "stats": {
+      "VIG": 7,
+      "MEN": 5,
+      "FTD": 8,
+      "FOR": 9,
+      "DES": 7,
+      "INT": 4,
+      "FE": 4,
+      "ARC": 6
+    },
+    "resumo": "Morto-vivo lento e desorientado que vaga entre lápides e estradas abandonadas, atacando em pequenos grupos.",
+    "descricao": "Envolto em trapos úmidos de sepulcro, move-se de forma arrastada com armas enferrujadas ou unhas partidas. Sozinho é frágil, mas avança sem medo quando sente o calor de um vivo por perto.",
+    "lore": "Restos de viajantes e aldeões enterrados às pressas durante as décadas sem trono. Mesmo sob o som distante dos sinos da Vigília, muitos ainda se levantam repetindo gestos vazios de quando respiravam.",
+    "resistencias": [
+      "Veneno"
+    ],
+    "fraquezas": [
+      "Fogo",
+      "Luz"
+    ],
+    "habilidades": [
+      {
+        "nome": "Avanço Desorientado",
+        "descricao": "Se houver outro Peregrino Descarnado adjacente ao alvo, recebe +1 no teste de acerto."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Golpe de Ferro Enferrujado",
+        "bonusAcerto": 1,
+        "qtdDados": 1,
+        "bonusDano": -1,
+        "tipoDano": "Cortante",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Ataque desajeitado com lâmina gasta ou pá de coveiro."
+      }
+    ],
+    "saque": [
+      "Estilhaço de Ferro Velho",
+      "Trapos do Sepulcro",
+      "80 Chroma"
+    ]
+  },
+  {
+    "id": "cod_hp_escudeiro_do_edito",
+    "nome": "Escudeiro do Édito",
+    "subtitulo": "Ordem da Lança Silenciosa • Infantaria de patrulha",
+    "tipo": "ameaca",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Estrada Real da Alvorada, Vila das Raízes e Cidade Baixa",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/escudeiro-do-edito.webp",
+    "nivel": 2,
+    "pvMax": 50,
+    "defesa": 13,
+    "bonusIniciativa": 1,
+    "movimento": "9m",
+    "chroma": 140,
+    "stats": {
+      "VIG": 10,
+      "MEN": 6,
+      "FTD": 11,
+      "FOR": 11,
+      "DES": 10,
+      "INT": 6,
+      "FE": 6,
+      "ARC": 8
+    },
+    "resumo": "Soldado silencioso de olhos negros que forma linhas defensivas com lança curta e escudo gasto.",
+    "descricao": "Marcha em silêncio absoluto sob um elmo sem viseira, mantendo a lança apontada à frente e o escudo erguido. Não fala, não negocia e só recua quando derrubado.",
+    "lore": "A linha de frente mais numerosa do Decreto Real. Mantêm postos de triagem, barricadas e rondas nas estradas caçando Maculados com disciplina fria e mecânica.",
+    "imunidades": [
+      "Medo"
+    ],
+    "habilidades": [
+      {
+        "nome": "Formação do Édito",
+        "descricao": "Recebe +1 na Defesa enquanto estiver adjacente a outro aliado da Lança Silenciosa."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Estocada de Lança Curta",
+        "bonusAcerto": 2,
+        "qtdDados": 1,
+        "bonusDano": 1,
+        "tipoDano": "Perfurante",
+        "alcance": "Corpo a corpo (3m)",
+        "descricao": "Golpe reto que aproveita o alcance da haste para manter o alvo afastado."
+      },
+      {
+        "nome": "Empurrão de Escudo",
+        "bonusAcerto": 2,
+        "qtdDados": 1,
+        "bonusDano": 0,
+        "tipoDano": "Impacto",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Alvo testa Postura/FTD (DT 11) ou é empurrado 1,5m."
+      }
+    ],
+    "saque": [
+      "Lança de Infantaria do Édito",
+      "Elmo Sem Viseira",
+      "140 Chroma"
+    ]
+  },
+  {
+    "id": "cod_hp_acolito_sino_mudo",
+    "nome": "Acólito do Sino Mudo",
+    "subtitulo": "Penitentes da Vigília • Neutro por padrão",
+    "tipo": "ameaca",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Vila das Raízes, Forte da Maré Baixa e Cidade Baixa",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/acolito-sino-mudo.webp",
+    "nivel": 2,
+    "pvMax": 45,
+    "defesa": 11,
+    "bonusIniciativa": 0,
+    "movimento": "9m",
+    "chroma": 120,
+    "stats": {
+      "VIG": 9,
+      "MEN": 11,
+      "FTD": 9,
+      "FOR": 8,
+      "DES": 9,
+      "INT": 9,
+      "FE": 12,
+      "ARC": 7
+    },
+    "resumo": "Penitente encapuzado que carrega incensários e pequenos sinos de chumbo. Não ataca sem provocação.",
+    "descricao": "Veste túnica cinzenta manchada de cera e fuligem. Recolhe corpos nas ruas e acende braseiros de incenso para apaziguar os mortos, reagindo em defesa própria apenas se atacado ou se tentarem profanar a igreja.",
+    "lore": "Os Penitentes nasceram nas décadas sem rei para dar sepultura aos mortos pelas ruas. Seus acólitos temem os Maculados, mas temem ainda mais o retorno das antigas matanças.",
+    "resistencias": [
+      "Sombrio"
+    ],
+    "habilidades": [
+      {
+        "nome": "Postura Cautelosa",
+        "descricao": "Neutro por padrão; só entra em combate se provocado diretamente ou se um aliado da Vigília for atacado."
+      },
+      {
+        "nome": "Fumaça de Incenso",
+        "descricao": "1x por combate (Ação Bônus), solta névoa adocicada em raio 3m que concede +1 em Vontade a aliados na área por 2 turnos."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Golpe de Incensário",
+        "bonusAcerto": 1,
+        "qtdDados": 1,
+        "bonusDano": 0,
+        "tipoDano": "Impacto",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Balança o incensário de metal quente contra quem se aproxima demais."
+      },
+      {
+        "nome": "Centelha Pálida",
+        "bonusAcerto": 2,
+        "qtdDados": 1,
+        "bonusDano": 1,
+        "tipoDano": "Luz",
+        "alcance": "Distância (9m)",
+        "descricao": "Oração simples que dispara um clarão breve de fé."
+      }
+    ],
+    "saque": [
+      "Túnica de Penitente",
+      "Incenso da Vigília",
+      "Sino de Chumbo Quebrado",
+      "120 Chroma"
+    ]
+  },
+  {
+    "id": "cod_hp_batedor_de_pena",
+    "nome": "Batedor de Pena",
+    "subtitulo": "Corvos da Bruma • Arqueiro de emboscada",
+    "tipo": "ameaca",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Bosque dos Juramentos e Península dos Sinos",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/batedor-de-pena.webp",
+    "nivel": 3,
+    "pvMax": 50,
+    "defesa": 13,
+    "bonusIniciativa": 3,
+    "movimento": "9m",
+    "chroma": 180,
+    "stats": {
+      "VIG": 10,
+      "MEN": 10,
+      "FTD": 10,
+      "FOR": 9,
+      "DES": 15,
+      "INT": 9,
+      "FE": 7,
+      "ARC": 8
+    },
+    "resumo": "Arqueiro ágil dos Corvos da Bruma que dispara de galhos elevados e prepara armadilhas de laço nas trilhas.",
+    "descricao": "Usa capa remendada com penas escuras para se confundir com a copa pálida do bosque. Evita combate corpo a corpo, trocando de posição assim que um alvo tenta encurtar a distância.",
+    "lore": "Antigos caçadores e desertores que aprenderam a sobreviver longe das muralhas controlando rotas clandestinas e cobrando pedágio em Chroma ou aço.",
+    "habilidades": [
+      {
+        "nome": "Tiro de Emboscada",
+        "descricao": "Se atacar estando escondido ou em terreno elevado, recebe +2 no acerto e +3 no dano."
+      },
+      {
+        "nome": "Armadilha de Laço",
+        "descricao": "Prepara 1 laço oculto na trilha (Percepção DT 13). Quem pisar testa Reflexos (DT 12) ou fica Imobilizado por 1 turno."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Disparo de Arco Curto de Pena",
+        "bonusAcerto": 3,
+        "qtdDados": 1,
+        "bonusDano": 2,
+        "tipoDano": "Perfurante",
+        "alcance": "Distância (18m)",
+        "descricao": "Flecha leve de penas negras disparada com rapidez."
+      },
+      {
+        "nome": "Faca de Trilha",
+        "bonusAcerto": 2,
+        "qtdDados": 1,
+        "bonusDano": 0,
+        "tipoDano": "Cortante",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Golpe rápido usado apenas antes de recuar."
+      }
+    ],
+    "saque": [
+      "Arco Curto de Pena",
+      "Flecha de Pena Negra",
+      "180 Chroma"
+    ]
+  },
+  {
+    "id": "cod_hp_cao_de_nevoa",
+    "nome": "Cão de Névoa (Fera Cinzenta)",
+    "subtitulo": "Fauna corrompida • Predador de matilha",
+    "tipo": "ameaca",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Vila das Raízes, Bosque dos Juramentos, Lago do Espelho Partido e Pântano Afundado",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/cao-de-nevoa.webp",
+    "nivel": 3,
+    "pvMax": 55,
+    "defesa": 13,
+    "bonusIniciativa": 3,
+    "movimento": "12m",
+    "chroma": 190,
+    "stats": {
+      "VIG": 11,
+      "MEN": 6,
+      "FTD": 12,
+      "FOR": 12,
+      "DES": 15,
+      "INT": 4,
+      "FE": 5,
+      "ARC": 7
+    },
+    "resumo": "Besta esquelética de pelagem acinzentada que caça em matilha, cercando e derrubando alvos isolados.",
+    "descricao": "Costelas aparentes sob o pelo emaranhado de lama e cinza, mandíbula larga e corrida quase silenciosa na neblina. Em brejos e áreas mais profundas surgem variantes maiores e mais agressivas (Nív. 4–6).",
+    "lore": "Cães de caça e lobos abandonados que sobreviveram rondando valas comuns e margens alagadas até perderem qualquer traço de domesticação.",
+    "fraquezas": [
+      "Fogo"
+    ],
+    "habilidades": [
+      {
+        "nome": "Tática de Matilha",
+        "descricao": "Recebe +2 no acerto contra alvos que estejam adjacentes a outra criatura aliada."
+      },
+      {
+        "nome": "Variante do Brejo (Opcional — Nív. 5)",
+        "descricao": "No Pântano Afundado, some +20 PV, +1 Acerto e +2 Dano; mordidas exigem Resistência Física (DT 12) contra Sangramento."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Mordida em Investida",
+        "bonusAcerto": 3,
+        "qtdDados": 1,
+        "bonusDano": 2,
+        "tipoDano": "Perfurante",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Se mover ao menos 4,5m antes do golpe, o alvo testa Postura/FTD (DT 12) ou cai Derrubado."
+      }
+    ],
+    "saque": [
+      "190 Chroma"
+    ]
+  },
+  {
+    "id": "cod_hp_escudeiro_sem_juramento",
+    "nome": "Escudeiro Sem Juramento",
+    "subtitulo": "Irmandade do Cálice Partido • Neutro / Protetor",
+    "tipo": "ameaca",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Bosque dos Juramentos e Península dos Sinos",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/escudeiro-sem-juramento.webp",
+    "nivel": 4,
+    "pvMax": 65,
+    "defesa": 14,
+    "bonusIniciativa": 1,
+    "movimento": "9m",
+    "chroma": 240,
+    "stats": {
+      "VIG": 13,
+      "MEN": 11,
+      "FTD": 13,
+      "FOR": 13,
+      "DES": 11,
+      "INT": 9,
+      "FE": 8,
+      "ARC": 8
+    },
+    "resumo": "Membro da Irmandade do Cálice Partido de postura cansada e neutra. Protege refugiados e nunca ataca primeiro.",
+    "descricao": "Carrega uma espada reta gasta e um escudo com o símbolo de um cálice rachado. Observa as ruínas em silêncio resignado, mas se provocado revela técnica de esgrima sólida e difícil de romper.",
+    "lore": "Remanescentes de carne de uma ordem anterior à Árvore Dourada. Guardam estradas secundárias e abrigos de refugiados sem esperar vitória nem recompensa.",
+    "habilidades": [
+      {
+        "nome": "Juramento Apagado",
+        "descricao": "Nunca inicia hostilidades. Se forçado a lutar, entra automaticamente em Posição de Defesa no 1º turno."
+      },
+      {
+        "nome": "Guarda Firme",
+        "descricao": "1x por rodada (Reação), reduz em 1d20 o dano de um ataque corpo a corpo recebido."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Corte da Espada Reta",
+        "bonusAcerto": 3,
+        "qtdDados": 1,
+        "bonusDano": 2,
+        "tipoDano": "Cortante",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Golpe limpo e econômico de esgrima clássica."
+      }
+    ],
+    "saque": [
+      "Espada Reta do Cálice Partido",
+      "Escudo do Cálice Rachado",
+      "240 Chroma"
+    ]
+  },
+  {
+    "id": "cod_hp_besteiro_de_muro",
+    "nome": "Besteiro de Muro",
+    "subtitulo": "Ordem da Lança Silenciosa • Atirador de guarnição",
+    "tipo": "ameaca",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Estrada Real (Barricadas), Vila das Raízes, Cidade Baixa, Cidadela e Fortaleza",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/besteiro-de-muro.webp",
+    "nivel": 4,
+    "pvMax": 55,
+    "defesa": 13,
+    "bonusIniciativa": 2,
+    "movimento": "9m",
+    "chroma": 250,
+    "stats": {
+      "VIG": 11,
+      "MEN": 7,
+      "FTD": 11,
+      "FOR": 10,
+      "DES": 15,
+      "INT": 7,
+      "FE": 6,
+      "ARC": 8
+    },
+    "resumo": "Atirador de olhos negros posicionado em telhados, barricadas e galerias para cobrir patrulhas da Lança.",
+    "descricao": "Opera bestas de aço reforçado com precisão fria, disparando sem hesitar sobre becos e escadarias. Raramente abandona sua cobertura elevada.",
+    "lore": "Treinados para sustentar as muralhas em cercos antigos, hoje usam os mesmos telhados da Capital para vigiar o toque de recolher e abater Maculados em fuga.",
+    "imunidades": [
+      "Medo"
+    ],
+    "habilidades": [
+      {
+        "nome": "Linha de Tiro Elevada",
+        "descricao": "Quando dispara atrás de barricada ou telhado, recebe +2 Defesa contra ataques à distância e ignora cobertura leve."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Virote de Besta",
+        "bonusAcerto": 4,
+        "qtdDados": 1,
+        "bonusDano": 3,
+        "tipoDano": "Perfurante",
+        "alcance": "Distância (24m)",
+        "descricao": "Disparo pesado de besta militar."
+      },
+      {
+        "nome": "Virote de Óleo de Cinza",
+        "bonusAcerto": 3,
+        "qtdDados": 1,
+        "bonusDano": 2,
+        "tipoDano": "Fogo",
+        "alcance": "Distância (18m)",
+        "descricao": "1x por combate; aplica Queimadura (5 de dano de Fogo no início do próximo turno do alvo)."
+      }
+    ],
+    "saque": [
+      "Besta Leve de Patrulha",
+      "Virote de Ferro Comum",
+      "250 Chroma"
+    ]
+  },
+  {
+    "id": "cod_hp_degolador_de_trilha",
+    "nome": "Degolador de Trilha",
+    "subtitulo": "Corvos da Bruma • Emboscador furtivo",
+    "tipo": "ameaca",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Bosque dos Juramentos",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/degolador-de-trilha.webp",
+    "nivel": 5,
+    "pvMax": 60,
+    "defesa": 14,
+    "bonusIniciativa": 4,
+    "movimento": "10,5m",
+    "chroma": 320,
+    "stats": {
+      "VIG": 12,
+      "MEN": 10,
+      "FTD": 11,
+      "FOR": 10,
+      "DES": 17,
+      "INT": 10,
+      "FE": 6,
+      "ARC": 9
+    },
+    "resumo": "Assassino de estrada dos Corvos da Bruma que usa adagas de fuligem e bombas de fumaça para evitar combate frontal.",
+    "descricao": "Envolto em couro escuro e capuz rasgado, espera o grupo se envolver com outros inimigos antes de surgir pelas costas, ferir o alvo mais frágil e desaparecer em meio à fumaça.",
+    "lore": "Especialistas em emboscadas rápidas nas trilhas do Bosque dos Juramentos. Seguem ordens de Bico-de-Ferro e recuam imediatamente se perderem a vantagem da surpresa.",
+    "habilidades": [
+      {
+        "nome": "Golpe pelas Costas",
+        "descricao": "1x por turno, causa +1d20 de dano extra contra alvos Surpreendidos ou flanqueados."
+      },
+      {
+        "nome": "Recuo na Fuligem",
+        "descricao": "1x por combate (Ação Bônus), estoura fuligem aos pés e executa Recuo sem provocar Ataque de Oportunidade."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Adaga de Fuligem",
+        "bonusAcerto": 4,
+        "qtdDados": 1,
+        "bonusDano": 3,
+        "tipoDano": "Perfurante",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Lâmina escurecida que não reflete a luz; crítico em 19–20 contra alvos flanqueados."
+      },
+      {
+        "nome": "Faca de Arremesso",
+        "bonusAcerto": 4,
+        "qtdDados": 1,
+        "bonusDano": 1,
+        "tipoDano": "Perfurante",
+        "alcance": "Distância (9m)",
+        "descricao": "Arremesso rápido para pressionar conjuradores ou feridos."
+      }
+    ],
+    "saque": [
+      "Adaga de Fuligem",
+      "Bomba de Fuligem dos Corvos",
+      "320 Chroma"
+    ]
+  },
+  {
+    "id": "cod_hp_flagelante_da_vigilia",
+    "nome": "Flagelante da Vigília",
+    "subtitulo": "Penitentes da Vigília • Fanático de correntes",
+    "tipo": "ameaca",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Península dos Sinos, Forte da Maré Baixa e Catacumba Costeira",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/flagelante-da-vigilia.webp",
+    "nivel": 6,
+    "pvMax": 70,
+    "defesa": 13,
+    "bonusIniciativa": 1,
+    "movimento": "9m",
+    "chroma": 380,
+    "stats": {
+      "VIG": 14,
+      "MEN": 11,
+      "FTD": 15,
+      "FOR": 14,
+      "DES": 10,
+      "INT": 7,
+      "FE": 13,
+      "ARC": 8
+    },
+    "resumo": "Penitente consumido pelo fervor que investe girando correntes pesadas e manguais de fé quebrada.",
+    "descricao": "Braços marcados por elos de ferro e vestes rasgadas pelo sal e pela cinza. Avança entoando ladainhas roucas, ficando ainda mais perigoso quando sangra.",
+    "lore": "Alguns Penitentes perderam a calma nos anos de horror e passaram a acreditar que apenas a dor purga a maldição dos mortos e dos Maculados.",
+    "resistencias": [
+      "Sombrio"
+    ],
+    "habilidades": [
+      {
+        "nome": "Fervor do Flagelo",
+        "descricao": "Enquanto estiver abaixo de 50% do PV máximo, recebe +2 no acerto e +3 no dano corpo a corpo."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Mangual de Fé Quebrada",
+        "bonusAcerto": 4,
+        "qtdDados": 1,
+        "bonusDano": 4,
+        "tipoDano": "Impacto",
+        "alcance": "Corpo a corpo (3m)",
+        "descricao": "Golpe em arco que ignora +1 de bônus de escudo."
+      },
+      {
+        "nome": "Chicote de Correntes",
+        "bonusAcerto": 4,
+        "qtdDados": 1,
+        "bonusDano": 2,
+        "tipoDano": "Cortante",
+        "alcance": "Corpo a corpo (3m)",
+        "descricao": "Alvo testa Resistência Física (DT 12) ou sofre Sangramento (5 PV por turno por 2 turnos)."
+      }
+    ],
+    "saque": [
+      "Mangual de Ferro Simples",
+      "Chicote de Contas de Ferro",
+      "380 Chroma"
+    ]
+  },
+  {
+    "id": "cod_hp_peregrino_afogado",
+    "nome": "Peregrino Afogado",
+    "subtitulo": "Morto alagado • Emboscador de águas rasas",
+    "tipo": "ameaca",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Pântano Afundado, Catacumba Costeira e Esgotos da Capital",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/peregrino-afogado.webp",
+    "nivel": 6,
+    "pvMax": 75,
+    "defesa": 12,
+    "bonusIniciativa": 0,
+    "movimento": "6m (9m em água rasa)",
+    "chroma": 390,
+    "stats": {
+      "VIG": 15,
+      "MEN": 6,
+      "FTD": 14,
+      "FOR": 14,
+      "DES": 9,
+      "INT": 4,
+      "FE": 5,
+      "ARC": 8
+    },
+    "resumo": "Cadáver inchado pela água turva que emerge de repente para agarrar tornozelos e arrastar vítimas para o fundo.",
+    "descricao": "Coberto por limo escuro, algas mortas e restos de couro apodrecido. Fica imóvel sob poças e galerias alagadas até sentir vibrações na água, erguendo-se de surpresa com força brutal.",
+    "lore": "Corpos de fugitivos e náufragos tragados pelo brejo, pelos dutos da Capital ou pelas grutas marinhas onde muitos tentaram escapar de Camelot.",
+    "resistencias": [
+      "Veneno",
+      "Gelo"
+    ],
+    "fraquezas": [
+      "Relâmpago",
+      "Fogo"
+    ],
+    "habilidades": [
+      {
+        "nome": "Emboscada Submersa",
+        "descricao": "Enquanto submerso em água turva ou lama, exige Percepção (DT 14) para ser notado antes de atacar."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Agarrão de Tornozelo",
+        "bonusAcerto": 4,
+        "qtdDados": 1,
+        "bonusDano": 3,
+        "tipoDano": "Impacto",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Ao acertar, o alvo testa Atletismo ou Acrobacia (DT 13) ou fica Agarrado."
+      },
+      {
+        "nome": "Vômito de Salmoura",
+        "bonusAcerto": 3,
+        "qtdDados": 1,
+        "bonusDano": 4,
+        "tipoDano": "Veneno",
+        "alcance": "Cone (4,5m)",
+        "descricao": "1x por combate; jorro turvo que exige VIG (DT 12) ou deixa o alvo Envenenado por 1 turno."
+      }
+    ],
+    "saque": [
+      "Raiz-de-Lodo",
+      "390 Chroma"
+    ]
+  },
+  {
+    "id": "cod_hp_monge_sol_apagado",
+    "nome": "Monge do Sol Apagado",
+    "subtitulo": "Errantes / Vigília • Conjurador de orações pálidas",
+    "tipo": "ameaca",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Bosque dos Juramentos (Abadia), Lago do Espelho Partido e Forte da Maré Baixa",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/monge-sol-apagado.webp",
+    "nivel": 7,
+    "pvMax": 70,
+    "defesa": 13,
+    "bonusIniciativa": 2,
+    "movimento": "9m",
+    "chroma": 460,
+    "stats": {
+      "VIG": 14,
+      "MEN": 15,
+      "FTD": 11,
+      "FOR": 9,
+      "DES": 12,
+      "INT": 11,
+      "FE": 18,
+      "ARC": 10
+    },
+    "resumo": "Clérigo errante de robe desbotado que canaliza orações pálidas de médio alcance e sustenta aliados em ruínas.",
+    "descricao": "Empunha um cetro rachado e mantém os olhos voltados para o horizonte cinzento. Prefere manter distância, lançando rajadas de luz fria enquanto cura ou protege combatentes à sua frente.",
+    "lore": "Antigos devotos da Árvore Dourada que viram o brilho das folhas murchar em cinza e passaram a vagar por abadias esquecidas repetindo preces incompletas.",
+    "resistencias": [
+      "Luz",
+      "Sombrio"
+    ],
+    "habilidades": [
+      {
+        "nome": "Sussurro de Alívio",
+        "descricao": "2x por combate (Ação Bônus), restaura 1d20 + 4 PV de si mesmo ou de 1 aliado em até 9m."
+      },
+      {
+        "nome": "Foco de Prece",
+        "descricao": "Recebe +2 em testes de Vontade para manter concentração ou resistir a efeitos mentais."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Raio da Alvorada Fraca",
+        "bonusAcerto": 5,
+        "qtdDados": 1,
+        "bonusDano": 4,
+        "tipoDano": "Luz",
+        "alcance": "Distância (15m)",
+        "descricao": "Feixe dourado pálido disparado do cetro rachado."
+      },
+      {
+        "nome": "Golpe de Cetro",
+        "bonusAcerto": 2,
+        "qtdDados": 1,
+        "bonusDano": 0,
+        "tipoDano": "Impacto",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Defesa improvisada caso seja encurralado."
+      }
+    ],
+    "saque": [
+      "Cetro Rachado do Sol Apagado",
+      "Robe do Monge do Sol Apagado",
+      "460 Chroma"
+    ]
+  },
+  {
+    "id": "cod_hp_lanca_branca",
+    "nome": "Lança-Branca",
+    "subtitulo": "Ordem da Lança Silenciosa • Lanceiro de ronda sincronizada",
+    "tipo": "ameaca",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Lago do Espelho Partido, Cidade Baixa, Cidadela e Fortaleza",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/lanca-branca.webp",
+    "nivel": 7,
+    "pvMax": 85,
+    "defesa": 15,
+    "bonusIniciativa": 2,
+    "movimento": "9m",
+    "chroma": 520,
+    "stats": {
+      "VIG": 16,
+      "MEN": 8,
+      "FTD": 16,
+      "FOR": 16,
+      "DES": 13,
+      "INT": 8,
+      "FE": 7,
+      "ARC": 9
+    },
+    "resumo": "Veterano da Lança Silenciosa que marcha em duplas sincronizadas usando apitos de prata e lanças longas.",
+    "descricao": "Armadura clara manchada de cinza, manto rasgado e elmo fechado que oculta o olhar negro. Coordena avanços e cercos por meio de trinados metálicos curtos de um apito de prata.",
+    "lore": "Herdaram a disciplina das antigas patrulhas de fronteira. Ainda hoje cobrem avenidas inteiras em passo idêntico, sem trocar uma única palavra.",
+    "imunidades": [
+      "Medo"
+    ],
+    "habilidades": [
+      {
+        "nome": "Dupla Sincronizada",
+        "descricao": "Quando outro Lança-Branca acerta um alvo em até 3m, este pode gastar sua Reação para desferir 1 estocada extra com +1 no acerto."
+      },
+      {
+        "nome": "Apito de Prata",
+        "descricao": "1x por combate (Ação Bônus), soa o apito para alertar patrulhas próximas ou conceder +2 de acerto ao parceiro no próximo golpe."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Estocada da Lança-Branca",
+        "bonusAcerto": 5,
+        "qtdDados": 1,
+        "bonusDano": 5,
+        "tipoDano": "Perfurante",
+        "alcance": "Corpo a corpo (3m)",
+        "descricao": "Ataque preciso de alcance estendido capaz de deter investidas."
+      }
+    ],
+    "saque": [
+      "Lança-Branca Silenciosa",
+      "Apito de Prata da Lança",
+      "520 Chroma"
+    ]
+  },
+  {
+    "id": "cod_hp_quebra_escudo",
+    "nome": "Quebra-Escudo",
+    "subtitulo": "Corvos da Bruma • Bruto de machado pesado",
+    "tipo": "ameaca",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Bosque dos Juramentos e Península dos Sinos",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/quebra-escudo.webp",
+    "nivel": 7,
+    "pvMax": 95,
+    "defesa": 13,
+    "bonusIniciativa": 1,
+    "movimento": "9m",
+    "chroma": 540,
+    "stats": {
+      "VIG": 17,
+      "MEN": 8,
+      "FTD": 16,
+      "FOR": 19,
+      "DES": 10,
+      "INT": 7,
+      "FE": 6,
+      "ARC": 8
+    },
+    "resumo": "Guerreiro brutal dos Corvos da Bruma que usa machados pesados feitos para rachar escudos e quebrar guardas.",
+    "descricao": "Ombros largos cobertos por peles e placas saqueadas. Avança de forma agressiva abrindo caminho para os batedores e degoladores do bando.",
+    "lore": "Ex-lenhadores, mercenários e desertores recrutados por Garrick para lidar com escudeiros da Lança Silenciosa em emboscadas de estrada.",
+    "habilidades": [
+      {
+        "nome": "Romper Guarda",
+        "descricao": "Ataques ignoram o bônus de Bloqueio de escudos leves e aplicam -2 na Defesa do alvo até o próximo turno se o golpe acertar em cheio."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Machado Quebra-Escudo",
+        "bonusAcerto": 5,
+        "qtdDados": 1,
+        "bonusDano": 6,
+        "tipoDano": "Cortante",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Golpe pesado de cima para baixo que testa a postura do alvo (FTD DT 13 ou perde a Reação)."
+      }
+    ],
+    "saque": [
+      "Machado Quebra-Escudo",
+      "Traje de Couro dos Corvos",
+      "540 Chroma"
+    ]
+  },
+  {
+    "id": "cod_hp_sineiro_de_bronze",
+    "nome": "Sineiro de Bronze",
+    "subtitulo": "Penitentes da Vigília • Arauto de sinos pesados",
+    "tipo": "ameaca",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Península dos Sinos, Forte da Maré Baixa e Catacumba Costeira",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/sineiro-de-bronze.webp",
+    "nivel": 8,
+    "pvMax": 100,
+    "defesa": 14,
+    "bonusIniciativa": 1,
+    "movimento": "7,5m",
+    "chroma": 650,
+    "stats": {
+      "VIG": 16,
+      "MEN": 14,
+      "FTD": 16,
+      "FOR": 15,
+      "DES": 9,
+      "INT": 9,
+      "FE": 18,
+      "ARC": 10
+    },
+    "resumo": "Penitente de máscara de bronze que badala sinos pesados para desorientar inimigos e convocar reforços.",
+    "descricao": "Carrega uma maça-sino presa a uma haste de ferro e usa uma máscara oxidada de bronze. Cada badalada ecoa como um golpe surdo dentro do crânio dos vivos.",
+    "lore": "Encarregados de manter os sinos costeiros e das catacumbas ressoando contra a maré dos mortos, tornaram-se obstinados e hostis a qualquer intruso armado.",
+    "resistencias": [
+      "Sombrio",
+      "Luz"
+    ],
+    "habilidades": [
+      {
+        "nome": "Badalada de Alerta",
+        "descricao": "1x por combate (Ação), badala o sino em raio 9m: inimigos testam Vontade (DT 14) ou sofrem Desvantagem no próximo ataque, e aliados próximos ganham +2 de acerto por 1 turno."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Maça-Sino de Bronze",
+        "bonusAcerto": 5,
+        "qtdDados": 1,
+        "bonusDano": 5,
+        "tipoDano": "Impacto",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "O impacto ressoa violentamente, causando +3 de dano extra se o alvo estiver Desorientado."
+      },
+      {
+        "nome": "Onda de Repreensão",
+        "bonusAcerto": 5,
+        "qtdDados": 1,
+        "bonusDano": 4,
+        "tipoDano": "Luz",
+        "alcance": "Cone (4,5m)",
+        "descricao": "Pulso sonoro e luminoso que empurra alvos em 1,5m se falharem em FTD (DT 13)."
+      }
+    ],
+    "saque": [
+      "Sino de Bronze de Combate",
+      "Máscara de Bronze do Sineiro",
+      "Anel do Sino de Bronze",
+      "650 Chroma"
+    ]
+  },
+  {
+    "id": "cod_hp_cacador_de_sepultura",
+    "nome": "Caçador de Sepultura",
+    "subtitulo": "Ordem da Lança Silenciosa • Rastreador de elite",
+    "tipo": "ameaca",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Península dos Sinos, Cidade Baixa, Cidadela e Fortaleza",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/cacador-de-sepultura.webp",
+    "nivel": 9,
+    "pvMax": 105,
+    "defesa": 15,
+    "bonusIniciativa": 4,
+    "movimento": "10,5m",
+    "chroma": 780,
+    "stats": {
+      "VIG": 16,
+      "MEN": 12,
+      "FTD": 15,
+      "FOR": 14,
+      "DES": 20,
+      "INT": 10,
+      "FE": 8,
+      "ARC": 11
+    },
+    "resumo": "Patrulheiro de elite da Lança Silenciosa especializado em rastrear Maculados com redes, bestas e cães de caça.",
+    "descricao": "Armadura média escurecida com capas curtas e ganchos de captura na cintura. Diferente dos escudeiros comuns, persegue fugitivos por becos, telhados e falésias com precisão implacável.",
+    "lore": "Selecionados para cumprir a cláusula de caçada do Decreto Real, vasculham criptas, ruínas e vielas atrás de qualquer sinal de Chroma.",
+    "imunidades": [
+      "Medo"
+    ],
+    "habilidades": [
+      {
+        "nome": "Marca do Decreto",
+        "descricao": "Ação Bônus: marca 1 Maculado visível em 18m. Recebe +2 no acerto contra o alvo marcado e anula bônus de cobertura leve."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Sabre de Caça",
+        "bonusAcerto": 6,
+        "qtdDados": 2,
+        "bonusDano": 2,
+        "tipoDano": "Cortante",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Corte ágil de quem fecha a distância após imobilizar a presa."
+      },
+      {
+        "nome": "Rede de Captura do Édito",
+        "bonusAcerto": 6,
+        "qtdDados": 1,
+        "bonusDano": 0,
+        "tipoDano": "Impacto",
+        "alcance": "Distância (9m)",
+        "descricao": "1x por combate; alvo testa Acrobacia ou Atletismo (DT 14) ou fica Imobilizado até gastar uma Ação para se soltar."
+      }
+    ],
+    "saque": [
+      "Armadura de Caçador de Sepultura",
+      "Rede de Captura do Édito",
+      "780 Chroma"
+    ]
+  },
+  {
+    "id": "cod_hp_boticario_da_bruma",
+    "nome": "Boticário da Bruma",
+    "subtitulo": "Corvos da Bruma • Alquimista de guerra",
+    "tipo": "ameaca",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Bosque dos Juramentos e Esgotos da Capital",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/boticario-da-bruma.webp",
+    "nivel": 9,
+    "pvMax": 95,
+    "defesa": 14,
+    "bonusIniciativa": 3,
+    "movimento": "9m",
+    "chroma": 800,
+    "stats": {
+      "VIG": 14,
+      "MEN": 14,
+      "FTD": 13,
+      "FOR": 10,
+      "DES": 16,
+      "INT": 19,
+      "FE": 8,
+      "ARC": 14
+    },
+    "resumo": "Contrabandista alquímico dos Corvos que lança bombas de fuligem, venenos e névoas corrosivas de média distância.",
+    "descricao": "Usa máscara de couro de bico curto, avental manchado de ácidos e bandoleira carregada de frascos fumegantes. Controla o terreno forçando o grupo a abandonar posições seguras.",
+    "lore": "Destilam cogumelos do bosque e lodo dos esgotos para produzir misturas clandestinas que vendem no submundo ou arremessam contra patrulhas.",
+    "resistencias": [
+      "Veneno"
+    ],
+    "habilidades": [
+      {
+        "nome": "Névoa Corrosiva",
+        "descricao": "1x por combate (Ação), cria uma nuvem em raio 3m a até 9m por 2 turnos. Quem iniciar o turno ali testa VIG (DT 14) ou sofre 1d20 de Veneno e -1 na Defesa."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Frasco de Fuligem e Ácido",
+        "bonusAcerto": 6,
+        "qtdDados": 1,
+        "bonusDano": 6,
+        "tipoDano": "Veneno",
+        "alcance": "Distância (12m)",
+        "descricao": "Estoura no alvo e respinga 4 de dano em criaturas adjacentes."
+      },
+      {
+        "nome": "Faca de Boticário",
+        "bonusAcerto": 5,
+        "qtdDados": 1,
+        "bonusDano": 3,
+        "tipoDano": "Cortante",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Lâmina envenenada; alvo testa VIG (DT 13) ou fica Envenenado por 1 turno."
+      }
+    ],
+    "saque": [
+      "Traje de Boticário da Bruma",
+      "Faca de Boticário da Bruma",
+      "Bomba de Fuligem dos Corvos",
+      "800 Chroma"
+    ]
+  },
+  {
+    "id": "cod_hp_cavaleiro_do_calice",
+    "nome": "Cavaleiro do Cálice",
+    "subtitulo": "Irmandade do Cálice Partido • Veterano neutro / aliável",
+    "tipo": "ameaca",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Forte da Maré Baixa e Cidadela dos Juramentos (Alojamentos Lacrados)",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/cavaleiro-do-calice.webp",
+    "nivel": 10,
+    "pvMax": 135,
+    "defesa": 16,
+    "bonusIniciativa": 2,
+    "movimento": "9m",
+    "chroma": 950,
+    "stats": {
+      "VIG": 19,
+      "MEN": 13,
+      "FTD": 18,
+      "FOR": 20,
+      "DES": 15,
+      "INT": 10,
+      "FE": 9,
+      "ARC": 10
+    },
+    "resumo": "Veterano de esgrima pesada da antiga Irmandade do Cálice Partido. Neutro e potencialmente aliável contra inimigos comuns.",
+    "descricao": "Armadura média cinzenta com marcas profundas de batalhas antigas e um cálice rachado gravado no peitoral. Não busca briga, mas sua espada bastarda e seu aparar preciso punem severamente qualquer agressão.",
+    "lore": "Sobreviventes lúcidos de uma irmandade mais antiga que a Árvore Dourada. Alguns ainda ajudam quem enfrenta os horrores do Forte ou investiga os segredos dos Alojamentos Lacrados.",
+    "habilidades": [
+      {
+        "nome": "Honra Silenciosa",
+        "descricao": "Neutro por padrão; pode se aliar temporariamente ao grupo se resgatado ou tratado com respeito."
+      },
+      {
+        "nome": "Aparar do Cálice Partido",
+        "descricao": "1x por rodada (Reação), reduz o dano de um golpe melee em 1d20 + 4 e contra-ataca se o atacante estiver a 1,5m."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Espada Bastarda do Cálice",
+        "bonusAcerto": 6,
+        "qtdDados": 2,
+        "bonusDano": 3,
+        "tipoDano": "Cortante",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Corte amplo e disciplinado de duas mãos."
+      }
+    ],
+    "saque": [
+      "Armadura do Cavaleiro do Cálice",
+      "Espada Bastarda do Errante",
+      "950 Chroma"
+    ]
+  },
+  {
+    "id": "cod_hp_carrasco_de_jaula",
+    "nome": "Carrasco de Jaula",
+    "subtitulo": "Ordem da Lança Silenciosa • Captor pesado",
+    "tipo": "ameaca",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Cidade Baixa, Esgotos da Capital, Cidadela e Fortaleza",
+    "tamanho": "Grande",
+    "tamanhoGrid": 2,
+    "tokenImagem": "assets/tokens/carrasco-de-jaula.webp",
+    "nivel": 12,
+    "pvMax": 165,
+    "defesa": 16,
+    "bonusIniciativa": 1,
+    "movimento": "7,5m",
+    "chroma": 1250,
+    "stats": {
+      "VIG": 22,
+      "MEN": 8,
+      "FTD": 21,
+      "FOR": 23,
+      "DES": 10,
+      "INT": 6,
+      "FE": 6,
+      "ARC": 9
+    },
+    "resumo": "Bruto blindado de olhos negros armado com cutelo pesado e gancho de correntes para capturar prisioneiros.",
+    "descricao": "Figura enorme em armadura de placas escuras coberta de correntes e argolas de ferro. Arrasta alvos para perto com seu gancho de jaula antes de baixar o cutelo brutalmente.",
+    "lore": "Subordinados diretos das Prisões Verticais da Fortaleza, descem à Cidade Baixa apenas para recolher Maculados perigosos ou escoltar comboios blindados.",
+    "resistencias": [
+      "Impacto"
+    ],
+    "imunidades": [
+      "Medo"
+    ],
+    "habilidades": [
+      {
+        "nome": "Corpo de Ferro",
+        "descricao": "Tem Vantagem em testes de Postura/FTD contra ser empurrado ou derrubado."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Cutelo de Carrasco",
+        "bonusAcerto": 7,
+        "qtdDados": 2,
+        "bonusDano": 5,
+        "tipoDano": "Cortante",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Golpe brutal que aplica Sangramento (6 PV/turno por 2 turnos) se falhar em VIG (DT 14)."
+      },
+      {
+        "nome": "Gancho de Jaula",
+        "bonusAcerto": 7,
+        "qtdDados": 1,
+        "bonusDano": 6,
+        "tipoDano": "Perfurante",
+        "alcance": "Corpo a corpo (4,5m)",
+        "descricao": "Alvo testa FOR ou FTD (DT 15) ou é puxado até ficar adjacente ao Carrasco."
+      }
+    ],
+    "saque": [
+      "Cutelo de Carrasco",
+      "Gancho de Jaula",
+      "Armadura de Carrasco de Jaula",
+      "1250 Chroma"
+    ]
+  },
+  {
+    "id": "cod_hp_vigario_cego",
+    "nome": "Vigário Cego",
+    "subtitulo": "Penitentes da Vigília • Clérigo de alto escalão",
+    "tipo": "ameaca",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Catacumba Costeira, Cidade Baixa e Fortaleza da Coroa Pálida",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/vigario-cego.webp",
+    "nivel": 12,
+    "pvMax": 130,
+    "defesa": 15,
+    "bonusIniciativa": 2,
+    "movimento": "9m",
+    "chroma": 1300,
+    "stats": {
+      "VIG": 16,
+      "MEN": 20,
+      "FTD": 14,
+      "FOR": 10,
+      "DES": 12,
+      "INT": 14,
+      "FE": 24,
+      "ARC": 12
+    },
+    "resumo": "Clérigo veterano de elmo fechado e olhos vendados que domina orações de controle, silêncio e proteção.",
+    "descricao": "Caminha com passos serenos guiado pelo som dos sinos e das preces. Mantém-se na retaguarda restringindo o avanço do grupo com barreiras de fé e luz abrasadora.",
+    "lore": "Os mais antigos pastores da Vigília, que cegaram o próprio olhar diante dos massacres das décadas sem rei para manterem a mente voltada apenas ao toque dos sinos.",
+    "resistencias": [
+      "Luz",
+      "Sombrio"
+    ],
+    "imunidades": [
+      "Cego"
+    ],
+    "habilidades": [
+      {
+        "nome": "Juramento do Silêncio",
+        "descricao": "1x por combate (Ação), silencia 1 alvo a até 12m (Vontade DT 15) por 1 turno, impedindo conjurações vocais e impondo -2 no acerto."
+      },
+      {
+        "nome": "Sino da Calma",
+        "descricao": "Ação Bônus (2x por combate): cura 2d20 PV em 1 aliado em 9m e remove 1 condição negativa."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Sentença do Campanário",
+        "bonusAcerto": 7,
+        "qtdDados": 2,
+        "bonusDano": 4,
+        "tipoDano": "Luz",
+        "alcance": "Distância (15m)",
+        "descricao": "Feixe concentrado que obriga o alvo a testar Vontade (DT 14) ou perder 3m de movimento no próximo turno."
+      }
+    ],
+    "saque": [
+      "Elmo de Vigário",
+      "Cajado de Bronze do Campanário",
+      "1300 Chroma"
+    ]
+  },
+  {
+    "id": "cod_hp_errante_quebrado",
+    "nome": "Errante Quebrado",
+    "subtitulo": "Irmandade do Cálice Partido • Guardião desesperado (Territorial)",
+    "tipo": "ameaca",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Pântano Afundado e Esgotos da Capital",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/errante-quebrado.webp",
+    "nivel": 13,
+    "pvMax": 175,
+    "defesa": 16,
+    "bonusIniciativa": 3,
+    "movimento": "9m",
+    "chroma": 1500,
+    "stats": {
+      "VIG": 22,
+      "MEN": 12,
+      "FTD": 21,
+      "FOR": 22,
+      "DES": 17,
+      "INT": 9,
+      "FE": 8,
+      "ARC": 13
+    },
+    "resumo": "Cavaleiro do Cálice consumido pelo desespero que guarda túmulos e comportas no escuro; só luta se seu território for invadido.",
+    "descricao": "Permanece imóvel sob a chuva ou no breu dos túneis, com a armadura enferrujada e o elmo rachado. Se alguém ultrapassar o limite que ele protege, reage com golpes pesados, desesperados e letais.",
+    "lore": "Veteranos que testemunharam demais sobre a queda do antigo rei e perderam qualquer razão para voltar à superfície, vigiando em silêncio os refúgios das Almas de Lama.",
+    "resistencias": [
+      "Veneno",
+      "Sombrio"
+    ],
+    "habilidades": [
+      {
+        "nome": "Guardião Territorial",
+        "descricao": "Não persegue fora da área que vigia e evita combate se o grupo recuar antes de cruzar seu limite."
+      },
+      {
+        "nome": "Desespero Indomável",
+        "descricao": "Ao cair abaixo de 40% do PV, realiza imediatamente 1 ataque extra sem gastar ação e ignora penalidades de terreno difícil."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Golpe da Espada Grande Enferrujada",
+        "bonusAcerto": 7,
+        "qtdDados": 2,
+        "bonusDano": 6,
+        "tipoDano": "Cortante",
+        "alcance": "Corpo a corpo (3m)",
+        "descricao": "Varredura pesada que atinge até 2 alvos adjacentes em arco frontal."
+      }
+    ],
+    "saque": [
+      "Armadura do Errante Quebrado",
+      "Espada Grande da Velha Guarda",
+      "1500 Chroma"
+    ]
+  },
+  {
+    "id": "cod_hp_capitao_da_lanca",
+    "nome": "Capitão da Lança",
+    "subtitulo": "Ordem da Lança Silenciosa • Comandante de elite",
+    "tipo": "ameaca",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Cidadela dos Juramentos e Escadaria Real da Fortaleza",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/capitao-da-lanca.webp",
+    "nivel": 14,
+    "pvMax": 195,
+    "defesa": 17,
+    "bonusIniciativa": 3,
+    "movimento": "9m",
+    "chroma": 1800,
+    "stats": {
+      "VIG": 24,
+      "MEN": 12,
+      "FTD": 22,
+      "FOR": 24,
+      "DES": 17,
+      "INT": 10,
+      "FE": 9,
+      "ARC": 11
+    },
+    "resumo": "Comandante silencioso em armadura completa de placas, empunhando espada bastarda e escudo de torre ou alabarda real.",
+    "descricao": "Figura impecável e aterradora mesmo sob décadas de cinza. Seus golpes combinam força esmagadora com a técnica marcial da antiga cavalaria que enfrentava dragões nas muralhas.",
+    "lore": "A elite absoluta da Ordem da Lança Silenciosa. Guardam os acessos à Cidadela e os degraus do Salão do Trono sem demonstrar hesitação ou cansaço.",
+    "resistencias": [
+      "Cortante"
+    ],
+    "imunidades": [
+      "Medo"
+    ],
+    "habilidades": [
+      {
+        "nome": "Comando Silencioso",
+        "descricao": "Aliados da Lança Silenciosa a até 6m recebem +1 no acerto e +1 na Defesa."
+      },
+      {
+        "nome": "Postura da Muralha",
+        "descricao": "1x por rodada (Reação), bloqueia um golpe recebendo apenas metade do dano e mantendo-se imune a empurrões."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Corte da Espada Bastarda Real",
+        "bonusAcerto": 8,
+        "qtdDados": 2,
+        "bonusDano": 6,
+        "tipoDano": "Cortante",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Golpe firme de duas mãos; em crítico, derruba o alvo se falhar em FTD (DT 15)."
+      },
+      {
+        "nome": "Investida de Escudo",
+        "bonusAcerto": 8,
+        "qtdDados": 1,
+        "bonusDano": 7,
+        "tipoDano": "Impacto",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Move até 4,5m em linha reta; alvo testa Postura/FTD (DT 15) ou é empurrado 3m e derrubado."
+      }
+    ],
+    "saque": [
+      "Armadura de Placas do Capitão",
+      "Espada Bastarda do Capitão",
+      "1800 Chroma"
+    ]
+  },
+  {
+    "id": "cod_hp_sentinela_oren",
+    "nome": "Oren, o Sino Afogado",
+    "subtitulo": "Sentinela 1/3 • Bloqueio da Catacumba Costeira",
+    "tipo": "chefe",
+    "chefe": true,
+    "temporadaId": "temp1",
+    "local": "Catacumba Costeira (Salão do Sino Afogado — Doca Subterrânea)",
+    "tamanho": "Grande",
+    "tamanhoGrid": 2,
+    "tokenImagem": "assets/tokens/oren-sino-afogado.webp",
+    "nivel": 12,
+    "pvMax": 310,
+    "defesa": 18,
+    "bonusIniciativa": 1,
+    "movimento": "7,5m",
+    "chroma": 4200,
+    "stats": {
+      "VIG": 26,
+      "MEN": 12,
+      "FTD": 28,
+      "FOR": 24,
+      "DES": 10,
+      "INT": 8,
+      "FE": 10,
+      "ARC": 14
+    },
+    "resumo": "Colosso silencioso em armadura encharcada que empunha dois escudos monumentais para fechar a saída marítima de Camelot.",
+    "descricao": "Imóvel como uma comporta de ferro diante do arco da doca subterrânea, Oren alterna uma guarda impenetrável com investidas brutais que esmagam inimigos contra os pilares alagados da câmara.",
+    "lore": "Um dos três Sentinelas que surgiram décadas após a Noite do Silêncio para trancar todas as rotas de fuga dos Maculados. Não obedece à Lança Silenciosa nem a ataca — apenas destrói qualquer barco ou fugitivo que tente alcançar o mar.",
+    "resistencias": [
+      "Impacto",
+      "Perfurante",
+      "Gelo"
+    ],
+    "fraquezas": [
+      "Relâmpago"
+    ],
+    "imunidades": [
+      "Medo",
+      "Derrubado"
+    ],
+    "habilidades": [
+      {
+        "nome": "Muralha de Dois Escudos",
+        "descricao": "Quando assume Posição de Defesa, recebe +3 Defesa adicional pela frente e reduz todo dano frontal em 8 pontos até o próximo turno."
+      },
+      {
+        "nome": "Eco da Água Rasa",
+        "descricao": "Seus impactos na arena alagada levantam ondas que transformam um raio de 3m ao redor em terreno difícil até o fim da rodada."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Esmagamento Duplo de Escudos",
+        "bonusAcerto": 7,
+        "qtdDados": 2,
+        "bonusDano": 6,
+        "tipoDano": "Impacto",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Fecha os dois escudos monumentais sobre o alvo; falha em FTD (DT 15) deixa Atordoado até o fim do próximo turno."
+      },
+      {
+        "nome": "Investida da Comporta",
+        "bonusAcerto": 7,
+        "qtdDados": 2,
+        "bonusDano": 8,
+        "tipoDano": "Impacto",
+        "alcance": "Linha (6m)",
+        "descricao": "Avança 6m em linha reta empurrando tudo no caminho (Reflexos DT 15 evita). Se o alvo bater num pilar, sofre +1d20 de dano extra."
+      }
+    ],
+    "saque": [
+      "Runa da Muralha de Ferro (Armadura — Aumenta a Defesa da Armadura)",
+      "Escudo Torre de Bronze Afogado",
+      "Grande Massa de Chroma",
+      "4200 Chroma"
+    ]
+  },
+  {
+    "id": "cod_hp_sentinela_varok",
+    "nome": "Varok, o Porteiro Dourado",
+    "subtitulo": "Sentinela 2/3 • Bloqueio da Estrada Real da Alvorada",
+    "tipo": "chefe",
+    "chefe": true,
+    "temporadaId": "temp1",
+    "local": "Estrada Real da Alvorada (Trecho Central)",
+    "tamanho": "Grande",
+    "tamanhoGrid": 2,
+    "tokenImagem": "assets/tokens/varok-porteiro-dourado.webp",
+    "nivel": 14,
+    "pvMax": 350,
+    "defesa": 17,
+    "bonusIniciativa": 6,
+    "movimento": "10,5m",
+    "chroma": 5600,
+    "stats": {
+      "VIG": 26,
+      "MEN": 12,
+      "FTD": 25,
+      "FOR": 27,
+      "DES": 22,
+      "INT": 10,
+      "FE": 8,
+      "ARC": 15
+    },
+    "resumo": "Lutador monumental de 6 braços — combinando manoplas pesadas e braços mecânicos rangentes — que patrulha a Estrada Real.",
+    "descricao": "Logo abaixo dos Sepulcros da Névoa, o som rítmico de engrenagens e passos metálicos anuncia Varok. Em combate, seus seis braços desferem sequências frenéticas que punem quem tenta cruzar a estrada cedo demais.",
+    "lore": "Postado no corredor central de Camelot para esmagar Maculados recém-despertos antes que ganhem força ou alcancem as estradas do reino. Nunca leu um decreto real e ignora totalmente as patrulhas da Lança.",
+    "resistencias": [
+      "Cortante"
+    ],
+    "fraquezas": [
+      "Relâmpago"
+    ],
+    "imunidades": [
+      "Medo"
+    ],
+    "habilidades": [
+      {
+        "nome": "Cadência dos Seis Braços",
+        "descricao": "Varok realiza 2 ataques por Ação e recebe +2 fixo na Iniciativa."
+      },
+      {
+        "nome": "Frenesi de Engrenagens",
+        "descricao": "Abaixo de 50% do PV, os braços mecânicos aceleram: ganha +1 ataque bônus por turno, mas sofre -1 na Defesa."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Soco de Manopla Dourada",
+        "bonusAcerto": 8,
+        "qtdDados": 2,
+        "bonusDano": 5,
+        "tipoDano": "Impacto",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Golpe direto brutal de manopla pesada."
+      },
+      {
+        "nome": "Turbilhão dos Seis Punhos",
+        "bonusAcerto": 8,
+        "qtdDados": 3,
+        "bonusDano": 4,
+        "tipoDano": "Impacto",
+        "alcance": "Raio (3m)",
+        "descricao": "Recarga 2 turnos; golpeia todos os alvos ao redor e exige Postura/FTD (DT 16) para não ser arremessado 3m."
+      }
+    ],
+    "saque": [
+      "Runa da Batalha Frenética (Armadura — +2 no Dado de Iniciativa)",
+      "Manoplas Pesadas de Engrenagem",
+      "Grande Massa de Chroma",
+      "5600 Chroma"
+    ]
+  },
+  {
+    "id": "cod_hp_sentinela_halcyon",
+    "nome": "Halcyon, o Cego de Mármore",
+    "subtitulo": "Sentinela 3/3 • Campeão da Praça do Édito (Contornável pelos Esgotos)",
+    "tipo": "chefe",
+    "chefe": true,
+    "temporadaId": "temp1",
+    "local": "Cidadela dos Juramentos (Praça do Édito)",
+    "tamanho": "Grande",
+    "tamanhoGrid": 2,
+    "tokenImagem": "assets/tokens/halcyon-cego-marmore.webp",
+    "nivel": 16,
+    "pvMax": 410,
+    "defesa": 18,
+    "bonusIniciativa": 5,
+    "movimento": "9m",
+    "chroma": 7400,
+    "stats": {
+      "VIG": 28,
+      "MEN": 18,
+      "FTD": 26,
+      "FOR": 30,
+      "DES": 20,
+      "INT": 12,
+      "FE": 10,
+      "ARC": 16
+    },
+    "resumo": "Campeão colossal em armadura de mármore sem visor que empunha uma espada pesada e rastreia inimigos exclusivamente pelo som.",
+    "descricao": "Ajoelhado no centro da Praça do Édito diante da passagem para a Fortaleza, ergue a cabeça ao menor estalar de bota ou tilintar de metal. Passos silenciosos, distrações sonoras ou o Bálsamo de Cinza Calada abrem brechas valiosas contra sua lâmina.",
+    "lore": "O último e mais temido dos três bloqueios de Camelot, guardando o funil norte da Capital. Muitos Maculados preferiram se arrastar pelos Esgotos da Capital a testar a audição perfeita do Cego de Mármore.",
+    "resistencias": [
+      "Cortante",
+      "Perfurante"
+    ],
+    "imunidades": [
+      "Cego",
+      "Medo",
+      "Ilusão Visual"
+    ],
+    "habilidades": [
+      {
+        "nome": "Audição Absoluta",
+        "descricao": "Totalmente cego, mas detecta automaticamente qualquer criatura em 24m que faça som (falar, correr, atacar ou pisar em estilhaços). Alvos em Furtividade bem-sucedida ou sob Bálsamo de Cinza Calada impõem Desvantagem em seus ataques."
+      },
+      {
+        "nome": "Isca Sonora",
+        "descricao": "Arremessar um objeto barulhento atrai o próximo ataque de área de Halcyon para o ponto do som, concedendo Vantagem ao grupo até o fim da rodada."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Corte Cego de Mármore",
+        "bonusAcerto": 9,
+        "qtdDados": 3,
+        "bonusDano": 5,
+        "tipoDano": "Cortante",
+        "alcance": "Corpo a corpo (3m)",
+        "descricao": "Arco horizontal devastador com a Espada Pesada de Mármore Rachado."
+      },
+      {
+        "nome": "Fenda Sísmica no Piso",
+        "bonusAcerto": 8,
+        "qtdDados": 3,
+        "bonusDano": 6,
+        "tipoDano": "Impacto",
+        "alcance": "Linha (9m)",
+        "descricao": "Crava a lâmina no mármore enviando onda de estilhaços (Reflexos DT 16 reduz à metade e evita queda)."
+      }
+    ],
+    "saque": [
+      "Runa da Espada de Carne (Armadura — -2 dano recebido de Espadas)",
+      "Espada Pesada de Mármore Rachado",
+      "Grande Massa de Chroma",
+      "7400 Chroma"
+    ]
+  },
+  {
+    "id": "cod_hp_lorde_edrick",
+    "nome": "Lorde Edrick do Lago Cinzento",
+    "subtitulo": "Mini-Chefe • Nobre enlouquecido do Forte da Maré Baixa",
+    "tipo": "chefe",
+    "chefe": true,
+    "temporadaId": "temp1",
+    "local": "Forte da Maré Baixa (Pátio da Maré)",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/lorde-edrick.webp",
+    "nivel": 11,
+    "pvMax": 240,
+    "defesa": 16,
+    "bonusIniciativa": 2,
+    "movimento": "9m",
+    "chroma": 3000,
+    "stats": {
+      "VIG": 21,
+      "MEN": 11,
+      "FTD": 20,
+      "FOR": 22,
+      "DES": 14,
+      "INT": 10,
+      "FE": 12,
+      "ARC": 9
+    },
+    "resumo": "Nobre exausto em armadura enferrujada que grita ordens a soldados mortos, convencido de que ainda protege sua vila viva.",
+    "descricao": "No pátio mais alto do forte batido pelas ondas, Edrick ergue sua espada bastarda contra qualquer estranho que cruze os portões, confundindo os Maculados com invasores das décadas sem rei.",
+    "lore": "Quando os olhos negros começaram a massacrar estradas, Edrick lacrou o forte inteiro para salvar sua família e aldeões. A fome e a febre mataram todos há anos, mas sua mente recusou-se a aceitar o silêncio das casas pregadas.",
+    "habilidades": [
+      {
+        "nome": "Ordem aos Mortos",
+        "descricao": "1x a cada 2 turnos (Ação Bônus), grita comandos táticos que dão +2 no acerto para si e qualquer morto-vivo aliado no pátio até o próximo turno."
+      },
+      {
+        "nome": "Vigília Obstinada",
+        "descricao": "Ao cair abaixo de 30% do PV, recupera 35 PV temporários e ganha +2 de dano em seus golpes."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Espada Bastarda do Lago Cinzento",
+        "bonusAcerto": 7,
+        "qtdDados": 2,
+        "bonusDano": 4,
+        "tipoDano": "Cortante",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Golpe nobre mas desesperado, desferido com toda a força dos ombros."
+      },
+      {
+        "nome": "Impacto do Brasão de Edrick",
+        "bonusAcerto": 6,
+        "qtdDados": 1,
+        "bonusDano": 6,
+        "tipoDano": "Impacto",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Empurra o alvo 1,5m e tenta derrubá-lo (FTD DT 14)."
+      }
+    ],
+    "saque": [
+      "Espada Bastarda do Lago Cinzento",
+      "Escudo Brasão de Edrick",
+      "Armadura Pesada da Maré Baixa",
+      "Talismã da Vigília Obstinada",
+      "Massa de Chroma Concentrada",
+      "3000 Chroma"
+    ]
+  },
+  {
+    "id": "cod_hp_sor_bastien",
+    "nome": "Sor Bastien, Capitão da Lança",
+    "subtitulo": "Mini-Chefe • Comandante dos comboios da Cidade Baixa",
+    "tipo": "chefe",
+    "chefe": true,
+    "temporadaId": "temp1",
+    "local": "Cidade Baixa (Avenida das Piras)",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/sor-bastien.webp",
+    "nivel": 14,
+    "pvMax": 285,
+    "defesa": 17,
+    "bonusIniciativa": 4,
+    "movimento": "9m",
+    "chroma": 4500,
+    "stats": {
+      "VIG": 24,
+      "MEN": 14,
+      "FTD": 23,
+      "FOR": 24,
+      "DES": 18,
+      "INT": 12,
+      "FE": 10,
+      "ARC": 11
+    },
+    "resumo": "Mini-chefe metódico da Lança Silenciosa que escolta comboios blindados de prisioneiros pela Avenida das Piras.",
+    "descricao": "Traja placas polidas com manto escuro da Ordem e carrega a Chave dos Portões de Serviço na cintura. Coordena besteiros e escudeiros com frieza cirúrgica antes de avançar pessoalmente com sua espada bastarda.",
+    "lore": "Responsável pelos relatórios de patrulha da Cidade Baixa e pelo transporte de Maculados capturados até as Prisões Verticais. Nem mesmo seus homens ousam descer aos esgotos quando um fugitivo alcança a grade.",
+    "resistencias": [
+      "Cortante"
+    ],
+    "imunidades": [
+      "Medo"
+    ],
+    "habilidades": [
+      {
+        "nome": "Formação de Comboio",
+        "descricao": "Enquanto houver ao menos 1 aliado da Lança em até 6m, Bastien recebe +1 Defesa e pode trocar de lugar com ele usando uma Reação."
+      },
+      {
+        "nome": "Execução do Édito",
+        "descricao": "Causa +1d20 de dano extra contra alvos Imobilizados, Derrubados ou com menos de 50% de PV."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Espada Bastarda do Capitão",
+        "bonusAcerto": 8,
+        "qtdDados": 2,
+        "bonusDano": 6,
+        "tipoDano": "Cortante",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Dois cortes precisos em sequência (realiza 2 ataques se não se mover mais que 3m)."
+      },
+      {
+        "nome": "Disparo de Besta Pesada",
+        "bonusAcerto": 7,
+        "qtdDados": 2,
+        "bonusDano": 3,
+        "tipoDano": "Perfurante",
+        "alcance": "Distância (24m)",
+        "descricao": "Usa quando um alvo tenta fugir pelos telhados ou becos."
+      }
+    ],
+    "saque": [
+      "Espada Bastarda do Capitão",
+      "Chave dos Portões de Serviço",
+      "Manto da Lança Silenciosa",
+      "Massa de Chroma Concentrada",
+      "4500 Chroma"
+    ]
+  },
+  {
+    "id": "cod_hp_wyvern_do_lago",
+    "nome": "Wyvern Desgarrado do Lago",
+    "subtitulo": "Chefe Opcional • Dragão menor ferido de além das fronteiras",
+    "tipo": "chefe",
+    "chefe": true,
+    "temporadaId": "temp1",
+    "local": "Lago do Espelho Partido (Ilhota Oeste — Opcional)",
+    "tamanho": "Enorme",
+    "tamanhoGrid": 3,
+    "tokenImagem": "assets/tokens/wyvern-do-lago.webp",
+    "nivel": 17,
+    "pvMax": 430,
+    "defesa": 17,
+    "bonusIniciativa": 5,
+    "movimento": "9m (Voo 18m — prejudicado)",
+    "chroma": 8500,
+    "stats": {
+      "VIG": 30,
+      "MEN": 14,
+      "FTD": 28,
+      "FOR": 31,
+      "DES": 20,
+      "INT": 8,
+      "FE": 10,
+      "ARC": 18
+    },
+    "resumo": "Dragão menor ferido com uma lança antiga cravada na asa esquerda. Só desce à ilhota oeste se provocado ou invadirem seu território.",
+    "descricao": "Escamas cinzentas chamuscadas, garras capazes de rasgar pedra e uma haste de lança antiga atravessando a membrana da asa. Mesmo ferido e incapaz de voos longos, seu sopro de brasa transforma a ilhota do lago em inferno.",
+    "lore": "Os aldeões acreditavam que os dragões haviam desaparecido após a antiga aliança contra eles. Este Wyvern cruzou os montes fugindo de algo muito além de Camelot apenas para encontrar um último refúgio nas águas paradas do lago.",
+    "resistencias": [
+      "Fogo",
+      "Cortante"
+    ],
+    "fraquezas": [
+      "Perfurante",
+      "Relâmpago"
+    ],
+    "imunidades": [
+      "Medo"
+    ],
+    "habilidades": [
+      {
+        "nome": "Asa Cravada",
+        "descricao": "A lança presa na asa impede voo contínuo: só consegue alçar voos rasantes de 1 turno por vez. Acertos críticos ou ataques mirados na asa (penalidade -3 no acerto) causam +1d20 extra e o derrubam no chão."
+      },
+      {
+        "nome": "Bater de Asas na Água",
+        "descricao": "Ação Bônus (recarga 2 turnos): levanta rajada de vento e água em raio 6m; alvos testam FTD (DT 16) ou são empurrados 3m e derrubados."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Mordida Dracônica",
+        "bonusAcerto": 9,
+        "qtdDados": 3,
+        "bonusDano": 5,
+        "tipoDano": "Perfurante",
+        "alcance": "Corpo a corpo (3m)",
+        "descricao": "Abocanha com força capaz de partir armaduras leves."
+      },
+      {
+        "nome": "Varredura de Cauda",
+        "bonusAcerto": 8,
+        "qtdDados": 2,
+        "bonusDano": 6,
+        "tipoDano": "Impacto",
+        "alcance": "Arco traseiro (4,5m)",
+        "descricao": "Atinge todos atrás ou aos flancos; falha em Reflexos (DT 15) derruba o alvo."
+      },
+      {
+        "nome": "Sopro de Cinza Ardente",
+        "bonusAcerto": 9,
+        "qtdDados": 3,
+        "bonusDano": 8,
+        "tipoDano": "Fogo",
+        "alcance": "Cone (12m)",
+        "descricao": "Recarga 2 turnos; Reflexos (DT 16) reduz o dano pela metade e evita Queimadura (8 PV/turno por 2 turnos)."
+      }
+    ],
+    "saque": [
+      "Escama Queimada de Wyvern",
+      "Presa Dracônica Rachada",
+      "Grande Massa de Chroma",
+      "8500 Chroma"
+    ]
+  },
+  {
+    "id": "cod_hp_sor_kaelen",
+    "nome": "Sor Kaelen, o Carcereiro de Ferro",
+    "subtitulo": "Sub-Chefe Obrigatório • Guardião da Grande Ponte da Coroa Pálida",
+    "tipo": "chefe",
+    "chefe": true,
+    "temporadaId": "temp1",
+    "local": "Grande Ponte da Coroa Pálida",
+    "tamanho": "Grande",
+    "tamanhoGrid": 2,
+    "tokenImagem": "assets/tokens/sor-kaelen.webp",
+    "nivel": 18,
+    "pvMax": 460,
+    "defesa": 18,
+    "bonusIniciativa": 4,
+    "movimento": "9m",
+    "chroma": 9800,
+    "stats": {
+      "VIG": 31,
+      "MEN": 14,
+      "FTD": 30,
+      "FOR": 32,
+      "DES": 16,
+      "INT": 10,
+      "FE": 9,
+      "ARC": 14
+    },
+    "resumo": "Cavaleiro gigantesco de armadura enegrecida e olhos negros que barra o acesso à Fortaleza com mangual colossal e correntes aquecidas.",
+    "descricao": "Aguarda no meio do arco estreito sobre o abismo, com correntes pesadas enroladas nos ombros que tilintam ao vento. Arrasta seu mangual imenso pela pedra arrancando faíscas pálidas, aproveitando os trechos sem parapeito da ponte para punir qualquer passo em falso.",
+    "lore": "Comandante supremo das Prisões Verticais da Fortaleza. Cumpriu à risca a proibição do Regente de jamais enviar patrulhas ao corredor selado sob a Ala Oeste — e bloqueia pessoalmente qualquer Maculado que sobreviva à Praça do Édito.",
+    "resistencias": [
+      "Fogo",
+      "Impacto"
+    ],
+    "imunidades": [
+      "Medo"
+    ],
+    "habilidades": [
+      {
+        "nome": "Mestre das Correntes",
+        "descricao": "Pode alternar livremente entre ataques de médio alcance (4,5m) e puxões de corrente para impedir recuos na ponte estreita."
+      },
+      {
+        "nome": "Braseiro do Carcereiro",
+        "descricao": "Abaixo de 50% do PV, aquece as correntes ao rubro: todos os seus golpes somam +1d20 de dano de Fogo."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Mangual Colossal do Carcereiro",
+        "bonusAcerto": 9,
+        "qtdDados": 3,
+        "bonusDano": 6,
+        "tipoDano": "Impacto",
+        "alcance": "Corpo a corpo (3m)",
+        "descricao": "Impacto esmagador que exige FTD (DT 16) para não ser empurrado 3m em direção à borda da ponte."
+      },
+      {
+        "nome": "Corrente de Ferro Aceso",
+        "bonusAcerto": 9,
+        "qtdDados": 2,
+        "bonusDano": 6,
+        "tipoDano": "Fogo",
+        "alcance": "Corpo a corpo (6m)",
+        "descricao": "Lança a corrente incandescente; ao acertar, o alvo testa FOR ou Acrobacia (DT 16) ou é arrastado 3m para perto de Kaelen."
+      },
+      {
+        "nome": "Giro Esmagador de Corrente",
+        "bonusAcerto": 8,
+        "qtdDados": 3,
+        "bonusDano": 5,
+        "tipoDano": "Impacto",
+        "alcance": "Raio (4,5m)",
+        "descricao": "Recarga 2 turnos; gira o mangual ao redor atingindo todos no alcance e destruindo coberturas leves."
+      }
+    ],
+    "saque": [
+      "Mangual Colossal do Carcereiro",
+      "Corrente de Ferro Aceso",
+      "Elmo do Carcereiro",
+      "Anel do Elo Quebrado",
+      "Grande Massa de Chroma",
+      "9800 Chroma"
+    ]
+  },
+  {
+    "id": "cod_hp_regente_cadmus",
+    "nome": "Regente Cadmus, o Custódio da Coroa Pálida",
+    "subtitulo": "Chefe Final do Ato I • Salão do Trono (2 Fases)",
+    "tipo": "chefe",
+    "chefe": true,
+    "temporadaId": "temp1",
+    "local": "Salão do Trono da Coroa Pálida",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/regente-cadmus.webp",
+    "nivel": 20,
+    "pvMax": 580,
+    "defesa": 19,
+    "bonusIniciativa": 7,
+    "movimento": "10,5m",
+    "chroma": 15000,
+    "stats": {
+      "VIG": 34,
+      "MEN": 24,
+      "FTD": 30,
+      "FOR": 32,
+      "DES": 28,
+      "INT": 20,
+      "FE": 18,
+      "ARC": 26
+    },
+    "resumo": "O governante de armadura branca rachada em ouro que assumiu o trono após as décadas sem rei. Combate em 2 Fases diante do Portão Norte.",
+    "descricao": "Alto, sereno e cansado, Cadmus empunha sua espada sem ódio aparente, como quem sustenta um fardo antigo demais. Na primeira fase luta com esgrima real limpa e impiedosa; abaixo da metade da vida, as rachaduras de sua armadura se abrem liberando energia sombria pesada que rasga as colunas do salão.",
+    "lore": "Apresentou-se ao povo como herdeiro legítimo de Richard III e conteve as matanças da Lança Silenciosa nas ruas — redirecionando sua caçada exclusivamente aos Maculados. Sua queda destranca o Portão do Mirante Real e faz ecoar um estalo profundo sob a Ala Oeste da Fortaleza.",
+    "resistencias": [
+      "Sombrio",
+      "Luz"
+    ],
+    "imunidades": [
+      "Medo"
+    ],
+    "habilidades": [
+      {
+        "nome": "Custódio do Trono",
+        "descricao": "Realiza 2 ações por turno (1 ataque principal e 1 manobra ou deslocamento tático) e possui 2 Reações por rodada."
+      },
+      {
+        "nome": "Queda do Selo (Evento Pós-Combate)",
+        "descricao": "Ao cair, o Portão do Mirante Real ao norte se abre e um estalo grave ecoa nas fundações do castelo, rompendo silenciosamente a tranca do Porão Selado."
+      }
+    ],
+    "fases": [
+      {
+        "nome": "Fase 1 — Esgrima da Coroa Pálida",
+        "pvMax": 580,
+        "defesa": 19,
+        "gatilho": "Início do combate (100% até 51% de PV).",
+        "descricao": "Cadmus luta com postura impecável, aparando golpes precipitados e controlando a distância com espada e escudo pálido.",
+        "ataques": [
+          {
+            "nome": "Estocada Real Cadenciada",
+            "bonusAcerto": 10,
+            "qtdDados": 3,
+            "bonusDano": 6,
+            "tipoDano": "Perfurante",
+            "alcance": "Corpo a corpo (3m)",
+            "descricao": "Avanço rápido de precisão cirúrgica; ignora 2 pontos de bônus de armadura."
+          },
+          {
+            "nome": "Contra-Corte do Custódio",
+            "bonusAcerto": 9,
+            "qtdDados": 2,
+            "bonusDano": 6,
+            "tipoDano": "Cortante",
+            "alcance": "Corpo a corpo (1,5m)",
+            "descricao": "Usado após bloquear com o escudo pálido; impõe -2 no próximo ataque do alvo."
+          },
+          {
+            "nome": "Decreto de Luz Fria",
+            "bonusAcerto": 9,
+            "qtdDados": 3,
+            "bonusDano": 4,
+            "tipoDano": "Luz",
+            "alcance": "Linha (12m)",
+            "descricao": "Onda cortante pálida lançada pela lâmina (Reflexos DT 17 reduz à metade)."
+          }
+        ]
+      },
+      {
+        "nome": "Fase 2 — Fissura da Armadura",
+        "pvMax": 290,
+        "defesa": 18,
+        "gatilho": "Ao atingir 50% do PV ou menos.",
+        "descricao": "As rachaduras na armadura branca se abrem e liberam uma energia sombria densa com cheiro de raiz morta. Cadmus abandona o escudo, empunha a espada com duas mãos e acelera seus golpes devastadores.",
+        "ataques": [
+          {
+            "nome": "Lâmina da Fissura Sombria",
+            "bonusAcerto": 11,
+            "qtdDados": 4,
+            "bonusDano": 6,
+            "tipoDano": "Sombrio",
+            "alcance": "Corpo a corpo (3m)",
+            "descricao": "Arco pesado envolto em escuridão; corta colunas do salão e drena 10 de EST do alvo."
+          },
+          {
+            "nome": "Explosão de Cinza Negra",
+            "bonusAcerto": 10,
+            "qtdDados": 4,
+            "bonusDano": 5,
+            "tipoDano": "Sombrio",
+            "alcance": "Raio (6m)",
+            "descricao": "Recarga 2 turnos; crava a espada no piso de mármore causando explosão em área (FTD ou Reflexos DT 17 reduz à metade e evita queda)."
+          },
+          {
+            "nome": "Sentença do Impostor",
+            "bonusAcerto": 11,
+            "qtdDados": 3,
+            "bonusDano": 8,
+            "tipoDano": "Cortante",
+            "alcance": "Corpo a corpo (4,5m)",
+            "descricao": "Investida em linha reta que atravessa o alvo sem provocar Ataque de Oportunidade."
+          }
+        ]
+      }
+    ],
+    "saque": [
+      "Espada da Coroa Pálida",
+      "Coroa Rachada do Regente",
+      "Armadura do Custódio",
+      "Selo Quebrado de Cadmus",
+      "Núcleo de Chroma Real",
+      "15000 Chroma"
+    ]
+  },
+  {
+    "id": "cod_hp_minotauro_richard",
+    "nome": "O Minotauro (Rei Richard III)",
+    "subtitulo": "Chefe Secreto Opcional Pós-Cadmus • Porão Selado da Coroa",
+    "tipo": "chefe",
+    "chefe": true,
+    "temporadaId": "temp1",
+    "local": "Porão Selado da Coroa (Subsolo da Ala Oeste — Opcional)",
+    "tamanho": "Grande",
+    "tamanhoGrid": 2,
+    "tokenImagem": "assets/tokens/minotauro-richard-iii.webp",
+    "nivel": 20,
+    "pvMax": 620,
+    "defesa": 17,
+    "bonusIniciativa": 5,
+    "movimento": "10,5m",
+    "chroma": 16000,
+    "stats": {
+      "VIG": 38,
+      "MEN": 16,
+      "FTD": 36,
+      "FOR": 40,
+      "DES": 18,
+      "INT": 12,
+      "FE": 14,
+      "ARC": 16
+    },
+    "resumo": "Fera colossal de pelos escuros, chifres quebrados e restos de manto real que pulsa com a força física pura da Graça do Touro. Totalmente opcional.",
+    "descricao": "No salão abobadado coberto de raízes secas e cacos apagados, o Minotauro respira pesado ao lado de elos já arrebentados há muito tempo. Não ataca se o grupo permanecer na soleira — e hesita visivelmente se ouvir o nome 'Richard' ou o toque de sinos da velha guarda.",
+    "lore": "O verdadeiro destino do rei que o povo acreditou ter fugido na Noite do Silêncio. Mesmo distorcido em besta e trancado sob a própria casa, sua força física incorrupta jamais se dobrou. O grupo pode encerrar seu tormento em batalha honrosa ou deixá-lo em paz.",
+    "resistencias": [
+      "Impacto",
+      "Cortante",
+      "Perfurante"
+    ],
+    "imunidades": [
+      "Medo",
+      "Veneno"
+    ],
+    "habilidades": [
+      {
+        "nome": "Graça do Touro Incorrupta",
+        "descricao": "Força física absoluta: ataques ignoram metade do bônus de Bloqueio e destroem pilares ou barreiras físicas no caminho."
+      },
+      {
+        "nome": "Memória do Rei",
+        "descricao": "Não inicia combate se o grupo ficar na soleira. Se alguém pronunciar 'Richard' ou tocar um sino antigo, hesita por 1 turno (sofre -2 na Defesa e não ataca até ser golpeado)."
+      },
+      {
+        "nome": "Fúria dos Elos Partidos",
+        "descricao": "Abaixo de 40% do PV, seu rugido estremece o porão: ganha +2 no acerto e +1d20 de dano físico em todas as investidas."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Machado Colossal do Touro Real",
+        "bonusAcerto": 11,
+        "qtdDados": 4,
+        "bonusDano": 8,
+        "tipoDano": "Cortante",
+        "alcance": "Corpo a corpo (3m)",
+        "descricao": "Corte titânico em arco que exige Postura/FTD (DT 18) para não ser jogado 4,5m para trás."
+      },
+      {
+        "nome": "Investida de Chifres Quebrados",
+        "bonusAcerto": 10,
+        "qtdDados": 4,
+        "bonusDano": 6,
+        "tipoDano": "Impacto",
+        "alcance": "Linha (9m)",
+        "descricao": "Avança derrubando pilares; alvos na linha testam Reflexos (DT 17) ou sofrem dano total e ficam Derrubados."
+      },
+      {
+        "nome": "Pisotear Sísmico",
+        "bonusAcerto": 10,
+        "qtdDados": 3,
+        "bonusDano": 8,
+        "tipoDano": "Impacto",
+        "alcance": "Raio (4,5m)",
+        "descricao": "Recarga 2 turnos; racha o chão de pedra exigindo FTD (DT 17) para não perder o equilíbrio."
+      }
+    ],
+    "saque": [
+      "Eco da Graça do Touro",
+      "Machado Colossal do Touro Real",
+      "Manto Rasgado de Richard III",
+      "Núcleo de Chroma Antigo",
+      "16000 Chroma"
+    ]
+  },
+  {
+    "id": "cod_hp_npc_dama_mireille",
+    "nome": "Dama Mireille",
+    "subtitulo": "NPC Aliada • Emissária e Coordenadora da Távola Redonda",
+    "tipo": "npc",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Vila das Raízes (1º encontro) e Sede da Távola Redonda",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/dama-mireille.webp",
+    "nivel": 10,
+    "pvMax": 110,
+    "defesa": 15,
+    "bonusIniciativa": 3,
+    "movimento": "9m",
+    "chroma": 0,
+    "stats": {
+      "VIG": 14,
+      "MEN": 20,
+      "FTD": 13,
+      "FOR": 10,
+      "DES": 16,
+      "INT": 18,
+      "FE": 15,
+      "ARC": 14
+    },
+    "resumo": "Representante direta da Távola Redonda na ausência da Fundadora. Entrega a Chave do Sino e orienta os Maculados sobre os 3 Sentinelas.",
+    "descricao": "Mulher de postura firme e olhar atento que surge na Vila das Raízes após o primeiro descanso dos Maculados. Na Távola Redonda, coordena mapas, mantém o Registro dos Que Partiram e preserva a chama quieta do refúgio.",
+    "lore": "Nunca revela o nome completo da fundadora da Távola a recém-despertos. Sua missão é garantir que os Maculados sobrevivam ao Decreto Real, superem os bloqueios de Camelot e sigam o rastro dos que já escaparam.",
+    "habilidades": [
+      {
+        "nome": "Guia da Távola Redonda",
+        "descricao": "Entrega a Chave do Sino na Vila das Raízes, revela o acesso oculto sob a Abadia Esquecida e orienta sobre os 3 Sentinelas."
+      },
+      {
+        "nome": "Registro dos Que Partiram",
+        "descricao": "Anota os nomes dos Maculados sobreviventes e fornece o fio condutor para além do Portão Norte após a queda de Cadmus."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Estoque de Defesa da Távola",
+        "bonusAcerto": 5,
+        "qtdDados": 1,
+        "bonusDano": 3,
+        "tipoDano": "Perfurante",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Usado apenas em legítima defesa extrema."
+      }
+    ]
+  },
+  {
+    "id": "cod_hp_npc_mestre_torin",
+    "nome": "Mestre Torin",
+    "subtitulo": "NPC Aliado • Ferreiro de Correntes e Zelador da Chama",
+    "tipo": "npc",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Sede da Távola Redonda (Alcova da Forja)",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/mestre-torin.webp",
+    "nivel": 12,
+    "pvMax": 150,
+    "defesa": 15,
+    "bonusIniciativa": 1,
+    "movimento": "9m",
+    "chroma": 0,
+    "stats": {
+      "VIG": 20,
+      "MEN": 14,
+      "FTD": 22,
+      "FOR": 24,
+      "DES": 12,
+      "INT": 15,
+      "FE": 10,
+      "ARC": 11
+    },
+    "resumo": "Ferreiro veterano escapado da Fortaleza da Coroa Pálida. Reforja armas, grava Runas em armaduras e conhece rumores do castelo.",
+    "descricao": "O compasso pesado de seu martelo sobre a bigorna ecoa pela Távola Redonda entre ferramentas e elos partidos. Fala pouco, mas guarda memória viva da Fortaleza — incluindo boatos de uma escadaria selada sob a ala oeste.",
+    "lore": "Trabalhou forjando correntes nas oficinas da Fortaleza antes do Decreto Real atual. Fugiu levando segredos de têmpera e hoje dedica seu ofício a preparar Maculados para romper o cerco.",
+    "habilidades": [
+      {
+        "nome": "Forja & Aplicação de Runas",
+        "descricao": "Reforja armas com minérios encontrados em Camelot e aplica Runas de Sentinela (Muralha de Ferro, Batalha Frenética, Espada de Carne) em armaduras."
+      },
+      {
+        "nome": "Receita Social — Lágrima de Ferro Temperado",
+        "descricao": "Ensina a receita (bônus temporário de defesa física/impacto) se o grupo entregar um veio de minério refinado."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Martelo de Ferreiro de Correntes",
+        "bonusAcerto": 7,
+        "qtdDados": 2,
+        "bonusDano": 5,
+        "tipoDano": "Impacto",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Golpe pesadíssimo usado apenas para proteger a Távola."
+      }
+    ]
+  },
+  {
+    "id": "cod_hp_npc_sor_aldric",
+    "nome": "Sor Aldric, o Sino Rachado",
+    "subtitulo": "NPC • Ex-escudeiro cínico dos Sepulcros da Névoa",
+    "tipo": "npc",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Sepulcros da Névoa (Muro externo do mirante)",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/sor-aldric.webp",
+    "nivel": 5,
+    "pvMax": 70,
+    "defesa": 13,
+    "bonusIniciativa": 1,
+    "movimento": "9m",
+    "chroma": 0,
+    "stats": {
+      "VIG": 13,
+      "MEN": 12,
+      "FTD": 13,
+      "FOR": 12,
+      "DES": 11,
+      "INT": 11,
+      "FE": 9,
+      "ARC": 8
+    },
+    "resumo": "Ex-escudeiro amargurado encontrado logo na saída dos Sepulcros. Alerta sobre Varok na estrada e relembra o passado da Lança.",
+    "descricao": "Sentado sobre um muro quebrado com a armadura rachada e um pequeno sino sem badalo preso ao cinto, observa a Estrada Real abaixo com humor ácido e cansaço profundo.",
+    "lore": "Sobreviveu às décadas sem trono sem nunca aceitar o novo regime. Recorda com tristeza que, antes da Noite do Silêncio, os cavaleiros da Lança Silenciosa 'antes sabiam chorar'.",
+    "habilidades": [
+      {
+        "nome": "Aviso da Estrada",
+        "descricao": "Adverte os recém-despertos sobre o guerreiro de seis braços bloqueando a Estrada Real e sugere descer pela fenda lateral rumo à Vila das Raízes."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Espada Curta de Escudeiro",
+        "bonusAcerto": 3,
+        "qtdDados": 1,
+        "bonusDano": 2,
+        "tipoDano": "Cortante",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Defesa cansada caso seja atacado sem motivo."
+      }
+    ]
+  },
+  {
+    "id": "cod_hp_npc_irma_maelle",
+    "nome": "Irmã Maelle",
+    "subtitulo": "NPC • Jovem Penitente da Igreja da Vigília",
+    "tipo": "npc",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Vila das Raízes (Igreja da Vigília)",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/irma-maelle.webp",
+    "nivel": 4,
+    "pvMax": 50,
+    "defesa": 11,
+    "bonusIniciativa": 1,
+    "movimento": "9m",
+    "chroma": 0,
+    "stats": {
+      "VIG": 10,
+      "MEN": 15,
+      "FTD": 9,
+      "FOR": 7,
+      "DES": 10,
+      "INT": 12,
+      "FE": 17,
+      "ARC": 8
+    },
+    "resumo": "Jovem Penitente que ainda acredita na cura dos mortos pelo som limpo dos sinos. Ensina orações básicas e uma Lágrima especial.",
+    "descricao": "Cuida das velas derretidas e do sino rachado no templo sem teto da Vila das Raízes. Diferente dos fanáticos da ordem, acolhe viajantes cansados com gentileza cautelosa.",
+    "lore": "Permaneceu na vila quase abandonada cuidando dos sepultamentos e mantendo viva a esperança de que a fé gentil ainda possa apaziguar os descarnados.",
+    "habilidades": [
+      {
+        "nome": "Ensino de Orações",
+        "descricao": "Ensina orações básicas da Vigília (Centelha Pálida, Sussurro de Alívio) a Maculados que a ajudam."
+      },
+      {
+        "nome": "Receita Social — Lágrima da Vigília Pálida",
+        "descricao": "Desbloqueia a receita (resistência breve a mortos-vivos e dano sombrio) ao recuperar um sino menor ou ajudá-la a acender as velas da igreja."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Cajado de Vigília",
+        "bonusAcerto": 2,
+        "qtdDados": 1,
+        "bonusDano": 0,
+        "tipoDano": "Impacto",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Evita violência; prefere fugir ou clamar proteção."
+      }
+    ]
+  },
+  {
+    "id": "cod_hp_npc_vigario_oswin",
+    "nome": "Vigário-Mor Oswin",
+    "subtitulo": "NPC • Líder cego dos Penitentes da Vigília",
+    "tipo": "npc",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Cidade Baixa (Campanário da Vigília)",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/vigario-oswin.webp",
+    "nivel": 12,
+    "pvMax": 120,
+    "defesa": 14,
+    "bonusIniciativa": 1,
+    "movimento": "7,5m",
+    "chroma": 0,
+    "stats": {
+      "VIG": 14,
+      "MEN": 22,
+      "FTD": 13,
+      "FOR": 8,
+      "DES": 10,
+      "INT": 16,
+      "FE": 25,
+      "ARC": 11
+    },
+    "resumo": "Clérigo cego no alto do Campanário da Cidade Baixa. Não odeia Maculados, mas teme que derrubar Cadmus solte novamente a Lança sobre o povo.",
+    "descricao": "Ancião de vestes cinzentas manchadas de cera que escuta cada badalada da Capital. Fala com tristeza honesta sobre o preço cruel da falsa paz mantida pelo Decreto Real.",
+    "lore": "Fundou os Penitentes durante os anos sem trono para enterrar crianças e aldeões abatidos pelos olhos negros. Tolera Cadmus por puro terror de voltar a ouvir os gritos da cidade.",
+    "habilidades": [
+      {
+        "nome": "Dilema da Capital",
+        "descricao": "Fornece contexto crucial sobre as décadas sem rei e avisa o grupo sobre o risco real de a Lança Silenciosa perder o controle se o Regente morrer."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Repreensão do Campanário",
+        "bonusAcerto": 7,
+        "qtdDados": 2,
+        "bonusDano": 4,
+        "tipoDano": "Luz",
+        "alcance": "Distância (12m)",
+        "descricao": "Usada apenas para defender o santuário do Campanário."
+      }
+    ]
+  },
+  {
+    "id": "cod_hp_npc_vaelor",
+    "nome": "Vaelor, o Taça-Seca",
+    "subtitulo": "NPC • Líder informal da Irmandade do Cálice Partido",
+    "tipo": "npc",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Península dos Sinos (Santuário Quebrado do Cálice)",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/vaelor-taca-seca.webp",
+    "nivel": 11,
+    "pvMax": 140,
+    "defesa": 16,
+    "bonusIniciativa": 2,
+    "movimento": "9m",
+    "chroma": 0,
+    "stats": {
+      "VIG": 19,
+      "MEN": 18,
+      "FTD": 18,
+      "FOR": 18,
+      "DES": 15,
+      "INT": 14,
+      "FE": 12,
+      "ARC": 13
+    },
+    "resumo": "O mais respeitado entre os remanescentes de carne do Cálice Partido. Apático e não hostil; guarda crônicas antigas de Camelot.",
+    "descricao": "Sentado diante de um altar rachado sob o vento salgado da Península, segura uma taça de ferro vazia. Fala sem esperança sobre a Noite do Silêncio e sobre o rei que o povo acusou injustamente de fuga.",
+    "lore": "Conduziu o retorno da antiga ordem pré-Árvore após descobrirem a tragédia sob o castelo. Hoje apenas espera em silêncio e orienta quem demonstra respeito sincero à memória de Richard III.",
+    "habilidades": [
+      {
+        "nome": "Receita Social — Lágrima do Cálice Seco",
+        "descricao": "Se ouvido com respeito e sem provocação (especialmente diante de uma relíquia de Richard III), ensina a receita que recupera vigor/estamina e alivia exaustão."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Espada Reta do Cálice",
+        "bonusAcerto": 6,
+        "qtdDados": 2,
+        "bonusDano": 3,
+        "tipoDano": "Cortante",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Só saca a espada se agredido ou se profanarem o santuário."
+      }
+    ]
+  },
+  {
+    "id": "cod_hp_npc_bico_de_ferro",
+    "nome": "Bico-de-Ferro (Garrick)",
+    "subtitulo": "NPC Negociável • Chefe dos Corvos da Bruma",
+    "tipo": "npc",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Bosque dos Juramentos (Acampamento dos Corvos)",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/bico-de-ferro-garrick.webp",
+    "nivel": 11,
+    "pvMax": 170,
+    "defesa": 16,
+    "bonusIniciativa": 5,
+    "movimento": "10,5m",
+    "chroma": 1800,
+    "stats": {
+      "VIG": 18,
+      "MEN": 15,
+      "FTD": 17,
+      "FOR": 16,
+      "DES": 23,
+      "INT": 14,
+      "FE": 8,
+      "ARC": 11
+    },
+    "resumo": "Líder astuto dos Corvos da Bruma. Embora seu bando embosque nas trilhas, negocia em Chroma, vende pistas dos esgotos e ensina receitas.",
+    "descricao": "Ex-batedor marcado por cicatrizes e uma meia-máscara metálica presa sobre o nariz. Prático e ganancioso, prefere arrancar um punhado de Chroma vivo de um Maculado a desperdiçar homens numa luta à toa.",
+    "lore": "Reuniu desertores, contrabandistas e caçadores durante os anos sem lei, dominando as rotas secretas do bosque e o contrabando até a Cidade Baixa.",
+    "habilidades": [
+      {
+        "nome": "Trégua em Chroma & Pistas",
+        "descricao": "Negociável em Chroma: vende informações sobre patrulhas da Lança e o acesso clandestino aos Esgotos da Capital."
+      },
+      {
+        "nome": "Receita Social — Bálsamo de Cinza Calada",
+        "descricao": "Ensina a receita que abafa passos e ruídos (excelente contra Halcyon) caso o grupo feche trégua ou pague suborno em vez de atacar o acampamento."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Lâmina Curva dos Corvos",
+        "bonusAcerto": 7,
+        "qtdDados": 2,
+        "bonusDano": 4,
+        "tipoDano": "Cortante",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Golpe ágil seguido de recuo tático caso seja forçado ao combate."
+      },
+      {
+        "nome": "Besta de Mão dos Corvos",
+        "bonusAcerto": 7,
+        "qtdDados": 1,
+        "bonusDano": 5,
+        "tipoDano": "Perfurante",
+        "alcance": "Distância (12m)",
+        "descricao": "Disparo rápido de surpresa quando uma negociação dá errado."
+      }
+    ],
+    "saque": [
+      "Lâmina Curva dos Corvos",
+      "Besta de Mão dos Corvos",
+      "Capa dos Corvos",
+      "1800 Chroma"
+    ]
+  },
+  {
+    "id": "cod_hp_npc_maculado_prisioneiro",
+    "nome": "Maculado Prisioneiro",
+    "subtitulo": "NPC Opcional • Sobrevivente das Prisões Verticais",
+    "tipo": "npc",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Fortaleza da Coroa Pálida (Prisões Verticais — Cela 11)",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/maculado-prisioneiro.webp",
+    "nivel": 8,
+    "pvMax": 65,
+    "defesa": 12,
+    "bonusIniciativa": 2,
+    "movimento": "9m",
+    "chroma": 0,
+    "stats": {
+      "VIG": 13,
+      "MEN": 14,
+      "FTD": 13,
+      "FOR": 11,
+      "DES": 14,
+      "INT": 12,
+      "FE": 10,
+      "ARC": 13
+    },
+    "resumo": "Maculado lúcido mas ferido, mantido em interrogatório nas Prisões Verticais. Se libertado, entrega Chroma, dá pistas do subsolo e foge para a Távola.",
+    "descricao": "Acorrentado em uma das celas suspensas da ala leste da Fortaleza, ainda mantém a lucidez apesar dos ferimentos. Observou o terror silencioso dos carcereiros diante do corredor abaixo da ala oeste.",
+    "lore": "Capturado perto da Cidadela enquanto buscava rotas de fuga. Mantido vivo por Sor Kaelen na tentativa de descobrir a localização exata da nova Sede da Távola Redonda.",
+    "habilidades": [
+      {
+        "nome": "Gratidão do Sobrevivente",
+        "descricao": "Se libertado, entrega uma reserva de Chroma (500 Chroma), alerta sobre o medo dos guardas diante da escadaria selada inferior e consegue fugir em segurança para a Távola Redonda."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Golpe Desarmado",
+        "bonusAcerto": 2,
+        "qtdDados": 1,
+        "bonusDano": 0,
+        "tipoDano": "Impacto",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Ferido e sem equipamento; evita combate."
+      }
+    ]
+  },
+  {
+    "id": "cod_hp_npc_sor_brev",
+    "nome": "Sor Brev, o Afundado",
+    "subtitulo": "NPC Secreto • Alma de Lama (Cálice Partido)",
+    "tipo": "npc",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Pântano Afundado (Área Secreta — Ilhota central)",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/sor-brev-afundado.webp",
+    "nivel": 10,
+    "pvMax": 120,
+    "defesa": 13,
+    "bonusIniciativa": 0,
+    "movimento": "4,5m",
+    "chroma": 0,
+    "stats": {
+      "VIG": 18,
+      "MEN": 16,
+      "FTD": 18,
+      "FOR": 16,
+      "DES": 6,
+      "INT": 12,
+      "FE": 10,
+      "ARC": 16
+    },
+    "resumo": "Antigo lanceiro da guarda pessoal de Richard III cuja consciência restou presa na lama sob uma couraça rachada. Recua se ver fogo.",
+    "descricao": "Emerge apenas até o peito para fora da lama negra sobre uma pedra inclinada. Pelas frestas do elmo não há ossos nem olhos — apenas barro escuro que respira num ritmo cansado. Se o grupo se aproximar com tochas ou fogo aceso, afunda no lodo até desaparecer.",
+    "lore": "Um dos raros sobreviventes de alma da antiga guarda real que perderam o corpo na Noite do Silêncio. Murmura em fragmentos tristes sobre 'um rei que quebrou o próprio juramento para quebrar algo maior'.",
+    "resistencias": [
+      "Impacto",
+      "Perfurante",
+      "Veneno"
+    ],
+    "fraquezas": [
+      "Fogo"
+    ],
+    "habilidades": [
+      {
+        "nome": "Aversão ao Fogo",
+        "descricao": "Não hostil por padrão. Recua para dentro do lodo e encerra o diálogo se qualquer tocha ou chama estiver acesa por perto."
+      },
+      {
+        "nome": "Receita Social — Elixir de Barro Vivo",
+        "descricao": "Aproximando-se sem fogo e entregando água limpa ou o Brasão Intacto de Richard III, ensina a receita (proteção contra veneno e corrosão) e troca relíquias antigas por Chroma."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Lança de Barro Seco",
+        "bonusAcerto": 5,
+        "qtdDados": 1,
+        "bonusDano": 4,
+        "tipoDano": "Impacto",
+        "alcance": "Corpo a corpo (3m)",
+        "descricao": "Apenas se atacado diretamente; prefere submergir e sumir no brejo."
+      }
+    ]
+  },
+  {
+    "id": "cod_hp_npc_voz_de_barro",
+    "nome": "Voz-de-Barro",
+    "subtitulo": "NPC Secreto • Alma de Lama nos Esgotos da Capital",
+    "tipo": "npc",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Esgotos da Capital (Área Secreta — Galeria silenciosa)",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/voz-de-barro.webp",
+    "nivel": 10,
+    "pvMax": 110,
+    "defesa": 12,
+    "bonusIniciativa": 0,
+    "movimento": "4,5m",
+    "chroma": 0,
+    "stats": {
+      "VIG": 16,
+      "MEN": 18,
+      "FTD": 16,
+      "FOR": 12,
+      "DES": 7,
+      "INT": 14,
+      "FE": 10,
+      "ARC": 17
+    },
+    "resumo": "Massa quase humana envolta em manto encharcado nas galerias silenciosas sob a Capital. Revela o desvio de Halcyon e o segredo da tranca do porão.",
+    "descricao": "Escondida num remanso de água parada longe do som doloroso dos sinos da superfície, treme devagar quando ouve passos acima. Como outras Almas de Lama, recua para a água turva diante de qualquer chama aberta.",
+    "lore": "Alma desgarrada da velha guarda que fugiu do barulho da superfície. Guardou a última pista decisiva para quem ousa enfrentar o trono: 'A tranca do porão respira junto com o regente.'",
+    "resistencias": [
+      "Impacto",
+      "Veneno"
+    ],
+    "fraquezas": [
+      "Fogo"
+    ],
+    "habilidades": [
+      {
+        "nome": "Rota Secreta & Gancho do Porão",
+        "descricao": "Se abordada com calma e sem fogo, aponta a escadaria enferrujada que sai atrás da Praça do Édito (contornando Halcyon) e revela a ligação entre Cadmus e a porta selada da Fortaleza."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Onda de Lodo",
+        "bonusAcerto": 4,
+        "qtdDados": 1,
+        "bonusDano": 2,
+        "tipoDano": "Impacto",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Não luta; se agredida, dissolve-se no canal subterrâneo e foge."
+      }
+    ]
+  },
+  {
+    "id": "cod_hp_npc_bramwell",
+    "nome": "Bramwell de Cinza-Alta",
+    "subtitulo": "NPC Comerciante • Ex-Aristocrata na Sede da Távola Redonda",
+    "tipo": "npc",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Sede da Távola Redonda (Fixo — Alcova Oeste)",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/bramwell-cinza-alta.webp",
+    "nivel": 5,
+    "pvMax": 60,
+    "defesa": 12,
+    "bonusIniciativa": 1,
+    "movimento": "9m",
+    "chroma": 0,
+    "stats": {
+      "VIG": 11,
+      "MEN": 16,
+      "FTD": 11,
+      "FOR": 10,
+      "DES": 11,
+      "INT": 15,
+      "FE": 9,
+      "ARC": 10
+    },
+    "resumo": "Antigo intendente aristocrata que garantiu abrigo na Távola com seus estoques de aço. Vende armas, escudos, armaduras iniciais e compra relíquias em Chroma.",
+    "descricao": "Mantém modos educados e contabilidade impecável mesmo numa barraca improvisada sob a terra. Organiza lâminas, cotas de malha e suprimentos básicos com orgulho silencioso.",
+    "lore": "Perdeu terras, títulos e família durante as décadas sem rei. Encontrou na Távola Redonda um último propósito e negocia com os Maculados na única moeda que ainda sustenta o reino: Chroma.",
+    "habilidades": [
+      {
+        "nome": "Comércio da Távola (Chroma)",
+        "descricao": "Vende armas e escudos iniciais confiáveis, armaduras leves e médias, munições, frascos e suprimentos de viagem; compra relíquias e equipamentos excedentes."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Adaga de Defesa",
+        "bonusAcerto": 2,
+        "qtdDados": 1,
+        "bonusDano": 0,
+        "tipoDano": "Perfurante",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Apenas em defesa pessoal."
+      }
+    ]
+  },
+  {
+    "id": "cod_hp_npc_velha_maren",
+    "nome": "Velha Maren",
+    "subtitulo": "NPC Comerciante • Herborista errante na Vila das Raízes",
+    "tipo": "npc",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Vila das Raízes (Cabana intacta perto da Igreja)",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/velha-maren.webp",
+    "nivel": 5,
+    "pvMax": 55,
+    "defesa": 11,
+    "bonusIniciativa": 0,
+    "movimento": "7,5m",
+    "chroma": 0,
+    "stats": {
+      "VIG": 11,
+      "MEN": 16,
+      "FTD": 10,
+      "FOR": 7,
+      "DES": 9,
+      "INT": 18,
+      "FE": 12,
+      "ARC": 11
+    },
+    "resumo": "Boticária sábia de uma guilda errante independente. Vende ervas, frascos vazios e antídotos em Chroma e ensina a Poção de Sangue-Frio.",
+    "descricao": "Cheira a raízes secas, vinagre de ervas e cinza de lareira. Foi a única da vila que não comemorou quando Cadmus tomou o trono, lembrando que 'uma fera de coleira nova não perde os dentes'.",
+    "lore": "Chegou a Camelot antes da Noite do Silêncio pertencendo a uma guilda sem bandeira de boticários errantes. Arrisca a própria cabeça negociando com Maculados em segredo.",
+    "habilidades": [
+      {
+        "nome": "Boticário da Vila (Chroma)",
+        "descricao": "Vende ervas comuns, Frascos Vazios de Lágrima, antídotos básicos, unguentos e poções de cura menores."
+      },
+      {
+        "nome": "Receita Social — Poção de Sangue-Frio",
+        "descricao": "Desbloqueia a receita (cura básica e estanca sangramento) ao comprar itens ou entregar 3 ervas comuns da Vila das Raízes."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Pó Irritante de Ervas",
+        "bonusAcerto": 3,
+        "qtdDados": 1,
+        "bonusDano": 0,
+        "tipoDano": "Veneno",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Afasta agressores aplicando Desvantagem no próximo ataque se falharem em VIG (DT 11)."
+      }
+    ]
+  },
+  {
+    "id": "cod_hp_npc_caspian",
+    "nome": "Caspian, o Sem-Brasão",
+    "subtitulo": "NPC Comerciante • Ex-Aristocrata saqueador de túmulos",
+    "tipo": "npc",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Lago do Espelho Partido (Margem Leste)",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/caspian-sem-brasao.webp",
+    "nivel": 6,
+    "pvMax": 70,
+    "defesa": 13,
+    "bonusIniciativa": 3,
+    "movimento": "9m",
+    "chroma": 0,
+    "stats": {
+      "VIG": 12,
+      "MEN": 16,
+      "FTD": 12,
+      "FOR": 10,
+      "DES": 15,
+      "INT": 14,
+      "FE": 8,
+      "ARC": 12
+    },
+    "resumo": "Nobre falido de casaco de veludo rasgado e baú acorrentado às costas. Vende armas diferenciadas, anéis menores e rumores do Lago e do Pântano.",
+    "descricao": "Fala com pompa exagerada mesmo com as botas cobertas de lama. Carrega um baú pesado cheio de achados de viadutos e estátuas submersas, mantendo distância cuidadosa dos juncos a sudeste.",
+    "lore": "Perdeu o brasão e a fortuna antes mesmo do Decreto Real. Sobreviu saqueando ruínas discretamente para sustentar a pose de riqueza, mas fugiu apavorado quando viu uma couraça erguer-se da lama no Pântano Afundado.",
+    "habilidades": [
+      {
+        "nome": "Estoque do Baú Acorrentado (Chroma)",
+        "descricao": "Vende armas diferenciadas (como Rapieira e Espada Larga), anéis/talismãs menores, itens mágicos simples e pistas valiosas sobre o Wyvern e o Pântano."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Rapieira do Aristocrata Falido",
+        "bonusAcerto": 4,
+        "qtdDados": 1,
+        "bonusDano": 2,
+        "tipoDano": "Perfurante",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Esgrima defensiva para ganhar tempo e correr com o baú."
+      }
+    ]
+  },
+  {
+    "id": "cod_hp_npc_tarek",
+    "nome": "Tarek de Oakhaven",
+    "subtitulo": "NPC Comerciante • Artesão estrangeiro preso em Camelot",
+    "tipo": "npc",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Península dos Sinos (Sob torre de vigia na estrada central)",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/tarek-oakhaven.webp",
+    "nivel": 9,
+    "pvMax": 115,
+    "defesa": 15,
+    "bonusIniciativa": 2,
+    "movimento": "9m",
+    "chroma": 0,
+    "stats": {
+      "VIG": 17,
+      "MEN": 15,
+      "FTD": 18,
+      "FOR": 17,
+      "DES": 14,
+      "INT": 17,
+      "FE": 10,
+      "ARC": 14
+    },
+    "resumo": "Viajante marcado por runas apagadas vindo da lendária vila de Oakhaven. Vende minérios raros, pedras de amolar e pergaminhos de técnicas.",
+    "descricao": "Abriga-se sob uma torre de vigia quebrada perto da costa, afiando lâminas e catalogando minérios costeiros. Sua presença traz um vislumbre das técnicas de forja de além das fronteiras.",
+    "lore": "Veio da célebre vila de artesãos de Oakhaven em busca de ligas antigas, mas ficou preso em Camelot quando os três Sentinelas fecharam todas as estradas e portos.",
+    "habilidades": [
+      {
+        "nome": "Oficina de Oakhaven (Chroma)",
+        "descricao": "Vende minérios raros, pedras de amolar de Oakhaven, equipamentos reforçados e pergaminhos de encantamentos e técnicas marciais."
+      },
+      {
+        "nome": "Receita Social — Lágrima de Ferro Temperado",
+        "descricao": "Ensina a receita (bônus temporário de defesa física/impacto) se receber um veio de minério refinado das cavernas ou da Catacumba Costeira."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Espada de Aço de Oakhaven",
+        "bonusAcerto": 6,
+        "qtdDados": 1,
+        "bonusDano": 5,
+        "tipoDano": "Cortante",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Apenas para se defender de saqueadores ou da Lança."
+      }
+    ]
+  },
+  {
+    "id": "cod_hp_npc_gideon",
+    "nome": "Gideon, o Contador de Ossos",
+    "subtitulo": "NPC Comerciante • Arquivista clandestino do Beco das Lanternas",
+    "tipo": "npc",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Cidade Baixa (Livraria fechada no Beco das Lanternas)",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/gideon-contador-ossos.webp",
+    "nivel": 7,
+    "pvMax": 75,
+    "defesa": 13,
+    "bonusIniciativa": 2,
+    "movimento": "9m",
+    "chroma": 0,
+    "stats": {
+      "VIG": 12,
+      "MEN": 19,
+      "FTD": 11,
+      "FOR": 9,
+      "DES": 13,
+      "INT": 22,
+      "FE": 10,
+      "ARC": 16
+    },
+    "resumo": "Colecionador ligado a uma sociedade secreta de arquivistas. Compra cartas antigas, vende livros raros, chaves e a entrada exata dos Esgotos.",
+    "descricao": "Opera atrás de portas trancadas com barras de ferro no Beco das Lanternas, cercado por pilhas de pergaminhos, ossos catalogados e lanternas abafadas. Sabe mais sobre os segredos da Capital do que deixa transparecer.",
+    "lore": "Os relatórios de Sor Bastien suspeitam de alguém comprando documentos anteriores à Noite do Silêncio e repassando rotas aos Maculados — esse alguém é Gideon.",
+    "habilidades": [
+      {
+        "nome": "Arquivo Clandestino (Chroma)",
+        "descricao": "Compra cartas e registros antigos do Acervo, vende livros raros, chaves menores, itens da Capital e revela o acesso exato para os Esgotos da Capital."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Bastão de Latão do Arquivista",
+        "bonusAcerto": 4,
+        "qtdDados": 1,
+        "bonusDano": 2,
+        "tipoDano": "Impacto",
+        "alcance": "Corpo a corpo (1,5m)",
+        "descricao": "Defesa improvisada; prefere usar rotas de fuga pelos fundos."
+      }
+    ]
+  },
+  {
+    "id": "cod_hp_npc_mascarado_brasa_fria",
+    "nome": "O Mascarado da Brasa Fria",
+    "subtitulo": "NPC Comerciante Raro • Viajante misterioso de acampamento",
+    "tipo": "npc",
+    "chefe": false,
+    "temporadaId": "temp1",
+    "local": "Encontro Raro em Acampamentos (Estrada Real, Bosque dos Juramentos, Península)",
+    "tamanho": "Médio",
+    "tamanhoGrid": 1,
+    "tokenImagem": "assets/tokens/mascarado-brasa-fria.webp",
+    "nivel": 15,
+    "pvMax": 180,
+    "defesa": 17,
+    "bonusIniciativa": 5,
+    "movimento": "10,5m",
+    "chroma": 0,
+    "stats": {
+      "VIG": 20,
+      "MEN": 22,
+      "FTD": 18,
+      "FOR": 14,
+      "DES": 20,
+      "INT": 20,
+      "FE": 14,
+      "ARC": 24
+    },
+    "resumo": "Mercador errante de chapéu largo e lanterna azulada que surge em fogueiras longe da Capital e desaparece antes do amanhecer.",
+    "descricao": "Seu rosto permanece oculto sob uma máscara fria e a aba larga do chapéu. A chama azulada de sua lanterna não produz calor, mas ilumina itens estranhos trazidos de terras muito distantes das muralhas de Camelot.",
+    "lore": "Ninguém sabe como atravessa estradas fechadas sem ser notado pela Lança nem pelos Sentinelas. Negocia apenas em Chroma e deixa fragmentos enigmáticos sobre reinos além do horizonte.",
+    "resistencias": [
+      "Fogo",
+      "Gelo",
+      "Sombrio"
+    ],
+    "habilidades": [
+      {
+        "nome": "Estoque Raro Rotativo (Chroma)",
+        "descricao": "Oferece itens raros rotativos, Lágrimas especiais (como a Lágrima da Brasa Fria), receitas incomuns, amuletos e histórias de terras distantes."
+      },
+      {
+        "nome": "Partida Antes da Alva",
+        "descricao": "Se ameaçado ou quando o amanhecer se aproxima, sua lanterna azulada pisca e ele desaparece na neblina sem deixar rastros."
+      }
+    ],
+    "ataques": [
+      {
+        "nome": "Esfera de Brasa Fria",
+        "bonusAcerto": 8,
+        "qtdDados": 2,
+        "bonusDano": 5,
+        "tipoDano": "Gelo",
+        "alcance": "Distância (12m)",
+        "descricao": "Apenas para deter hostilidade antes de desaparecer na bruma."
+      }
+    ]
+  }
+]
