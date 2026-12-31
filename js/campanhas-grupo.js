@@ -1,14 +1,38 @@
 /* =========================================================
-   N.O.V.A • COROA DE CINZAS — CAMPANHAS: GRUPO & DIÁRIO (v4.4)
+   N.O.V.A • COROA DE CINZAS — CAMPANHAS: GRUPO & DIÁRIO (v5.1)
    Arquivo: js/campanhas-grupo.js
    Depende de: js/campanhas-core.js, js/maculados-lista.js,
-               dados/sistema-config.js, dados/homebrew/pacote-teste.js,
+               dados/sistema-config.js, dados/homebrew/carregador.js,
                dados/classes/registro.js, dados/origens.js
    Exporta: window.NOVA_CAMP_GRUPO
    ========================================================= */
 
 (function () {
   'use strict';
+
+  const LIMITE_MODIFICACOES_PADRAO = 3;
+
+  const ATRIBUTOS_MESTRE = [
+    { id: 'VIG', nome: 'Vigor' },
+    { id: 'MEN', nome: 'Mente' },
+    { id: 'FTD', nome: 'Fortitude' },
+    { id: 'FOR', nome: 'Força' },
+    { id: 'DES', nome: 'Destreza' },
+    { id: 'INT', nome: 'Inteligência' },
+    { id: 'FE', nome: 'Fé' },
+    { id: 'ARC', nome: 'Arcano' }
+  ];
+
+  const STATS_BASE_OFICIAIS_FALLBACK = {
+    barbaro:   { VIG: 14, MEN: 7,  FTD: 15, FOR: 13, DES: 10, INT: 7,  FE: 7,  ARC: 7  },
+    guerreiro: { VIG: 12, MEN: 8,  FTD: 13, FOR: 13, DES: 13, INT: 7,  FE: 7,  ARC: 7  },
+    feiticeiro:{ VIG: 9,  MEN: 13, FTD: 8,  FOR: 7,  DES: 9,  INT: 11, FE: 8,  ARC: 15 },
+    druida:    { VIG: 11, MEN: 11, FTD: 10, FOR: 8,  DES: 9,  INT: 8,  FE: 12, ARC: 11 },
+    mago:      { VIG: 8,  MEN: 14, FTD: 8,  FOR: 7,  DES: 10, INT: 15, FE: 8,  ARC: 10 },
+    sacerdote: { VIG: 10, MEN: 13, FTD: 9,  FOR: 8,  DES: 8,  INT: 8,  FE: 15, ARC: 9  },
+    arqueiro:  { VIG: 10, MEN: 9,  FTD: 12, FOR: 9,  DES: 15, INT: 8,  FE: 8,  ARC: 9  },
+    assassino: { VIG: 9,  MEN: 10, FTD: 10, FOR: 8,  DES: 15, INT: 9,  FE: 7,  ARC: 12 }
+  };
 
   const CATEGORIAS_DIARIO = [
     { id: 'pista', nome: 'Pista' },
@@ -49,17 +73,129 @@
     if (window.NOVA_SISTEMA?.calcularCustoNivel) {
       return window.NOVA_SISTEMA.calcularCustoNivel(nv);
     }
-    return 500;
+    const delta = nv - 1;
+    const bruto = 500 + (200 * delta) + (40 * delta * delta);
+    return Math.round(bruto / 50) * 50;
+  }
+
+  function calcularModStatSeguro(valor) {
+    const v = Number(valor ?? 10);
+    if (window.NOVA_SISTEMA?.calcularTesteStat) {
+      const res = window.NOVA_SISTEMA.calcularTesteStat(v);
+      if (res && Number.isFinite(Number(res.mod))) return Number(res.mod);
+    }
+    if (v >= 10) return Math.floor((v - 10) / 5);
+    if (v >= 8) return -1;
+    return -2;
+  }
+
+  function obterStatsBaseOficiaisClasse(classeId) {
+    const viaApi = window.NOVA_CLASSES?.obterStatsBaseOficiais?.(classeId);
+    if (viaApi && typeof viaApi === 'object') return { ...viaApi };
+    const chave = classeId === 'paladino' ? 'guerreiro' : classeId;
+    if (STATS_BASE_OFICIAIS_FALLBACK[chave]) {
+      return { ...STATS_BASE_OFICIAIS_FALLBACK[chave] };
+    }
+    return null;
+  }
+
+  function coletarBonusModsGrupo(maculado) {
+    const total = {
+      stats: { VIG: 0, MEN: 0, FTD: 0, FOR: 0, DES: 0, INT: 0, FE: 0, ARC: 0 },
+      pv: 0,
+      pm: 0,
+      est: 0,
+      armadura: 0,
+      defesaOutros: 0
+    };
+
+    const inv = Array.isArray(maculado?.inventario) ? maculado.inventario : [];
+    inv.forEach((item) => {
+      if (!item || !item.equipado || !Array.isArray(item.modificacoes)) return;
+      item.modificacoes.forEach((mod) => {
+        if (!mod || typeof mod !== 'object') return;
+        const b = (mod.bonus && typeof mod.bonus === 'object') ? mod.bonus : {};
+        const bStats = (b.stats && typeof b.stats === 'object') ? b.stats : {};
+
+        ATRIBUTOS_MESTRE.forEach(({ id }) => {
+          const valAninhado = Number(bStats[id] || 0);
+          const valPlano = bStats[id] === undefined ? Number(b[id] || 0) : 0;
+          total.stats[id] += valAninhado + valPlano;
+        });
+
+        total.pv += Number(b.pv || 0);
+        total.pm += Number(b.pm || 0);
+        total.est += Number(b.est || 0);
+        total.armadura += Number(b.armadura || 0);
+        total.defesaOutros += Number(b.defesaOutros || 0);
+      });
+    });
+
+    return total;
   }
 
   function calcularResumoGrupo(maculado) {
-    const resumo = window.NOVA_MACULADOS.calcularResumo(maculado);
-    if (!resumo || !resumo.recursos) return resumo;
+    const bruto = window.NOVA_MACULADOS.calcularResumo(maculado);
+    if (!bruto || !bruto.recursos) return bruto;
+
+    const resumo = {
+      ...bruto,
+      stats: { ...(bruto.stats || maculado.stats || {}) },
+      recursos: {
+        ...bruto.recursos,
+        defesaDetalhes: { ...(bruto.recursos.defesaDetalhes || {}) }
+      },
+      extras: { ...(bruto.extras || {}) }
+    };
+
+    const mods = coletarBonusModsGrupo(maculado);
+    const statsBase = maculado.stats || {};
+    const statsSemMods = { ...resumo.stats };
+
+    if (!resumo._modsV51Aplicados) {
+      const desAntes = Number(statsSemMods.DES ?? statsBase.DES ?? 10);
+      const modDesAntes = calcularModStatSeguro(desAntes);
+
+      ATRIBUTOS_MESTRE.forEach(({ id }) => {
+        const valAntes = Number(statsSemMods[id] ?? statsBase[id] ?? 10);
+        resumo.stats[id] = valAntes + Number(mods.stats[id] || 0);
+      });
+
+      const desDepois = Number(resumo.stats.DES ?? desAntes);
+      const modDesDepois = calcularModStatSeguro(desDepois);
+      const deltaDefDes = modDesDepois - modDesAntes;
+
+      const multCarga = maculado.origemId === 'humano' ? 1.25 : 1;
+      const deltaPv = (Number(mods.stats.VIG || 0) * 5) + mods.pv;
+      const deltaPm = (Number(mods.stats.MEN || 0) * 3) + mods.pm;
+      const deltaEst = (Number(mods.stats.FTD || 0) * 3) + mods.est;
+      const deltaCarga = Math.round(Number(mods.stats.FTD || 0) * 5 * multCarga);
+      const deltaDefMods = mods.armadura + mods.defesaOutros;
+
+      resumo.recursos.pvMax = Math.max(1, Number(resumo.recursos.pvMax || 0) + deltaPv);
+      resumo.recursos.pmMax = Math.max(0, Number(resumo.recursos.pmMax || 0) + deltaPm);
+      resumo.recursos.estMax = Math.max(0, Number(resumo.recursos.estMax || 0) + deltaEst);
+      resumo.recursos.cargaMax = Math.max(0, Number(resumo.recursos.cargaMax || 0) + deltaCarga);
+      resumo.recursos.defesa = Number(resumo.recursos.defesa || 10) + deltaDefDes + deltaDefMods;
+      resumo._modsV51Aplicados = true;
+    }
+
     if (maculado.especializacaoId === 'paladino' && !resumo._paladinoPvAplicado) {
       const bonusPctPv = Math.floor(resumo.recursos.pvMax * 0.1);
       resumo.recursos.pvMax += bonusPctPv;
       resumo._paladinoPvAplicado = true;
     }
+
+    const statsDetalhados = {};
+    ATRIBUTOS_MESTRE.forEach(({ id }) => {
+      const base = Number(statsBase[id] ?? 10);
+      const semMods = Number(statsSemMods[id] ?? base);
+      const mod = Number(mods.stats[id] || 0);
+      const equip = semMods - base;
+      statsDetalhados[id] = { base, equip, mod, total: base + equip + mod };
+    });
+    resumo.statsDetalhados = statsDetalhados;
+
     return resumo;
   }
 
@@ -178,6 +314,8 @@
         bonusDano: Number(item.bonusDano || 0),
         bonus: item.bonus ? { ...item.bonus } : {},
         acoesArma: Array.isArray(item.acoesArma) ? JSON.parse(JSON.stringify(item.acoesArma)) : [],
+        limiteModificacoes: Math.max(1, Math.floor(Number(item.limiteModificacoes || LIMITE_MODIFICACOES_PADRAO))),
+        modificacoes: Array.isArray(item.modificacoes) ? JSON.parse(JSON.stringify(item.modificacoes)) : [],
         descricao: item.descricao || '',
         concedidoPorMestre: true
       });
@@ -339,7 +477,320 @@
     });
   }
 
-  /* ---------- Modal Exclusivo do Mestre: Distribuir / Ajustar Chroma (v4.4) ---------- */
+  /* ---------- Modal Exclusivo do Mestre: Editar Stats & Nível Livremente (v5.1) ---------- */
+  function abrirModalEditarStatsMestre(camp, maculadoAlvoId = '') {
+    const core = getCore();
+    if (!core.isMestre(camp)) {
+      window.NOVA?.toast?.('Apenas o Mestre da campanha pode editar Stats manualmente.');
+      return;
+    }
+
+    const membrosValidos = listarMaculadosDaCampanha(camp)
+      .map((x) => x.maculado)
+      .filter(Boolean);
+
+    if (membrosValidos.length === 0) {
+      window.NOVA?.toast?.('Vincule ao menos um Maculado ao grupo antes de editar Stats.');
+      return;
+    }
+
+    let alvoId = membrosValidos.some((m) => m.id === maculadoAlvoId)
+      ? maculadoAlvoId
+      : membrosValidos[0].id;
+
+    let nivelTemp = 1;
+    let statsTemp = {};
+
+    function obterAlvoAtual() {
+      return window.NOVA_MACULADOS?.obterPorId?.(alvoId)
+        || membrosValidos.find((m) => m.id === alvoId)
+        || membrosValidos[0];
+    }
+
+    function carregarRascunhoAlvo() {
+      const mac = obterAlvoAtual();
+      nivelTemp = Math.max(1, Math.floor(Number(mac?.nivel || 1)));
+      statsTemp = {};
+      ATRIBUTOS_MESTRE.forEach(({ id }) => {
+        statsTemp[id] = Math.max(1, Math.floor(Number(mac?.stats?.[id] ?? 10)));
+      });
+    }
+
+    carregarRascunhoAlvo();
+
+    core.abrirModal({
+      titulo: 'Editar Stats & Nível (Mestre)',
+      montarCorpo: (corpo) => {
+        corpo.appendChild(
+          criarEl(
+            'p',
+            'texto-suave',
+            'Exclusivo do Mestre: ajuste livremente o Nível e os 8 Atributos Base do Maculado (jogadores permanecem bloqueados no Criador e na Ficha).'
+          )
+        );
+
+        const grpAlvo = criarEl('div', 'pilha-sm');
+        grpAlvo.appendChild(criarEl('label', '', 'Maculado'));
+        const selAlvo = document.createElement('select');
+        membrosValidos.forEach((m) => {
+          const opt = document.createElement('option');
+          opt.value = m.id;
+          opt.textContent = `${m.nome} — ${resolverClasse(m)} (Nív. ${m.nivel || 1})`;
+          if (m.id === alvoId) opt.selected = true;
+          selAlvo.appendChild(opt);
+        });
+        grpAlvo.appendChild(selAlvo);
+        corpo.appendChild(grpAlvo);
+
+        /* Nível + Soma Total Base + Botão Restaurar 80 pts */
+        const topoLinha = criarEl('div', 'linha-espacada');
+        topoLinha.style.flexWrap = 'wrap';
+        topoLinha.style.gap = '0.5rem';
+
+        const grpNivel = criarEl('div', 'linha');
+        grpNivel.style.alignItems = 'center';
+        grpNivel.style.gap = '0.4rem';
+        grpNivel.appendChild(criarEl('label', '', 'Nível:'));
+        const btnNivelMenos = criarEl('button', 'comb-pv-btn', '−1');
+        btnNivelMenos.type = 'button';
+        const inpNivel = document.createElement('input');
+        inpNivel.type = 'number';
+        inpNivel.min = '1';
+        inpNivel.style.width = '74px';
+        inpNivel.style.textAlign = 'center';
+        const btnNivelMais = criarEl('button', 'comb-pv-btn', '+1');
+        btnNivelMais.type = 'button';
+        grpNivel.appendChild(btnNivelMenos);
+        grpNivel.appendChild(inpNivel);
+        grpNivel.appendChild(btnNivelMais);
+
+        const seloTotalPts = criarEl('span', 'selo selo-dourado', 'Base: 80 pts');
+        const btnRestaurar = criarEl('button', 'btn btn-fantasma btn-compacto', 'Restaurar 80 pts');
+        btnRestaurar.type = 'button';
+        btnRestaurar.title = 'Preenche os 8 campos com a base oficial da classe (sem salvar ainda)';
+
+        topoLinha.appendChild(grpNivel);
+        topoLinha.appendChild(seloTotalPts);
+        topoLinha.appendChild(btnRestaurar);
+        corpo.appendChild(topoLinha);
+
+        /* Grade dos 8 Atributos */
+        const gradeStats = criarEl('div', 'pilha-sm');
+        gradeStats.style.display = 'grid';
+        gradeStats.style.gridTemplateColumns = 'repeat(auto-fit, minmax(150px, 1fr))';
+        gradeStats.style.gap = '0.5rem';
+        corpo.appendChild(gradeStats);
+
+        /* Prévia de impacto em PV/PM/EST/Defesa/Carga */
+        const previaBox = criarEl('div', 'chroma-previa-lista');
+        corpo.appendChild(previaBox);
+
+        /* Opção de acompanhar aumento de máximos nos recursos atuais */
+        const chkAjustarAtuais = document.createElement('input');
+        chkAjustarAtuais.type = 'checkbox';
+        chkAjustarAtuais.checked = true;
+        chkAjustarAtuais.style.width = 'auto';
+
+        const lblAjustar = criarEl('label', 'linha');
+        lblAjustar.style.cursor = 'pointer';
+        lblAjustar.appendChild(chkAjustarAtuais);
+        lblAjustar.appendChild(
+          criarEl('span', 'texto-suave', 'Somar eventuais ganhos de PV/PM/EST máximos nos valores atuais')
+        );
+        corpo.appendChild(lblAjustar);
+
+        function somarTotalBase() {
+          return ATRIBUTOS_MESTRE.reduce((acc, a) => acc + (Number(statsTemp[a.id]) || 0), 0);
+        }
+
+        function simularComRascunho(mac) {
+          const clone = {
+            ...mac,
+            nivel: nivelTemp,
+            stats: { ...(mac.stats || {}), ...statsTemp },
+            recursosAtuais: { ...(mac.recursosAtuais || {}) }
+          };
+          return calcularResumoGrupo(clone);
+        }
+
+        function renderizarPrevia() {
+          const mac = obterAlvoAtual();
+          const antes = calcularResumoGrupo(mac);
+          const depois = simularComRascunho(mac);
+
+          seloTotalPts.textContent = `Base: ${somarTotalBase()} pts`;
+          inpNivel.value = String(nivelTemp);
+
+          const linhas = [
+            { rotulo: 'Vida Máx. (PV)', a: antes.recursos.pvMax, d: depois.recursos.pvMax },
+            { rotulo: 'Mana Máx. (PM)', a: antes.recursos.pmMax, d: depois.recursos.pmMax },
+            { rotulo: 'Estamina (EST)', a: antes.recursos.estMax, d: depois.recursos.estMax },
+            { rotulo: 'Defesa', a: antes.recursos.defesa, d: depois.recursos.defesa },
+            { rotulo: 'Carga Máx.', a: antes.recursos.cargaMax, d: depois.recursos.cargaMax }
+          ];
+
+          previaBox.textContent = '';
+          linhas.forEach((l) => {
+            const diff = l.d - l.a;
+            const row = criarEl('div', 'chroma-previa-item');
+            row.appendChild(criarEl('span', 'texto-suave', l.rotulo));
+            const valStr = diff === 0
+              ? String(l.d)
+              : `${l.a} → ${l.d} (${diff > 0 ? `+${diff}` : diff})`;
+            row.appendChild(criarEl('strong', '', valStr));
+            previaBox.appendChild(row);
+          });
+        }
+
+        function renderizarGradeStats() {
+          const mac = obterAlvoAtual();
+          const resumoSim = simularComRascunho(mac);
+          gradeStats.textContent = '';
+
+          ATRIBUTOS_MESTRE.forEach(({ id, nome }) => {
+            const det = resumoSim.statsDetalhados?.[id] || {
+              base: statsTemp[id],
+              equip: 0,
+              mod: 0,
+              total: statsTemp[id]
+            };
+
+            const card = criarEl('div', 'catalogo-opcao');
+            card.style.flexDirection = 'column';
+            card.style.alignItems = 'stretch';
+            card.style.gap = '0.35rem';
+            card.style.padding = '0.55rem';
+
+            const cab = criarEl('div', 'linha-espacada');
+            cab.appendChild(criarEl('strong', '', `${id} • ${nome}`));
+            if (det.equip !== 0 || det.mod !== 0) {
+              cab.appendChild(criarEl('span', 'selo', `Tot. ${det.total}`));
+            }
+            card.appendChild(cab);
+
+            const ctrls = criarEl('div', 'linha');
+            ctrls.style.gap = '0.3rem';
+
+            const btnMenos = criarEl('button', 'comb-pv-btn', '−1');
+            btnMenos.type = 'button';
+
+            const inp = document.createElement('input');
+            inp.type = 'number';
+            inp.min = '1';
+            inp.value = String(statsTemp[id]);
+            inp.style.flex = '1';
+            inp.style.minWidth = '48px';
+            inp.style.textAlign = 'center';
+            inp.setAttribute('aria-label', `${nome} (${id}) base`);
+
+            const btnMais = criarEl('button', 'comb-pv-btn', '+1');
+            btnMais.type = 'button';
+
+            function atualizarValor(novoVal) {
+              statsTemp[id] = Math.max(1, Math.floor(Number(novoVal) || 1));
+              inp.value = String(statsTemp[id]);
+              renderizarGradeStats();
+              renderizarPrevia();
+            }
+
+            btnMenos.addEventListener('click', () => atualizarValor(statsTemp[id] - 1));
+            btnMais.addEventListener('click', () => atualizarValor(statsTemp[id] + 1));
+            inp.addEventListener('change', () => atualizarValor(inp.value));
+
+            ctrls.appendChild(btnMenos);
+            ctrls.appendChild(inp);
+            ctrls.appendChild(btnMais);
+            card.appendChild(ctrls);
+
+            if (det.equip !== 0 || det.mod !== 0) {
+              const partes = [`Base ${det.base}`];
+              if (det.equip !== 0) partes.push(`Eq ${det.equip > 0 ? `+${det.equip}` : det.equip}`);
+              if (det.mod !== 0) partes.push(`Mod ${det.mod > 0 ? `+${det.mod}` : det.mod}`);
+              card.appendChild(criarEl('span', 'texto-suave', partes.join(' • ')));
+            }
+
+            gradeStats.appendChild(card);
+          });
+        }
+
+        btnNivelMenos.addEventListener('click', () => {
+          nivelTemp = Math.max(1, nivelTemp - 1);
+          renderizarPrevia();
+        });
+        btnNivelMais.addEventListener('click', () => {
+          nivelTemp = Math.max(1, nivelTemp + 1);
+          renderizarPrevia();
+        });
+        inpNivel.addEventListener('change', () => {
+          nivelTemp = Math.max(1, Math.floor(Number(inpNivel.value) || 1));
+          renderizarPrevia();
+        });
+
+        btnRestaurar.addEventListener('click', () => {
+          const mac = obterAlvoAtual();
+          const oficiais = obterStatsBaseOficiaisClasse(mac.classeId);
+          if (!oficiais) {
+            window.NOVA?.toast?.('Tabela oficial da classe não encontrada.');
+            return;
+          }
+          ATRIBUTOS_MESTRE.forEach(({ id }) => {
+            statsTemp[id] = Number(oficiais[id] ?? 10);
+          });
+          renderizarGradeStats();
+          renderizarPrevia();
+          window.NOVA?.toast?.(`Valores base de ${resolverClasse(mac)} (80 pts) carregados no formulário.`);
+        });
+
+        selAlvo.addEventListener('change', () => {
+          alvoId = selAlvo.value;
+          carregarRascunhoAlvo();
+          renderizarGradeStats();
+          renderizarPrevia();
+        });
+
+        const btnSalvar = criarEl('button', 'btn btn-dourado btn-bloco', 'Salvar Stats na Ficha');
+        btnSalvar.type = 'button';
+        btnSalvar.addEventListener('click', () => {
+          const atual = window.NOVA_MACULADOS?.obterPorId?.(alvoId);
+          if (!atual) {
+            window.NOVA?.toast?.('Maculado não encontrado.');
+            return;
+          }
+
+          const antesRec = calcularResumoGrupo(atual).recursos;
+          atual.nivel = Math.max(1, Math.floor(Number(nivelTemp) || 1));
+          atual.stats = { ...(atual.stats || {}) };
+          ATRIBUTOS_MESTRE.forEach(({ id }) => {
+            atual.stats[id] = Math.max(1, Math.floor(Number(statsTemp[id]) || 1));
+          });
+
+          const depoisRec = calcularResumoGrupo(atual).recursos;
+          const somarGanhos = chkAjustarAtuais.checked;
+          const ganhoPv = somarGanhos ? Math.max(0, depoisRec.pvMax - antesRec.pvMax) : 0;
+          const ganhoPm = somarGanhos ? Math.max(0, depoisRec.pmMax - antesRec.pmMax) : 0;
+          const ganhoEst = somarGanhos ? Math.max(0, depoisRec.estMax - antesRec.estMax) : 0;
+
+          atual.recursosAtuais = {
+            pv: Math.max(0, Math.min(depoisRec.pvMax, Number(atual.recursosAtuais?.pv ?? antesRec.pvMax) + ganhoPv)),
+            pm: Math.max(0, Math.min(depoisRec.pmMax, Number(atual.recursosAtuais?.pm ?? antesRec.pmMax) + ganhoPm)),
+            est: Math.max(0, Math.min(depoisRec.estMax, Number(atual.recursosAtuais?.est ?? antesRec.estMax) + ganhoEst))
+          };
+
+          if (window.NOVA_MACULADOS.salvar(atual)) {
+            core.fecharModal();
+            core.renderizarConteudoAba();
+            window.NOVA?.toast?.(`Stats e Nível de "${atual.nome}" atualizados pelo Mestre.`);
+          }
+        });
+
+        corpo.appendChild(btnSalvar);
+        renderizarGradeStats();
+        renderizarPrevia();
+      }
+    });
+  }
+
+  /* ---------- Modal Exclusivo do Mestre: Distribuir / Ajustar Chroma (v4.4 → v5.1) ---------- */
   function abrirModalChroma(camp, maculadoAlvoId = '__todos__') {
     const core = getCore();
     if (!core.isMestre(camp)) {
@@ -673,7 +1124,7 @@
         criarEl(
           'p',
           'texto-suave',
-          'Distribua Chroma ao grupo ou individualmente, conceda relíquias Raras/Ocultas ou restaure o grupo em uma Graça.'
+          'Distribua Chroma, edite Stats/Nível livremente, conceda relíquias Raras/Ocultas ou restaure o grupo em uma Graça.'
         )
       );
 
@@ -681,6 +1132,10 @@
       const btnChroma = criarEl('button', 'btn btn-dourado btn-compacto', 'Distribuir Chroma');
       btnChroma.type = 'button';
       btnChroma.addEventListener('click', () => abrirModalChroma(camp));
+
+      const btnStatsMestre = criarEl('button', 'btn btn-contorno btn-compacto', 'Editar Stats (Mestre)');
+      btnStatsMestre.type = 'button';
+      btnStatsMestre.addEventListener('click', () => abrirModalEditarStatsMestre(camp));
 
       const btnConceder = criarEl('button', 'btn btn-contorno btn-compacto', 'Conceder Raro / Oculto');
       btnConceder.type = 'button';
@@ -691,6 +1146,7 @@
       btnGraca.addEventListener('click', () => descansarGrupoNaGraca(camp));
 
       acoesM.appendChild(btnChroma);
+      acoesM.appendChild(btnStatsMestre);
       acoesM.appendChild(btnConceder);
       acoesM.appendChild(btnGraca);
       painel.appendChild(acoesM);
@@ -846,6 +1302,10 @@
         btnMaisPv.type = 'button';
         btnMaisPv.addEventListener('click', () => ajustarPvRapidoMaculado(maculado.id, 5));
 
+        const btnStats = criarEl('button', 'btn btn-contorno btn-compacto', 'Stats');
+        btnStats.type = 'button';
+        btnStats.addEventListener('click', () => abrirModalEditarStatsMestre(camp, maculado.id));
+
         const btnChromaInd = criarEl('button', 'btn btn-contorno btn-compacto', '+ Chroma');
         btnChromaInd.type = 'button';
         btnChromaInd.addEventListener('click', () => abrirModalChroma(camp, maculado.id));
@@ -864,6 +1324,7 @@
 
         ctrlM.appendChild(btnMenosPv);
         ctrlM.appendChild(btnMaisPv);
+        ctrlM.appendChild(btnStats);
         ctrlM.appendChild(btnChromaInd);
         ctrlM.appendChild(btnItem);
         ctrlM.appendChild(btnDesv);
@@ -1112,6 +1573,7 @@
     renderizarGrupo,
     renderizarDiario,
     abrirModalConcederItem,
-    abrirModalChroma
+    abrirModalChroma,
+    abrirModalEditarStatsMestre
   };
 })();
