@@ -1,14 +1,16 @@
 /* =========================================================
-   N.O.V.A • COROA DE CINZAS — ABAS INTERNAS DA FICHA (v4.3)
+   N.O.V.A • COROA DE CINZAS — ABAS INTERNAS DA FICHA (v5.1)
    Arquivo: js/ficha-abas.js
    Depende de: dados/sistema-config.js, dados/origens.js,
-               dados/acoes-universais.js, dados/homebrew/pacote-teste.js,
+               dados/acoes-universais.js, dados/homebrew/carregador.js,
                js/maculados-lista.js, js/ficha-core.js
    Exporta: window.NOVA_FICHA_ABAS
    ========================================================= */
 
 (function () {
   'use strict';
+
+  const LIMITE_MODIFICACOES_PADRAO = 3;
 
   const ROTULOS_ACAO = {
     acao: 'Ação',
@@ -26,7 +28,17 @@
     escudo: 'Escudo',
     defesaOutros: 'Defesa',
     carga: 'Carga',
-    movimento: 'Mov. (m)'
+    movimento: 'Mov. (m)',
+    bonusAcerto: 'Acerto',
+    bonusDano: 'Dano'
+  };
+
+  const ROTULOS_TIPO_MOD = {
+    runa: 'Runa',
+    cinza_guerra: 'Cinza de Guerra',
+    infusao: 'Infusão',
+    melhoria: 'Melhoria',
+    outro: 'Outro'
   };
 
   const filtros = {
@@ -48,6 +60,22 @@
     return getCore().criarEl(tag, classe, texto);
   }
 
+  function gerarId(prefixo) {
+    if (window.NOVA_MACULADOS && typeof window.NOVA_MACULADOS.gerarId === 'function') {
+      return window.NOVA_MACULADOS.gerarId(prefixo);
+    }
+    return `${prefixo || 'id'}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  }
+
+  function clonarObjeto(obj) {
+    if (!obj || typeof obj !== 'object') return obj;
+    try {
+      return JSON.parse(JSON.stringify(obj));
+    } catch (_err) {
+      return { ...obj };
+    }
+  }
+
   function formatarSigla(attrId) {
     if (!attrId) return '';
     return attrId === 'FE' ? 'FÉ' : attrId;
@@ -55,6 +83,126 @@
 
   function formatarTipoAcao(tipo) {
     return ROTULOS_ACAO[tipo] || tipo || 'Ação';
+  }
+
+  function formatarTipoMod(tipo) {
+    return ROTULOS_TIPO_MOD[tipo] || 'Modificação';
+  }
+
+  function obterLimiteModificacoes(item) {
+    const lim = Number(item?.limiteModificacoes);
+    return Number.isFinite(lim) && lim > 0 ? Math.floor(lim) : LIMITE_MODIFICACOES_PADRAO;
+  }
+
+  function obterModificacoesItem(item) {
+    return Array.isArray(item?.modificacoes) ? item.modificacoes : [];
+  }
+
+  function extrairBonusCombateDireto(obj) {
+    if (!obj || typeof obj !== 'object') return { bonusAcerto: 0, bonusDano: 0 };
+    const b = obj.bonus && typeof obj.bonus === 'object' ? obj.bonus : {};
+    const acerto = Number(obj.bonusAcerto ?? b.bonusAcerto ?? 0) || 0;
+    const dano = Number(obj.bonusDano ?? b.bonusDano ?? 0) || 0;
+    return { bonusAcerto: acerto, bonusDano: dano };
+  }
+
+  function extrairBonusCombateMod(mod) {
+    if (!mod || typeof mod !== 'object') return { bonusAcerto: 0, bonusDano: 0 };
+    const b = mod.bonus && typeof mod.bonus === 'object' ? mod.bonus : {};
+    const acerto = Number(b.bonusAcerto ?? mod.bonusAcerto ?? 0) || 0;
+    const dano = Number(b.bonusDano ?? mod.bonusDano ?? 0) || 0;
+    return { bonusAcerto: acerto, bonusDano: dano };
+  }
+
+  function extrairAcoesArmaComOrigem(item) {
+    const lista = [];
+    if (!item || typeof item !== 'object') return lista;
+
+    if (Array.isArray(item.acoesArma)) {
+      item.acoesArma.forEach((ac) => {
+        if (!ac || !ac.nome) return;
+        lista.push({ ...ac, _origemItem: item.nome, _origemMod: '' });
+      });
+    }
+
+    obterModificacoesItem(item).forEach((mod) => {
+      if (!Array.isArray(mod?.acoesArma)) return;
+      mod.acoesArma.forEach((ac) => {
+        if (!ac || !ac.nome) return;
+        lista.push({ ...ac, _origemItem: item.nome, _origemMod: mod.nome || 'Modificação' });
+      });
+    });
+
+    return lista;
+  }
+
+  function somarBonusStatsDeEquipamentos(inventario) {
+    const equip = {};
+    const mods = {};
+
+    (Array.isArray(inventario) ? inventario : []).forEach((it) => {
+      if (!it || !it.equipado) return;
+
+      const bStats = it.bonus && typeof it.bonus.stats === 'object' ? it.bonus.stats : null;
+      if (bStats) {
+        Object.entries(bStats).forEach(([attr, val]) => {
+          const n = Number(val || 0);
+          if (n) equip[attr] = (equip[attr] || 0) + n;
+        });
+      }
+
+      obterModificacoesItem(it).forEach((mod) => {
+        const mStats = mod?.bonus && typeof mod.bonus.stats === 'object' ? mod.bonus.stats : null;
+        if (!mStats) return;
+        Object.entries(mStats).forEach(([attr, val]) => {
+          const n = Number(val || 0);
+          if (n) mods[attr] = (mods[attr] || 0) + n;
+        });
+      });
+    });
+
+    return { equip, mods };
+  }
+
+  /* Compatível com ficha-core.js v4.x e v5.1 sem dupla contagem */
+  function obterStatsComDetalhes() {
+    const core = getCore();
+    const sistema = getSistema();
+    const m = core.getMaculado();
+    const resumo = core.getResumo() || {};
+    const statsBase = resumo.statsBase || m?.stats || {};
+    const bonusTraco = resumo.bonusTraco || {};
+    const local = somarBonusStatsDeEquipamentos(m?.inventario);
+
+    const coreTemEquip = Boolean(
+      resumo.bonusEquipStats || resumo.bonusStatsEquip || resumo.bonusEquipamentosStats
+    );
+    const coreTemMods = Boolean(
+      resumo.bonusModStats || resumo.bonusStatsMods || resumo.bonusModificacoesStats
+    );
+
+    const bonusEquip = resumo.bonusEquipStats || resumo.bonusStatsEquip || resumo.bonusEquipamentosStats || local.equip;
+    const bonusMods = resumo.bonusModStats || resumo.bonusStatsMods || resumo.bonusModificacoesStats || local.mods;
+
+    const stats = {};
+    (sistema?.ATRIBUTOS || []).forEach((attr) => {
+      const id = attr.id;
+      const base = Number(statsBase[id] ?? 10);
+      const traco = Number(bonusTraco[id] || 0);
+      const eq = Number(bonusEquip[id] || 0);
+      const mod = Number(bonusMods[id] || 0);
+      const valorCore = Number(resumo.stats?.[id] ?? (base + traco));
+
+      if (coreTemEquip || coreTemMods) {
+        stats[id] = valorCore;
+      } else if (valorCore === base + traco && (eq !== 0 || mod !== 0)) {
+        stats[id] = base + traco + eq + mod;
+      } else {
+        stats[id] = valorCore;
+      }
+    });
+
+    return { statsBase, bonusTraco, bonusEquip, bonusMods, stats };
   }
 
   /* Tenta descontar custos no formato "6 PM" ou "5 EST" */
@@ -111,30 +259,120 @@
     return faltando;
   }
 
-  function formatarListaBonus(bonus) {
-    if (!bonus || typeof bonus !== 'object') return [];
+  function formatarListaBonus(bonus, extrasCombate) {
     const lista = [];
-    Object.entries(bonus).forEach(([chave, valor]) => {
+    const b = bonus && typeof bonus === 'object' ? bonus : {};
+
+    if (b.stats && typeof b.stats === 'object') {
+      Object.entries(b.stats).forEach(([attr, valor]) => {
+        const num = Number(valor || 0);
+        if (!num) return;
+        const sinal = num > 0 ? `+${num}` : String(num);
+        lista.push(`${sinal} ${formatarSigla(attr)}`);
+      });
+    }
+
+    const jaTemAcerto = Number(b.bonusAcerto || 0) !== 0;
+    const jaTemDano = Number(b.bonusDano || 0) !== 0;
+
+    Object.entries(b).forEach(([chave, valor]) => {
+      if (chave === 'stats') return;
       const num = Number(valor || 0);
       if (!num) return;
       const sinal = num > 0 ? `+${num}` : String(num);
       const rotulo = ROTULOS_BONUS[chave] || chave;
       lista.push(`${sinal} ${rotulo}`);
     });
+
+    if (extrasCombate && typeof extrasCombate === 'object') {
+      const ac = Number(extrasCombate.bonusAcerto || 0);
+      const dn = Number(extrasCombate.bonusDano || 0);
+      if (ac && !jaTemAcerto) lista.push(`${ac > 0 ? `+${ac}` : ac} Acerto`);
+      if (dn && !jaTemDano) lista.push(`${dn > 0 ? `+${dn}` : dn} Dano`);
+    }
+
     return lista;
   }
 
+  function inferirTipoModDeItem(item) {
+    const sub = String(item?.subtipo || '').toLowerCase();
+    const nome = String(item?.nome || '').toLowerCase();
+    if (sub === 'runa' || nome.includes('runa')) return 'runa';
+    if (sub === 'cinza_guerra' || sub === 'cinza' || nome.includes('cinza')) return 'cinza_guerra';
+    if (sub === 'infusao' || nome.includes('infus')) return 'infusao';
+    return 'melhoria';
+  }
+
+  function converterItemEmModificacao(item, tipoEscolhido) {
+    const snapshot = clonarObjeto(item);
+    snapshot.equipado = false;
+    snapshot.quantidade = 1;
+
+    const bonusOrig = item.bonus && typeof item.bonus === 'object' ? clonarObjeto(item.bonus) : {};
+    const statsObj = {};
+    (getSistema()?.ATRIBUTOS || []).forEach((a) => {
+      const v = Number(bonusOrig.stats?.[a.id] || 0);
+      if (v) statsObj[a.id] = v;
+    });
+
+    const comb = extrairBonusCombateDireto(item);
+    const bonusNorm = {
+      stats: statsObj,
+      pv: Number(bonusOrig.pv || 0),
+      pm: Number(bonusOrig.pm || 0),
+      est: Number(bonusOrig.est || 0),
+      armadura: Number(bonusOrig.armadura || 0),
+      escudo: Number(bonusOrig.escudo || 0),
+      defesaOutros: Number(bonusOrig.defesaOutros || 0),
+      carga: Number(bonusOrig.carga || 0),
+      movimento: Number(bonusOrig.movimento || 0),
+      bonusAcerto: comb.bonusAcerto,
+      bonusDano: comb.bonusDano
+    };
+
+    const acoes = Array.isArray(item.acoesArma) ? clonarObjeto(item.acoesArma) : [];
+
+    return {
+      id: gerarId('mod'),
+      origem: 'mochila',
+      tipo: tipoEscolhido || inferirTipoModDeItem(item),
+      nome: item.nome || 'Modificação',
+      descricao: item.descricao || '',
+      bonus: bonusNorm,
+      acoesArma: acoes,
+      itemOriginal: snapshot
+    };
+  }
+
+  function devolverModParaMochila(mac, mod) {
+    if (!mod || mod.origem !== 'mochila' || !mod.itemOriginal) return false;
+    const inv = Array.isArray(mac.inventario) ? mac.inventario : [];
+    const orig = clonarObjeto(mod.itemOriginal);
+    orig.equipado = false;
+    orig.quantidade = Math.max(1, Number(orig.quantidade || 1));
+
+    const existente = inv.find((x) => x && x.id === orig.id && !x.equipado);
+    if (existente) {
+      existente.quantidade = Number(existente.quantidade || 1) + orig.quantidade;
+    } else {
+      if (inv.some((x) => x && x.id === orig.id)) {
+        orig.id = gerarId('inv');
+      }
+      inv.push(orig);
+    }
+
+    mac.inventario = inv;
+    return true;
+  }
+
   /* =========================================================
-     ABA 1: OS 8 ATRIBUTOS + NOTAS DE DEFESA/PROFICIÊNCIAS
+     ABA 1: OS 8 ATRIBUTOS (BLOQUEADOS P/ JOGADOR) + NOTAS
      ========================================================= */
   function renderizarAbaAtributos(container) {
     const core = getCore();
     const sistema = getSistema();
     const m = core.getMaculado();
-    const resumo = core.getResumo();
-    const statsBase = resumo.statsBase || m.stats || {};
-    const bonusTraco = resumo.bonusTraco || {};
-    const stats = resumo.stats || statsBase;
+    const { statsBase, bonusTraco, bonusEquip, bonusMods, stats } = obterStatsComDetalhes();
 
     const somaBase = Object.values(statsBase).reduce((acc, n) => acc + Number(n || 0), 0);
     const somaEfetiva = Object.values(stats).reduce((acc, n) => acc + Number(n || 0), 0);
@@ -142,18 +380,38 @@
     const cab = criarEl('div', 'linha-espacada');
     const tit = criarEl('div', '');
     tit.appendChild(criarEl('h2', '', 'Atributos (8 Stats)'));
-    const infoSoma = somaEfetiva > somaBase
-      ? `Base: ${somaBase} pts • Efetivo c/ Traço: ${somaEfetiva} pts • Toque em Teste ou Poder.`
-      : `Soma atual: ${somaBase} pts • Toque em Teste ou Poder para rolar.`;
+    const infoSoma = somaEfetiva !== somaBase
+      ? `Base: ${somaBase} pts • Efetivo total: ${somaEfetiva} pts • Toque em Teste ou Poder.`
+      : `Base fixa: ${somaBase} pts • Toque em Teste ou Poder para rolar.`;
     tit.appendChild(criarEl('p', 'texto-suave', infoSoma));
     cab.appendChild(tit);
+
+    if (typeof core.abrirModalSubirNivel === 'function') {
+      const btnSubir = criarEl('button', 'btn btn-dourado btn-compacto', 'Subir de Nível');
+      btnSubir.type = 'button';
+      btnSubir.addEventListener('click', () => core.abrirModalSubirNivel());
+      cab.appendChild(btnSubir);
+    }
     container.appendChild(cab);
+
+    const avisoTrava = criarEl('div', 'ficha-aviso-trava');
+    avisoTrava.appendChild(criarEl('span', 'selo selo-dourado', 'Edição Bloqueada'));
+    avisoTrava.appendChild(
+      criarEl(
+        'span',
+        'texto-suave',
+        'Os 8 atributos evoluem ao Subir de Nível (Chroma) ou por equipamentos, relíquias e modificações equipadas.'
+      )
+    );
+    container.appendChild(avisoTrava);
 
     const grid = criarEl('div', 'ficha-stats-grid');
 
     sistema.ATRIBUTOS.forEach((attr) => {
       const valorBase = Number(statsBase[attr.id] ?? 10);
-      const bonusAttr = Number(bonusTraco[attr.id] || 0);
+      const bTraco = Number(bonusTraco[attr.id] || 0);
+      const bEquip = Number(bonusEquip[attr.id] || 0);
+      const bMods = Number(bonusMods[attr.id] || 0);
       const valorEfetivo = Number(stats[attr.id] ?? valorBase);
       const teste = sistema.calcularTesteStat(valorEfetivo);
       const dano = sistema.calcularEscalaDano(valorEfetivo);
@@ -165,37 +423,27 @@
       topo.appendChild(criarEl('span', 'ficha-stat-nome', attr.nome));
       card.appendChild(topo);
 
-      const ctrl = criarEl('div', 'ficha-stat-controle');
-      const btnMenos = criarEl('button', 'ficha-stat-btn', '−');
-      btnMenos.type = 'button';
-      btnMenos.setAttribute('aria-label', `Diminuir ${attr.nome}`);
-      btnMenos.addEventListener('click', () => {
-        core.salvarEAtualizar((mac) => {
-          mac.stats = { ...mac.stats, [attr.id]: Math.max(1, valorBase - 1) };
+      const valorLinha = criarEl('div', 'ficha-stat-valor-travado');
+      valorLinha.appendChild(criarEl('span', 'ficha-stat-num', String(valorEfetivo)));
+      valorLinha.appendChild(criarEl('span', 'ficha-stat-badge-fixo', 'Fixo'));
+      card.appendChild(valorLinha);
+
+      /* Separação clara: Base + Traço + Equip./Relíquias + Modificações */
+      const partes = [];
+      if (bTraco) partes.push({ cls: '', txt: `${sistema.formatarSinal(bTraco)} Traço` });
+      if (bEquip) partes.push({ cls: 'equip', txt: `${sistema.formatarSinal(bEquip)} Equip.` });
+      if (bMods) partes.push({ cls: 'mods', txt: `${sistema.formatarSinal(bMods)} Mods` });
+
+      const breakdown = criarEl('div', 'ficha-stat-breakdown');
+      if (partes.length > 0) {
+        breakdown.appendChild(criarEl('span', 'ficha-stat-sub base', `Base ${valorBase}`));
+        partes.forEach((p) => {
+          breakdown.appendChild(criarEl('span', `ficha-stat-sub${p.cls ? ` ${p.cls}` : ''}`, p.txt));
         });
-      });
-
-      const num = criarEl('span', 'ficha-stat-num', String(valorEfetivo));
-
-      const btnMais = criarEl('button', 'ficha-stat-btn', '+');
-      btnMais.type = 'button';
-      btnMais.setAttribute('aria-label', `Aumentar ${attr.nome}`);
-      btnMais.addEventListener('click', () => {
-        core.salvarEAtualizar((mac) => {
-          mac.stats = { ...mac.stats, [attr.id]: Math.min(99, valorBase + 1) };
-        });
-      });
-
-      ctrl.appendChild(btnMenos);
-      ctrl.appendChild(num);
-      ctrl.appendChild(btnMais);
-      card.appendChild(ctrl);
-
-      if (bonusAttr > 0) {
-        card.appendChild(
-          criarEl('div', 'ficha-stat-sub', `Base ${valorBase} (+${bonusAttr} Traço)`)
-        );
+      } else {
+        breakdown.appendChild(criarEl('span', 'ficha-stat-sub base', `Base ${valorBase}`));
       }
+      card.appendChild(breakdown);
 
       card.appendChild(
         criarEl('div', 'ficha-stat-escala', `Teste ${sistema.formatarSinal(teste.bonus)} • ${dano.formula}`)
@@ -263,7 +511,7 @@
   function renderizarAbaPericias(container) {
     const core = getCore();
     const sistema = getSistema();
-    const stats = core.getResumo().stats;
+    const { stats } = obterStatsComDetalhes();
 
     container.appendChild(criarEl('h2', '', 'Perícias'));
 
@@ -397,7 +645,7 @@
     const sistema = getSistema();
     const m = core.getMaculado();
     const resumo = core.getResumo();
-    const stats = resumo.stats;
+    const { stats } = obterStatsComDetalhes();
     const posMods = resumo.posicaoMods || {};
 
     if (acao.id === 'trocar_posicao') {
@@ -487,7 +735,6 @@
     topo.appendChild(btnNovoTurno);
     card.appendChild(topo);
 
-    /* Seletor de Posição de Combate */
     const posicoes = window.NOVA_ACOES
       ? window.NOVA_ACOES.listarPosicoes()
       : [
@@ -507,7 +754,6 @@
     });
     card.appendChild(posGrid);
 
-    /* Contadores de Ação / Ação Bônus / Reação */
     const ecoGrid = criarEl('div', 'economia-grid');
     [
       { tipo: 'acao', nome: 'Ações', atual: turno.acoesAtuais ?? 1, max: turno.acoesMax ?? 1 },
@@ -604,6 +850,43 @@
     return wrap;
   }
 
+  function criarSubcardAcaoArma(acao) {
+    const origemMod = acao._origemMod || '';
+    const origemItem = acao._origemItem || '';
+    const sub = criarEl('div', `acao-arma-subcard${origemMod ? ' origem-mod' : ''}`);
+    const subTopo = criarEl('div', 'acao-arma-topo');
+
+    const tit = criarEl('div', 'pilha-sm');
+    const linhaTit = criarEl('span', '', `${acao.nome} • ${formatarTipoAcao(acao.tipoAcao)}`);
+    tit.appendChild(linhaTit);
+
+    if (origemMod || origemItem) {
+      const selos = criarEl('div', 'ataque-selos');
+      if (origemMod) {
+        selos.appendChild(criarEl('span', 'selo selo-mod-tipo', `Mod: ${origemMod}`));
+      }
+      if (origemItem && !origemMod) {
+        selos.appendChild(criarEl('span', 'selo', origemItem));
+      } else if (origemItem && acao._exibirItem) {
+        selos.appendChild(criarEl('span', 'selo', origemItem));
+      }
+      tit.appendChild(selos);
+    }
+
+    subTopo.appendChild(tit);
+
+    const btnUsar = criarEl('button', 'btn btn-fantasma btn-compacto', acao.custo || 'Usar');
+    btnUsar.type = 'button';
+    btnUsar.addEventListener('click', () => tentarGastarCusto(acao.custo, acao.nome));
+    subTopo.appendChild(btnUsar);
+
+    sub.appendChild(subTopo);
+    if (acao.descricao) {
+      sub.appendChild(criarEl('p', 'texto-suave', acao.descricao));
+    }
+    return sub;
+  }
+
   function criarCardAtaque({
     nome,
     origemTag,
@@ -616,13 +899,14 @@
     bonusDano,
     qtdDadosFixos,
     descricao,
+    modificacoesAtivas,
     acoesArma,
     onRemover
   }) {
     const core = getCore();
     const sistema = getSistema();
     const resumo = core.getResumo();
-    const stats = resumo.stats;
+    const { stats } = obterStatsComDetalhes();
     const posMods = resumo.posicaoMods || {};
 
     const attrId = atributo || 'FOR';
@@ -650,6 +934,9 @@
     if (alcance) selos.appendChild(criarEl('span', 'selo', alcance));
     if (critico) selos.appendChild(criarEl('span', 'selo', `Crít: ${critico}`));
     if (custo) selos.appendChild(criarEl('span', 'selo', custo));
+    if (Array.isArray(modificacoesAtivas) && modificacoesAtivas.length > 0) {
+      selos.appendChild(criarEl('span', 'selo selo-mod-tipo', `${modificacoesAtivas.length} Mod(s)`));
+    }
     if (posMods.acerto || posMods.dano) {
       const txtPos = `Posição: ${sistema.formatarSinal(posMods.acerto || 0)} Ac${posMods.dano ? ` / ${sistema.formatarSinal(posMods.dano)} Dano` : ''}`;
       selos.appendChild(criarEl('span', 'selo selo-dourado', txtPos));
@@ -665,6 +952,16 @@
       topo.appendChild(btnDel);
     }
     card.appendChild(topo);
+
+    if (Array.isArray(modificacoesAtivas) && modificacoesAtivas.length > 0) {
+      const modsResumo = criarEl('div', 'ataque-mods-resumo');
+      modificacoesAtivas.forEach((mod) => {
+        const bList = formatarListaBonus(mod.bonus);
+        const rotulo = bList.length > 0 ? `${mod.nome} (${bList.join(', ')})` : mod.nome;
+        modsResumo.appendChild(criarEl('span', 'pilula-mod-combate', rotulo));
+      });
+      card.appendChild(modsResumo);
+    }
 
     if (descricao) {
       card.appendChild(criarEl('p', 'texto-suave', descricao));
@@ -703,27 +1000,10 @@
 
     if (Array.isArray(acoesArma) && acoesArma.length > 0) {
       const listaAcoes = criarEl('div', 'acoes-arma-lista');
-      listaAcoes.appendChild(criarEl('span', 'texto-suave', 'Ações de Arma:'));
-
+      listaAcoes.appendChild(criarEl('span', 'texto-suave', 'Ações de Arma & Modificações:'));
       acoesArma.forEach((acao) => {
-        const sub = criarEl('div', 'acao-arma-subcard');
-        const subTopo = criarEl('div', 'acao-arma-topo');
-        subTopo.appendChild(
-          criarEl('span', '', `${acao.nome} • ${formatarTipoAcao(acao.tipoAcao)}`)
-        );
-
-        const btnUsar = criarEl('button', 'btn btn-fantasma btn-compacto', acao.custo || 'Usar');
-        btnUsar.type = 'button';
-        btnUsar.addEventListener('click', () => tentarGastarCusto(acao.custo, acao.nome));
-        subTopo.appendChild(btnUsar);
-
-        sub.appendChild(subTopo);
-        if (acao.descricao) {
-          sub.appendChild(criarEl('p', 'texto-suave', acao.descricao));
-        }
-        listaAcoes.appendChild(sub);
+        listaAcoes.appendChild(criarSubcardAcaoArma(acao));
       });
-
       card.appendChild(listaAcoes);
     }
 
@@ -812,7 +1092,7 @@
           core.salvarEAtualizar((mac) => {
             const lista = Array.isArray(mac.ataques) ? mac.ataques : [];
             lista.push({
-              id: window.NOVA_MACULADOS.gerarId('atk'),
+              id: gerarId('atk'),
               nome,
               atributo: selAttr.value,
               tipoDano: inpTipoDano.value.trim(),
@@ -838,7 +1118,7 @@
     const sistema = getSistema();
     const m = core.getMaculado();
     const resumo = core.getResumo();
-    const stats = resumo.stats;
+    const { stats } = obterStatsComDetalhes();
     const posMods = resumo.posicaoMods || {};
 
     const cab = criarEl('div', 'linha-espacada');
@@ -919,14 +1199,47 @@
     defAcoes.appendChild(btnEsq);
     container.appendChild(defAcoes);
 
-    /* 4. Armas Equipadas + Ataques Manuais */
+    /* 4. Armas Equipadas, Modificações Ativas & Ataques Manuais */
     const lista = criarEl('div', 'lista-cards-ficha');
+    const inventario = Array.isArray(m.inventario) ? m.inventario : [];
 
-    const armasEquipadas = (m.inventario || []).filter(
-      (it) => it && it.equipado && (it.subtipo === 'arma' || it.escalaAtributo)
-    );
+    const ehArma = (it) => Boolean(it && (it.subtipo === 'arma' || it.escalaAtributo));
+    const armasEquipadas = inventario.filter((it) => it && it.equipado && ehArma(it));
+    const outrosEquipados = inventario.filter((it) => it && it.equipado && !ehArma(it));
+
+    /* Bônus globais de Acerto/Dano e Ações de Arma vindos de amuletos, armaduras, escudos e suas modificações */
+    let bonusAcertoGlobal = 0;
+    let bonusDanoGlobal = 0;
+    const acoesExtrasEquip = [];
+
+    outrosEquipados.forEach((eq) => {
+      const combItem = extrairBonusCombateDireto(eq);
+      bonusAcertoGlobal += combItem.bonusAcerto;
+      bonusDanoGlobal += combItem.bonusDano;
+
+      obterModificacoesItem(eq).forEach((mod) => {
+        const combMod = extrairBonusCombateMod(mod);
+        bonusAcertoGlobal += combMod.bonusAcerto;
+        bonusDanoGlobal += combMod.bonusDano;
+      });
+
+      extrairAcoesArmaComOrigem(eq).forEach((ac) => {
+        acoesExtrasEquip.push({ ...ac, _exibirItem: true });
+      });
+    });
 
     armasEquipadas.forEach((arma) => {
+      const modsArma = obterModificacoesItem(arma);
+      const combArma = extrairBonusCombateDireto(arma);
+      let modAcertoMods = 0;
+      let modDanoMods = 0;
+
+      modsArma.forEach((mod) => {
+        const c = extrairBonusCombateMod(mod);
+        modAcertoMods += c.bonusAcerto;
+        modDanoMods += c.bonusDano;
+      });
+
       lista.appendChild(criarCardAtaque({
         nome: arma.nome,
         origemTag: 'Equipado',
@@ -935,10 +1248,11 @@
         critico: arma.critico,
         tipoDano: arma.tipoDano,
         custo: arma.custo,
-        bonusAcerto: arma.bonusAcerto || 0,
-        bonusDano: arma.bonusDano || 0,
+        bonusAcerto: combArma.bonusAcerto + modAcertoMods + bonusAcertoGlobal,
+        bonusDano: combArma.bonusDano + modDanoMods + bonusDanoGlobal,
         descricao: arma.descricao,
-        acoesArma: arma.acoesArma || []
+        modificacoesAtivas: modsArma,
+        acoesArma: extrairAcoesArmaComOrigem(arma)
       }));
     });
 
@@ -951,8 +1265,8 @@
         critico: atk.critico,
         tipoDano: atk.tipoDano,
         custo: atk.custo,
-        bonusAcerto: atk.bonusAcerto || 0,
-        bonusDano: atk.bonusDano || 0,
+        bonusAcerto: Number(atk.bonusAcerto || 0) + bonusAcertoGlobal,
+        bonusDano: Number(atk.bonusDano || 0) + bonusDanoGlobal,
         descricao: atk.descricao,
         onRemover: () => {
           core.salvarEAtualizar((mac) => {
@@ -961,6 +1275,17 @@
         }
       }));
     });
+
+    if (acoesExtrasEquip.length > 0) {
+      const cardExtras = criarEl('article', 'ataque-card');
+      cardExtras.appendChild(criarEl('div', 'ataque-nome', 'Ações de Equipamentos & Modificações'));
+      const listaAcoes = criarEl('div', 'acoes-arma-lista');
+      acoesExtrasEquip.forEach((ac) => {
+        listaAcoes.appendChild(criarSubcardAcaoArma(ac));
+      });
+      cardExtras.appendChild(listaAcoes);
+      lista.appendChild(cardExtras);
+    }
 
     if (lista.children.length === 0) {
       const vazio = criarEl('div', 'estado-vazio pilha-sm');
@@ -1067,7 +1392,6 @@
         )
       );
 
-      /* Se ficha antiga não tinha linhagemId, permite escolher */
       if (!m.linhagemElementalId) {
         const chipsLin = criarEl('div', 'modo-chips');
         (origensApi.LINHAGENS_ARISTOCRATA || []).forEach((lin) => {
@@ -1262,7 +1586,7 @@
                 : 'habilidades';
               const arr = Array.isArray(mac[destino]) ? mac[destino] : [];
               arr.push({
-                id: window.NOVA_MACULADOS.gerarId(destino === 'gracas' ? 'grc' : 'hab'),
+                id: gerarId(destino === 'gracas' ? 'grc' : 'hab'),
                 refId: item.id,
                 nome: item.nome,
                 fonte: destino === 'gracas' ? 'graca' : 'homebrew',
@@ -1371,7 +1695,7 @@
           core.salvarEAtualizar((mac) => {
             const arr = Array.isArray(mac[destino]) ? mac[destino] : [];
             arr.push({
-              id: window.NOVA_MACULADOS.gerarId(destino === 'gracas' ? 'grc' : 'hab'),
+              id: gerarId(destino === 'gracas' ? 'grc' : 'hab'),
               nome,
               fonte: destino === 'gracas' ? 'graca' : 'extra',
               tipoAcao: selAcao.value,
@@ -1393,7 +1717,7 @@
     const core = getCore();
     const sistema = getSistema();
     const m = core.getMaculado();
-    const stats = core.getResumo().stats;
+    const { stats } = obterStatsComDetalhes();
 
     const cab = criarEl('div', 'linha-espacada');
     cab.appendChild(criarEl('h2', '', 'Habilidades & Graças'));
@@ -1412,17 +1736,15 @@
     cab.appendChild(acoesTopo);
     container.appendChild(cab);
 
-    /* Painel Exclusivo da Origem (Elfo / Humano / Aristocrata / Pigmeu) */
     const painelOrigem = criarPainelEvolucaoOrigem();
     if (painelOrigem) {
       container.appendChild(painelOrigem);
     }
 
-    /* Filtros por Origem */
     const filtrosWrap = criarEl('div', 'hab-filtros');
     [
       { id: 'todas', nome: 'Todas' },
-      { id: 'classe', nome: 'Classe' },
+      { id: 'classe', nome: 'Classe / Espec.' },
       { id: 'origem', nome: 'Origem' },
       { id: 'graca', nome: 'Magias / Graças' },
       { id: 'extra', nome: 'Extras / Homebrew' }
@@ -1444,6 +1766,9 @@
 
     const filtradas = combinadas.filter((item) => {
       if (filtros.habFonte === 'todas') return true;
+      if (filtros.habFonte === 'classe') {
+        return item._fonteNorm === 'classe' || item._fonteNorm === 'especializacao';
+      }
       if (filtros.habFonte === 'extra') {
         return item._fonteNorm === 'extra' || item._fonteNorm === 'homebrew';
       }
@@ -1468,6 +1793,7 @@
       const selos = criarEl('div', 'ataque-selos');
       const rotuloFonte = {
         classe: 'Classe',
+        especializacao: 'Especialização',
         origem: 'Origem',
         graca: 'Magia / Graça',
         homebrew: 'Homebrew',
@@ -1554,8 +1880,446 @@
   }
 
   /* =========================================================
-     ABA 5: INVENTÁRIO (PACOTE DE TESTE + EQUIPAR + PESO)
+     ABA 5: INVENTÁRIO + MODIFICAÇÕES DE EQUIPAMENTO (3 SLOTS)
      ========================================================= */
+  function abrirModalAdicionarModificacao(itemAlvoId) {
+    const core = getCore();
+    const sistema = getSistema();
+    const m = core.getMaculado();
+    const inventario = Array.isArray(m?.inventario) ? m.inventario : [];
+    const itemAlvo = inventario.find((x) => x && x.id === itemAlvoId);
+    if (!itemAlvo) return;
+
+    const limite = obterLimiteModificacoes(itemAlvo);
+    const modsAtuais = obterModificacoesItem(itemAlvo);
+    if (modsAtuais.length >= limite) {
+      window.NOVA?.toast?.(`"${itemAlvo.nome}" já atingiu o limite de ${limite} modificações.`);
+      return;
+    }
+
+    const elegiveisMochila = inventario.filter(
+      (x) =>
+        x &&
+        x.id !== itemAlvo.id &&
+        !x.equipado &&
+        obterModificacoesItem(x).length === 0
+    );
+
+    let abaModal = elegiveisMochila.length > 0 ? 'mochila' : 'manual';
+    let filtroMochila = '';
+
+    core.abrirModal({
+      titulo: `Modificação • ${itemAlvo.nome} (${modsAtuais.length}/${limite})`,
+      montarCorpo: (corpo) => {
+        const tabsWrap = criarEl('div', 'mod-modal-tabs');
+        const btnTabMochila = criarEl(
+          'button',
+          `mod-modal-tab${abaModal === 'mochila' ? ' ativa' : ''}`,
+          `Da Mochila (${elegiveisMochila.length})`
+        );
+        btnTabMochila.type = 'button';
+
+        const btnTabManual = criarEl(
+          'button',
+          `mod-modal-tab${abaModal === 'manual' ? ' ativa' : ''}`,
+          'Modificador Manual'
+        );
+        btnTabManual.type = 'button';
+
+        tabsWrap.appendChild(btnTabMochila);
+        tabsWrap.appendChild(btnTabManual);
+        corpo.appendChild(tabsWrap);
+
+        const painel = criarEl('div', 'pilha-sm');
+        corpo.appendChild(painel);
+
+        function atualizarAbas() {
+          btnTabMochila.classList.toggle('ativa', abaModal === 'mochila');
+          btnTabManual.classList.toggle('ativa', abaModal === 'manual');
+          painel.textContent = '';
+
+          if (abaModal === 'mochila') {
+            montarAbaMochila();
+          } else {
+            montarAbaManual();
+          }
+        }
+
+        btnTabMochila.addEventListener('click', () => {
+          abaModal = 'mochila';
+          atualizarAbas();
+        });
+
+        btnTabManual.addEventListener('click', () => {
+          abaModal = 'manual';
+          atualizarAbas();
+        });
+
+        function montarAbaMochila() {
+          painel.appendChild(
+            criarEl(
+              'p',
+              'texto-suave',
+              'Escolha um item já presente na sua mochila (não equipado). Ao acoplar, ele sai da mochila e ocupa 1 slot; ao remover, volta intacto.'
+            )
+          );
+
+          if (elegiveisMochila.length === 0) {
+            const vazio = criarEl('div', 'estado-vazio pilha-sm');
+            vazio.appendChild(
+              criarEl(
+                'p',
+                '',
+                'Nenhum item disponível na mochila para acoplar. Desequipe uma runa/cinza ou crie um Modificador Manual.'
+              )
+            );
+            const btnIrManual = criarEl('button', 'btn btn-dourado btn-compacto', 'Ir para Modificador Manual');
+            btnIrManual.type = 'button';
+            btnIrManual.addEventListener('click', () => {
+              abaModal = 'manual';
+              atualizarAbas();
+            });
+            vazio.appendChild(btnIrManual);
+            painel.appendChild(vazio);
+            return;
+          }
+
+          const listaWrap = criarEl('div', 'pilha-sm');
+
+          if (elegiveisMochila.length > 4) {
+            const inpBusca = document.createElement('input');
+            inpBusca.type = 'search';
+            inpBusca.placeholder = 'Filtrar item da mochila...';
+            inpBusca.value = filtroMochila;
+            inpBusca.addEventListener('input', () => {
+              filtroMochila = inpBusca.value;
+              desenharItensMochila();
+            });
+            painel.appendChild(inpBusca);
+          }
+
+          painel.appendChild(listaWrap);
+
+          function desenharItensMochila() {
+            listaWrap.textContent = '';
+            const termo = filtroMochila.trim().toLowerCase();
+            const filtrados = elegiveisMochila.filter((it) => {
+              if (!termo) return true;
+              return `${it.nome} ${it.subtipo || ''} ${it.descricao || ''}`.toLowerCase().includes(termo);
+            });
+
+            if (filtrados.length === 0) {
+              listaWrap.appendChild(criarEl('div', 'estado-vazio', 'Nenhum item corresponde ao filtro.'));
+              return;
+            }
+
+            filtrados.forEach((cand) => {
+              const box = criarEl('div', 'catalogo-opcao');
+              const info = criarEl('div', 'pilha-sm');
+              info.style.flex = '1';
+
+              const titLinha = criarEl('div', 'linha');
+              titLinha.appendChild(criarEl('strong', '', cand.nome));
+              if (Number(cand.quantidade || 1) > 1) {
+                titLinha.appendChild(criarEl('span', 'selo', `×${cand.quantidade}`));
+              }
+              info.appendChild(titLinha);
+
+              const bonusTxt = formatarListaBonus(cand.bonus, extrairBonusCombateDireto(cand));
+              const metaPartes = [cand.subtipo || 'item', ...bonusTxt];
+              if (Array.isArray(cand.acoesArma) && cand.acoesArma.length > 0) {
+                metaPartes.push(`${cand.acoesArma.length} Ação(ões) de Arma`);
+              }
+              info.appendChild(criarEl('span', 'texto-suave', metaPartes.join(' • ')));
+              if (cand.descricao) {
+                info.appendChild(criarEl('p', 'texto-suave', cand.descricao));
+              }
+
+              const controlesDir = criarEl('div', 'mod-mochila-acoes');
+              const selTipo = document.createElement('select');
+              selTipo.className = 'mod-tipo-select-compacto';
+              selTipo.setAttribute('aria-label', `Tipo de modificação para ${cand.nome}`);
+              const tipoSugerido = inferirTipoModDeItem(cand);
+              Object.entries(ROTULOS_TIPO_MOD).forEach(([k, rot]) => {
+                const opt = document.createElement('option');
+                opt.value = k;
+                opt.textContent = rot;
+                if (k === tipoSugerido) opt.selected = true;
+                selTipo.appendChild(opt);
+              });
+
+              const btnAcoplar = criarEl('button', 'btn btn-dourado btn-compacto', 'Acoplar');
+              btnAcoplar.type = 'button';
+              btnAcoplar.addEventListener('click', () => {
+                let acoplou = false;
+                core.salvarEAtualizar((mac) => {
+                  const inv = Array.isArray(mac.inventario) ? mac.inventario : [];
+                  const alvo = inv.find((x) => x && x.id === itemAlvoId);
+                  const origemIdx = inv.findIndex((x) => x && x.id === cand.id && !x.equipado);
+                  if (!alvo || origemIdx === -1) return;
+
+                  const lim = obterLimiteModificacoes(alvo);
+                  const mods = obterModificacoesItem(alvo).slice();
+                  if (mods.length >= lim) return;
+
+                  const itemOrigem = inv[origemIdx];
+                  const modNovo = converterItemEmModificacao(itemOrigem, selTipo.value);
+                  mods.push(modNovo);
+                  alvo.limiteModificacoes = lim;
+                  alvo.modificacoes = mods;
+
+                  const qtdAtual = Number(itemOrigem.quantidade || 1);
+                  if (qtdAtual > 1) {
+                    itemOrigem.quantidade = qtdAtual - 1;
+                  } else {
+                    inv.splice(origemIdx, 1);
+                  }
+                  mac.inventario = inv;
+                  acoplou = true;
+                }, {
+                  mensagemToast: `"${cand.nome}" acoplado em "${itemAlvo.nome}".`
+                });
+                if (acoplou) core.fecharModal();
+              });
+
+              controlesDir.appendChild(selTipo);
+              controlesDir.appendChild(btnAcoplar);
+
+              box.appendChild(info);
+              box.appendChild(controlesDir);
+              listaWrap.appendChild(box);
+            });
+          }
+
+          desenharItensMochila();
+        }
+
+        function montarAbaManual() {
+          painel.appendChild(
+            criarEl(
+              'p',
+              'texto-suave',
+              'Crie um modificador direto neste equipamento (ocupa 1 slot; ao remover, é descartado).'
+            )
+          );
+
+          function campo(rotulo, el) {
+            const g = criarEl('div', 'pilha-sm');
+            g.appendChild(criarEl('label', '', rotulo));
+            g.appendChild(el);
+            return g;
+          }
+
+          const inpNome = document.createElement('input');
+          inpNome.type = 'text';
+          inpNome.placeholder = 'Ex.: Cinza do Corte Sombrio, Runa da Chama...';
+
+          const selTipo = document.createElement('select');
+          Object.entries(ROTULOS_TIPO_MOD).forEach(([id, nome]) => {
+            const opt = document.createElement('option');
+            opt.value = id;
+            opt.textContent = nome;
+            selTipo.appendChild(opt);
+          });
+
+          const txtDesc = document.createElement('textarea');
+          txtDesc.rows = 2;
+          txtDesc.placeholder = 'Efeito narrativo ou regras especiais da modificação...';
+
+          const inpAcerto = document.createElement('input');
+          inpAcerto.type = 'number';
+          inpAcerto.value = '0';
+
+          const inpDano = document.createElement('input');
+          inpDano.type = 'number';
+          inpDano.value = '0';
+
+          const inpPv = document.createElement('input');
+          inpPv.type = 'number';
+          inpPv.value = '0';
+
+          const inpPm = document.createElement('input');
+          inpPm.type = 'number';
+          inpPm.value = '0';
+
+          const inpEst = document.createElement('input');
+          inpEst.type = 'number';
+          inpEst.value = '0';
+
+          const inpArmadura = document.createElement('input');
+          inpArmadura.type = 'number';
+          inpArmadura.value = '0';
+
+          const inpDefesa = document.createElement('input');
+          inpDefesa.type = 'number';
+          inpDefesa.value = '0';
+
+          const inpCarga = document.createElement('input');
+          inpCarga.type = 'number';
+          inpCarga.value = '0';
+
+          const inpMov = document.createElement('input');
+          inpMov.type = 'number';
+          inpMov.value = '0';
+
+          const gTop = criarEl('div', 'modal-grid-2');
+          gTop.appendChild(campo('Nome da Modificação *', inpNome));
+          gTop.appendChild(campo('Tipo', selTipo));
+          painel.appendChild(gTop);
+
+          painel.appendChild(campo('Descrição', txtDesc));
+
+          const gComb = criarEl('div', 'modal-grid-2');
+          gComb.appendChild(campo('Bônus Acerto', inpAcerto));
+          gComb.appendChild(campo('Bônus Dano', inpDano));
+          painel.appendChild(gComb);
+
+          const gRec = criarEl('div', 'modal-grid-3');
+          gRec.appendChild(campo('Bônus PV', inpPv));
+          gRec.appendChild(campo('Bônus PM', inpPm));
+          gRec.appendChild(campo('Bônus EST', inpEst));
+          painel.appendChild(gRec);
+
+          const gDef = criarEl('div', 'modal-grid-3');
+          gDef.appendChild(campo('Armadura', inpArmadura));
+          gDef.appendChild(campo('Defesa Extra', inpDefesa));
+          gDef.appendChild(campo('Carga / Mov.', inpCarga));
+          painel.appendChild(gDef);
+
+          /* Ajuste de Movimento dedicado */
+          const gMov = criarEl('div', 'modal-grid-2');
+          gMov.appendChild(campo('Bônus Mov. (m)', inpMov));
+          gMov.appendChild(criarEl('div', ''));
+          painel.appendChild(gMov);
+
+          /* Bônus nos 8 Stats */
+          const secStats = criarEl('div', 'mod-secao-box');
+          secStats.appendChild(criarEl('label', '', 'Bônus de Atributos (Opcional)'));
+          const statsGrid = criarEl('div', 'mod-stats-grid');
+          const inputsStats = {};
+          (sistema?.ATRIBUTOS || []).forEach((attr) => {
+            const box = criarEl('div', 'mod-stat-campo');
+            box.appendChild(criarEl('span', 'mod-stat-rotulo', attr.sigla));
+            const inp = document.createElement('input');
+            inp.type = 'number';
+            inp.value = '0';
+            inp.setAttribute('aria-label', `Bônus em ${attr.nome}`);
+            inputsStats[attr.id] = inp;
+            box.appendChild(inp);
+            statsGrid.appendChild(box);
+          });
+          secStats.appendChild(statsGrid);
+          painel.appendChild(secStats);
+
+          /* Ação de Arma opcional (ex.: Cinza de Guerra) */
+          const secAcao = criarEl('div', 'mod-secao-box');
+          secAcao.appendChild(criarEl('label', '', 'Ação de Arma Concedida (Opcional — ex.: Cinza de Guerra)'));
+
+          const inpAcaoNome = document.createElement('input');
+          inpAcaoNome.type = 'text';
+          inpAcaoNome.placeholder = 'Ex.: Corte Sombrio (deixe vazio se não concede ação)';
+
+          const selAcaoTipo = document.createElement('select');
+          ['acao', 'acao_bonus', 'reacao', 'passiva'].forEach((t) => {
+            const opt = document.createElement('option');
+            opt.value = t;
+            opt.textContent = formatarTipoAcao(t);
+            selAcaoTipo.appendChild(opt);
+          });
+
+          const inpAcaoCusto = document.createElement('input');
+          inpAcaoCusto.type = 'text';
+          inpAcaoCusto.placeholder = 'Ex.: 6 EST ou 5 PM';
+
+          const txtAcaoDesc = document.createElement('textarea');
+          txtAcaoDesc.rows = 2;
+          txtAcaoDesc.placeholder = 'Descrição do efeito da ação de arma...';
+
+          secAcao.appendChild(campo('Nome da Ação', inpAcaoNome));
+          const gAc = criarEl('div', 'modal-grid-2');
+          gAc.appendChild(campo('Economia', selAcaoTipo));
+          gAc.appendChild(campo('Custo', inpAcaoCusto));
+          secAcao.appendChild(gAc);
+          secAcao.appendChild(campo('Descrição da Ação', txtAcaoDesc));
+          painel.appendChild(secAcao);
+
+          const btnSalvar = criarEl('button', 'btn btn-dourado btn-bloco', 'Adicionar Modificação');
+          btnSalvar.type = 'button';
+          btnSalvar.addEventListener('click', () => {
+            const nome = inpNome.value.trim();
+            if (!nome) {
+              window.NOVA?.toast?.('Informe o nome da modificação.');
+              return;
+            }
+
+            const statsBonus = {};
+            Object.entries(inputsStats).forEach(([attrId, el]) => {
+              const v = Number(el.value) || 0;
+              if (v) statsBonus[attrId] = v;
+            });
+
+            const acoesArma = [];
+            const nomeAcao = inpAcaoNome.value.trim();
+            if (nomeAcao) {
+              acoesArma.push({
+                id: gerarId('act'),
+                nome: nomeAcao,
+                tipoAcao: selAcaoTipo.value,
+                custo: inpAcaoCusto.value.trim() || '0 EST',
+                descricao: txtAcaoDesc.value.trim()
+              });
+            }
+
+            const modNovo = {
+              id: gerarId('mod'),
+              origem: 'manual',
+              tipo: selTipo.value,
+              nome,
+              descricao: txtDesc.value.trim(),
+              bonus: {
+                stats: statsBonus,
+                pv: Number(inpPv.value) || 0,
+                pm: Number(inpPm.value) || 0,
+                est: Number(inpEst.value) || 0,
+                armadura: Number(inpArmadura.value) || 0,
+                escudo: 0,
+                defesaOutros: Number(inpDefesa.value) || 0,
+                carga: Number(inpCarga.value) || 0,
+                movimento: Number(inpMov.value) || 0,
+                bonusAcerto: Number(inpAcerto.value) || 0,
+                bonusDano: Number(inpDano.value) || 0
+              },
+              acoesArma
+            };
+
+            let salvou = false;
+            core.salvarEAtualizar((mac) => {
+              const inv = Array.isArray(mac.inventario) ? mac.inventario : [];
+              const alvo = inv.find((x) => x && x.id === itemAlvoId);
+              if (!alvo) return;
+              const lim = obterLimiteModificacoes(alvo);
+              const mods = obterModificacoesItem(alvo).slice();
+              if (mods.length >= lim) return;
+
+              mods.push(modNovo);
+              alvo.limiteModificacoes = lim;
+              alvo.modificacoes = mods;
+              salvou = true;
+            }, {
+              mensagemToast: `Modificação "${nome}" adicionada em "${itemAlvo.nome}".`
+            });
+
+            if (salvou) core.fecharModal();
+          });
+
+          painel.appendChild(btnSalvar);
+        }
+
+        atualizarAbas();
+      }
+    });
+  }
+
   function abrirModalCatalogoItens() {
     const core = getCore();
     const itensPublicos = (window.NOVA_HOMEBREW_DADOS?.listarPublicos?.(true) || []).filter(
@@ -1588,7 +2352,7 @@
           const meta = [
             item.subtipo || 'item',
             `${item.peso ?? 0} kg`,
-            ...formatarListaBonus(item.bonus)
+            ...formatarListaBonus(item.bonus, extrairBonusCombateDireto(item))
           ].join(' • ');
           info.appendChild(criarEl('span', 'texto-suave', meta));
           if (item.descricao) info.appendChild(criarEl('p', 'texto-suave', item.descricao));
@@ -1599,7 +2363,7 @@
             core.salvarEAtualizar((mac) => {
               const inv = Array.isArray(mac.inventario) ? mac.inventario : [];
               inv.push({
-                id: window.NOVA_MACULADOS.gerarId('inv'),
+                id: gerarId('inv'),
                 refId: item.id,
                 nome: item.nome,
                 subtipo: item.subtipo || 'item',
@@ -1616,8 +2380,10 @@
                 custo: item.custo || '',
                 bonusAcerto: Number(item.bonusAcerto || 0),
                 bonusDano: Number(item.bonusDano || 0),
-                bonus: item.bonus ? { ...item.bonus } : {},
-                acoesArma: Array.isArray(item.acoesArma) ? JSON.parse(JSON.stringify(item.acoesArma)) : [],
+                bonus: item.bonus ? clonarObjeto(item.bonus) : {},
+                acoesArma: Array.isArray(item.acoesArma) ? clonarObjeto(item.acoesArma) : [],
+                limiteModificacoes: LIMITE_MODIFICACOES_PADRAO,
+                modificacoes: [],
                 descricao: item.descricao || ''
               });
               mac.inventario = inv;
@@ -1643,7 +2409,7 @@
       montarCorpo: (corpo) => {
         const inpNome = document.createElement('input');
         inpNome.type = 'text';
-        inpNome.placeholder = 'Ex.: Machado Curto, Corda, Anel de Ferro...';
+        inpNome.placeholder = 'Ex.: Machado Curto, Runa de Fogo, Cinza de Guerra...';
 
         const selSub = document.createElement('select');
         [
@@ -1651,6 +2417,8 @@
           { id: 'armadura', nome: 'Armadura' },
           { id: 'escudo', nome: 'Escudo' },
           { id: 'amuleto', nome: 'Amuleto / Anel' },
+          { id: 'runa', nome: 'Runa / Infusão' },
+          { id: 'cinza_guerra', nome: 'Cinza de Guerra' },
           { id: 'consumivel', nome: 'Consumível' },
           { id: 'item', nome: 'Equipamento / Geral' }
         ].forEach((o) => {
@@ -1691,9 +2459,21 @@
         inpPv.type = 'number';
         inpPv.value = '0';
 
+        const inpPm = document.createElement('input');
+        inpPm.type = 'number';
+        inpPm.value = '0';
+
         const inpEst = document.createElement('input');
         inpEst.type = 'number';
         inpEst.value = '0';
+
+        const inpAcerto = document.createElement('input');
+        inpAcerto.type = 'number';
+        inpAcerto.value = '0';
+
+        const inpDano = document.createElement('input');
+        inpDano.type = 'number';
+        inpDano.value = '0';
 
         const txtDesc = document.createElement('textarea');
         txtDesc.rows = 2;
@@ -1718,12 +2498,18 @@
         g2.appendChild(campo('Quantidade', inpQtd));
         corpo.appendChild(g2);
 
-        const g3 = criarEl('div', 'modal-grid-2');
-        g3.appendChild(campo('Bônus Armadura/Def', inpArmadura));
+        const g3 = criarEl('div', 'modal-grid-3');
+        g3.appendChild(campo('Armadura/Def', inpArmadura));
         g3.appendChild(campo('Bônus PV', inpPv));
+        g3.appendChild(campo('Bônus PM', inpPm));
         corpo.appendChild(g3);
 
-        corpo.appendChild(campo('Bônus EST', inpEst));
+        const g4 = criarEl('div', 'modal-grid-3');
+        g4.appendChild(campo('Bônus EST', inpEst));
+        g4.appendChild(campo('Bônus Acerto', inpAcerto));
+        g4.appendChild(campo('Bônus Dano', inpDano));
+        corpo.appendChild(g4);
+
         corpo.appendChild(campo('Descrição', txtDesc));
 
         const btnSalvar = criarEl('button', 'btn btn-dourado btn-bloco', 'Adicionar ao Inventário');
@@ -1738,15 +2524,22 @@
           const bonus = {};
           const bDef = Number(inpArmadura.value) || 0;
           const bPv = Number(inpPv.value) || 0;
+          const bPm = Number(inpPm.value) || 0;
           const bEst = Number(inpEst.value) || 0;
+          const bAc = Number(inpAcerto.value) || 0;
+          const bDn = Number(inpDano.value) || 0;
+
           if (bDef) bonus[sub === 'escudo' ? 'escudo' : 'armadura'] = bDef;
           if (bPv) bonus.pv = bPv;
+          if (bPm) bonus.pm = bPm;
           if (bEst) bonus.est = bEst;
+          if (bAc) bonus.bonusAcerto = bAc;
+          if (bDn) bonus.bonusDano = bDn;
 
           core.salvarEAtualizar((mac) => {
             const inv = Array.isArray(mac.inventario) ? mac.inventario : [];
             inv.push({
-              id: window.NOVA_MACULADOS.gerarId('inv'),
+              id: gerarId('inv'),
               nome,
               subtipo: sub,
               raridade: 'comum',
@@ -1756,7 +2549,12 @@
               escalaAtributo: selEscala.value || (sub === 'arma' ? 'FOR' : ''),
               alcance: sub === 'arma' ? '1,5m' : '',
               critico: sub === 'arma' ? '20 (x2 dados)' : '',
+              bonusAcerto: bAc,
+              bonusDano: bDn,
               bonus,
+              acoesArma: [],
+              limiteModificacoes: LIMITE_MODIFICACOES_PADRAO,
+              modificacoes: [],
               descricao: txtDesc.value.trim()
             });
             mac.inventario = inv;
@@ -1768,10 +2566,116 @@
     });
   }
 
+  function renderizarBlocoModificacoes(item) {
+    const core = getCore();
+    const limite = obterLimiteModificacoes(item);
+    const mods = obterModificacoesItem(item);
+
+    const bloco = criarEl('div', 'inv-mods-bloco');
+
+    const topo = criarEl('div', 'inv-mods-topo');
+    const esq = criarEl('div', 'inv-mods-titulo-wrap');
+    esq.appendChild(criarEl('span', 'inv-mods-rotulo', `Modificações (${mods.length}/${limite})`));
+
+    const pips = criarEl('div', 'inv-slots-pips');
+    for (let i = 0; i < limite; i += 1) {
+      pips.appendChild(criarEl('span', `inv-slot-pip${i < mods.length ? ' preenchido' : ''}`));
+    }
+    esq.appendChild(pips);
+    topo.appendChild(esq);
+
+    if (mods.length < limite) {
+      const btnAdd = criarEl('button', 'btn btn-contorno btn-compacto', '+ Modificação');
+      btnAdd.type = 'button';
+      btnAdd.addEventListener('click', () => abrirModalAdicionarModificacao(item.id));
+      topo.appendChild(btnAdd);
+    } else {
+      topo.appendChild(criarEl('span', 'selo selo-dourado', `Cheio (${limite}/${limite})`));
+    }
+    bloco.appendChild(topo);
+
+    if (mods.length === 0) {
+      bloco.appendChild(
+        criarEl('p', 'inv-mods-vazio', 'Nenhum slot ocupado. Acople um item da mochila ou crie um modificador manual.')
+      );
+      return bloco;
+    }
+
+    const lista = criarEl('div', 'inv-mods-lista');
+    mods.forEach((mod) => {
+      const origem = mod.origem === 'mochila' ? 'mochila' : 'manual';
+      const row = criarEl('div', `inv-mod-item origem-${origem}`);
+
+      const modTopo = criarEl('div', 'inv-mod-cab');
+      const info = criarEl('div', 'pilha-sm');
+      info.style.flex = '1';
+      info.appendChild(criarEl('strong', 'inv-mod-nome', mod.nome || 'Modificação'));
+
+      const selos = criarEl('div', 'ataque-selos');
+      selos.appendChild(criarEl('span', 'selo selo-mod-tipo', formatarTipoMod(mod.tipo)));
+      selos.appendChild(
+        criarEl(
+          'span',
+          `selo ${origem === 'mochila' ? 'selo-mod-mochila' : 'selo-mod-manual'}`,
+          origem === 'mochila' ? 'Mochila' : 'Manual'
+        )
+      );
+      if (Array.isArray(mod.acoesArma) && mod.acoesArma.length > 0) {
+        mod.acoesArma.forEach((ac) => {
+          selos.appendChild(criarEl('span', 'selo selo-dourado', `Ação: ${ac.nome}`));
+        });
+      }
+      info.appendChild(selos);
+      modTopo.appendChild(info);
+
+      const btnRem = criarEl('button', 'btn btn-perigo btn-compacto', '×');
+      btnRem.type = 'button';
+      btnRem.title = origem === 'mochila'
+        ? 'Desacoplar e devolver à mochila'
+        : 'Remover modificador manual';
+      btnRem.addEventListener('click', () => {
+        core.salvarEAtualizar((mac) => {
+          const inv = Array.isArray(mac.inventario) ? mac.inventario : [];
+          const alvo = inv.find((x) => x && x.id === item.id);
+          if (!alvo) return;
+          const listaAtual = obterModificacoesItem(alvo);
+          const removida = listaAtual.find((mMod) => mMod.id === mod.id);
+          alvo.modificacoes = listaAtual.filter((mMod) => mMod.id !== mod.id);
+          if (removida && removida.origem === 'mochila') {
+            devolverModParaMochila(mac, removida);
+          }
+        }, {
+          mensagemToast: origem === 'mochila'
+            ? `"${mod.nome}" desacoplada e devolvida à mochila.`
+            : `Modificação manual "${mod.nome}" removida.`
+        });
+      });
+      modTopo.appendChild(btnRem);
+      row.appendChild(modTopo);
+
+      const bMod = formatarListaBonus(mod.bonus);
+      if (bMod.length > 0) {
+        const bWrap = criarEl('div', 'inv-bonus-lista');
+        bMod.forEach((txt) => bWrap.appendChild(criarEl('span', 'pilula-bonus', txt)));
+        row.appendChild(bWrap);
+      }
+
+      if (mod.descricao) {
+        row.appendChild(criarEl('p', 'texto-suave', mod.descricao));
+      }
+
+      lista.appendChild(row);
+    });
+
+    bloco.appendChild(lista);
+    return bloco;
+  }
+
   function renderizarAbaInventario(container) {
     const core = getCore();
     const m = core.getMaculado();
-    const { recursos, pesoAtual, stats } = core.getResumo();
+    const { recursos, pesoAtual } = core.getResumo();
+    const { stats } = obterStatsComDetalhes();
     const inventario = Array.isArray(m.inventario) ? m.inventario : [];
     const equipadosQtd = inventario.filter((i) => i && i.equipado).length;
 
@@ -1810,7 +2714,7 @@
     if (inventario.length === 0) {
       const vazio = criarEl('div', 'estado-vazio pilha-sm');
       vazio.appendChild(
-        criarEl('p', '', 'Seu inventário está vazio. Use "+ Catálogo" para testar os equipamentos do pacote inicial.')
+        criarEl('p', '', 'Seu inventário está vazio. Use "+ Catálogo" para adicionar equipamentos comuns ou "+ Item" para cadastrar itens.')
       );
       const btnAbrir = criarEl('button', 'btn btn-dourado btn-compacto', 'Abrir Catálogo Comum');
       btnAbrir.type = 'button';
@@ -1823,6 +2727,10 @@
 
     inventario.forEach((item) => {
       const raridade = (item.raridade || 'comum').toLowerCase();
+      const aceitaMods = item.subtipo !== 'consumivel';
+      const mods = obterModificacoesItem(item);
+      const limite = obterLimiteModificacoes(item);
+
       const card = criarEl(
         'article',
         `inv-item-card${item.equipado ? ' equipado' : ''} raridade-${raridade}`
@@ -1838,6 +2746,9 @@
       const pesoTotalItem = Math.round(Number(item.peso || 0) * Number(item.quantidade || 1) * 10) / 10;
       selos.appendChild(criarEl('span', 'selo', `${pesoTotalItem} kg`));
       if (item.equipado) selos.appendChild(criarEl('span', 'selo selo-dourado', 'Equipado'));
+      if (aceitaMods && mods.length > 0) {
+        selos.appendChild(criarEl('span', 'selo selo-mod-tipo', `Mods ${mods.length}/${limite}`));
+      }
       esq.appendChild(selos);
       topo.appendChild(esq);
 
@@ -1845,14 +2756,29 @@
       btnDel.type = 'button';
       btnDel.title = 'Remover item';
       btnDel.addEventListener('click', () => {
+        let devolvidas = 0;
         core.salvarEAtualizar((mac) => {
-          mac.inventario = (mac.inventario || []).filter((x) => x.id !== item.id);
-        }, { mensagemToast: `"${item.nome}" removido.` });
+          const inv = Array.isArray(mac.inventario) ? mac.inventario : [];
+          const alvo = inv.find((x) => x && x.id === item.id);
+          mac.inventario = inv.filter((x) => x && x.id !== item.id);
+
+          if (alvo) {
+            obterModificacoesItem(alvo).forEach((mMod) => {
+              if (mMod.origem === 'mochila' && devolverModParaMochila(mac, mMod)) {
+                devolvidas += 1;
+              }
+            });
+          }
+        }, {
+          mensagemToast: devolvidas > 0
+            ? `"${item.nome}" removido (${devolvidas} modificação(ões) devolvida(s) à mochila).`
+            : `"${item.nome}" removido.`
+        });
       });
       topo.appendChild(btnDel);
       card.appendChild(topo);
 
-      const bonusLista = formatarListaBonus(item.bonus);
+      const bonusLista = formatarListaBonus(item.bonus, extrairBonusCombateDireto(item));
       if (bonusLista.length > 0) {
         const bWrap = criarEl('div', 'inv-bonus-lista');
         bonusLista.forEach((txt) => bWrap.appendChild(criarEl('span', 'pilula-bonus', txt)));
@@ -1868,6 +2794,11 @@
 
       if (item.descricao) {
         card.appendChild(criarEl('p', 'texto-suave', item.descricao));
+      }
+
+      /* Bloco de Modificações (até 3 slots) */
+      if (aceitaMods) {
+        card.appendChild(renderizarBlocoModificacoes(item));
       }
 
       const rodape = criarEl('div', 'inv-item-rodape');
@@ -1888,7 +2819,7 @@
           }, {
             mensagemToast: item.equipado
               ? `"${item.nome}" desequipado.`
-              : `"${item.nome}" equipado (bônus aplicados).`
+              : `"${item.nome}" equipado (bônus e modificações aplicados).`
           });
         });
         acoesEsq.appendChild(btnEquip);
@@ -1960,5 +2891,10 @@
     else if (aba === 'inventario') renderizarAbaInventario(container);
   }
 
-  window.NOVA_FICHA_ABAS = { renderizar };
+  window.NOVA_FICHA_ABAS = {
+    renderizar,
+    LIMITE_MODIFICACOES_PADRAO,
+    obterLimiteModificacoes,
+    obterModificacoesItem
+  };
 })();
