@@ -2,7 +2,7 @@
    N.O.V.A • COROA DE CINZAS — LÓGICA DO CÓDICE (3 NÍVEIS)
    Arquivo: js/codice.js
    Depende de: js/menu-atalhos.js, dados/sistema-config.js,
-               dados/temporadas.js, dados/codice/*.js
+               dados/temporadas.js, dados/codice/carregador.js
    Exporta: window.NOVA_CODICE
    ========================================================= */
 
@@ -127,6 +127,10 @@
 
   /* ---------- Unificação: Dados Oficiais + Customizados ---------- */
   function listarTodosRegistros() {
+    if (window.NOVA_CODICE_DADOS?.__incluiLocal && typeof window.NOVA_CODICE_DADOS.listarTodos === 'function') {
+      return window.NOVA_CODICE_DADOS.listarTodos(true);
+    }
+
     const oficiais = (window.NOVA_CODICE_DADOS?.listarTodos?.() || []).map((r) => ({
       ...r,
       temporadaId: r.temporadaId || 'temp1',
@@ -152,8 +156,8 @@
     return [{
       id: 'temp1',
       numeroRomano: 'I',
-      nome: 'Camelot',
-      descricao: 'A Queda da Távola e as Cinzas do Primeiro Selo.'
+      nome: 'História Principal',
+      descricao: 'As Terras Intermédias e a jornada principal de Coroa de Cinzas.'
     }];
   }
 
@@ -978,10 +982,10 @@
     renderizarNivel1(todos);
   }
 
-  /* Integra registros customizados ao NOVA_CODICE_DADOS para que Campanhas também os enxerguem */
+  /* Integra registros customizados ao NOVA_CODICE_DADOS apenas se o carregador ainda não fizer isso */
   function estenderFonteDados() {
     const base = window.NOVA_CODICE_DADOS;
-    if (!base || base.__estendidoComLocal) return;
+    if (!base || base.__estendidoComLocal || base.__incluiLocal) return;
 
     const listarOrig = typeof base.listarTodos === 'function' ? base.listarTodos.bind(base) : () => [];
     base.listarTodos = () => [...lerCustomBruto(), ...listarOrig()];
@@ -1048,6 +1052,14 @@
     } else {
       renderizar();
     }
+
+    window.addEventListener('nova:codice-carregado', () => {
+      if (idParam && !estado.registroAtivoId && obterRegistroPorId(idParam)) {
+        irParaNivel3(idParam);
+        return;
+      }
+      renderizar();
+    });
   }
 
   window.NOVA_CODICE = {
