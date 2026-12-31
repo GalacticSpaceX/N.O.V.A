@@ -1,6 +1,7 @@
 /* =========================================================
-   N.O.V.A • COROA DE CINZAS — CLASSE BASE: ARQUEIRO (v4.4)
+   N.O.V.A • COROA DE CINZAS — CLASSE BASE: ARQUEIRO (v5.0)
    Arquivo: dados/classes/arqueiro.js
+   80 pts fixos | DES/FTD • Especialização Nív. 10
    ========================================================= */
 
 (function () {
@@ -11,116 +12,194 @@
   window.NOVA_CLASSES.registrar({
     id: 'arqueiro',
     nome: 'Arqueiro',
+    versao: '5.0',
     temporadaId: 'temp1',
-    papel: 'Dano à Distância • Precisão, Mobilidade & Controle',
+    papel: 'Dano à Distância • Precisão, Mobilidade & Controle de Alvos',
     dificuldade: 'Iniciante',
     atributosChave: ['DES', 'FTD', 'MEN'],
-    bonusIniciais: { DES: 2, FTD: 1 },
+    statsBase: {
+      VIG: 10,
+      MEN: 9,
+      FTD: 12,
+      FOR: 9,
+      DES: 15,
+      INT: 8,
+      FE: 8,
+      ARC: 9
+    },
+    nivelEspecializacao: 10,
     proficiencias: 'Arcos, Bestas, Armas Leves, Adagas e Armaduras Leves.',
-    periciasSugeridas: ['Percepção', 'Furtividade', 'Sobrevivência', 'Acrobacia'],
+    periciasSugeridas: ['Pontaria', 'Percepção', 'Furtividade', 'Sobrevivência'],
     equipamentoInicial: [
       'Arco Longo de Teixo',
       'Aljava com 20 Flechas de Aço',
       'Adaga de Caça',
       'Armadura de Couro Batido'
     ],
+    resumo:
+      'Atirador ágil focado em marcação de alvos, rajadas e controle de distância, especializando-se no Nível 10 em Arqueiro Mágico ou Caçador.',
     descricao:
-      'Atirador vigilante que domina linhas de visão e distância segura, punindo alvos expostos antes que possam alcançar o grupo.',
+      'Vigia preciso que controla linhas de visão e pune alvos marcados com disparos múltiplos e debilitantes. No Nível 10 escolhe entre a letalidade arcana do Arqueiro Mágico ou a evasão sobrenatural do Caçador.',
     passiva: {
-      id: 'pas_olho_falcao',
-      nome: 'Olho de Falcão',
+      id: 'pas_arq_passo_ligeiro',
+      nome: 'Olhos de Caça: Passo Ligeiro',
+      nivel: 1,
+      nivelDesbloqueio: 1,
       tipoAcao: 'passiva',
+      custo: 'Passiva',
       descricao:
-        'Ignora penalidades de cobertura parcial em ataques à distância e amplia em +6m (4 quadrados) o alcance efetivo de arcos e bestas.'
+        'Sempre que usar Recuo / Desengajar, ganha +1,5m (+1 quadrado) de deslocamento adicional para manter distância segura.'
     },
     habilidadesIniciais: [
       {
-        id: 'hab_arq_disparo_preciso',
-        nome: 'Disparo Perfurante',
-        nivelDesbloqueio: 1,
-        tipoAcao: 'acao',
-        custo: '4 EST',
-        alcance: 'Arma à distância',
-        tipoDano: 'Perfurante',
-        escalaDano: true,
-        atributoEscala: 'DES',
-        descricao:
-          'Realiza um tiro mirado com +2 no acerto e +1d6 de dano adicional. Se o alvo estiver a mais de 9m, ganha +1 extra na margem de crítico.'
-      },
-      {
         id: 'hab_arq_marca_cacador',
-        nome: 'Marca da Presa',
+        nome: 'Olhos de Caça: Marca do Caçador',
+        nivel: 1,
         nivelDesbloqueio: 1,
         tipoAcao: 'bonus',
-        custo: '3 EST',
+        custo: '4 EST',
         alcance: '18m (12 quadrados)',
         tipoDano: '',
         escalaDano: false,
         atributoEscala: 'DES',
         descricao:
-          'Marca um inimigo visível por 3 rodadas: seus ataques contra ele causam +1d4 de dano e revelam sua posição mesmo em penumbra.'
+          'Marca um inimigo visível por 3 turnos: seus ataques contra o alvo marcado causam +1d20 de dano adicional OU concedem +2 em testes de acerto e rastreio contra ele.'
       },
       {
-        id: 'hab_arq_passo_recuo',
-        nome: 'Salto Evasivo',
-        nivelDesbloqueio: 3,
-        tipoAcao: 'reacao',
-        custo: '4 EST',
-        alcance: 'Pessoal',
+        id: 'hab_arq_tiro_multiplo',
+        nome: 'Tiro Múltiplo / Rajada',
+        nivel: 5,
+        nivelDesbloqueio: 5,
+        tipoAcao: 'acao',
+        custo: '6 EST',
+        alcance: '18m (12 quadrados)',
+        tipoDano: 'Perfurante',
+        escalaDano: true,
+        atributoEscala: 'DES',
+        descricao:
+          'Dispara 2 flechas em sequência rápida até 18m, podendo atingir o mesmo alvo ou dois alvos distintos dentro do alcance.'
+      },
+      {
+        id: 'hab_arq_disparo_debilitante',
+        nome: 'Disparo Debilitante',
+        nivel: 15,
+        nivelDesbloqueio: 15,
+        tipoAcao: 'acao',
+        custo: '8 EST',
+        alcance: 'Arma à distância',
+        tipoDano: 'Perfurante',
+        escalaDano: true,
+        atributoEscala: 'DES',
+        descricao:
+          'Realiza um disparo cirúrgico. Ao acertar, aplica 1 efeito à sua escolha por 1 turno: −3m de movimento, Desvantagem no próximo ataque do alvo OU −2 de Defesa.'
+      },
+      {
+        id: 'hab_arq_chuva_flechas',
+        nome: 'Chuva de Flechas',
+        nivel: 20,
+        nivelDesbloqueio: 20,
+        tipoAcao: 'acao',
+        custo: '12 EST',
+        alcance: '24m (raio de 3m)',
+        tipoDano: 'Perfurante',
+        escalaDano: true,
+        atributoEscala: 'DES',
+        descricao:
+          'Dispara uma saraivada em área de 3m de raio a até 24m (teste de Reflexos reduz o dano à metade). Arqueiro Mágico: pode gastar +4 PM para ignorar Resistência física. Caçador: recebe Vantagem no ataque após usar Intangibilidade.'
+      },
+      {
+        id: 'hab_arq_olho_falcao',
+        nome: 'Olho de Falcão',
+        nivel: 25,
+        nivelDesbloqueio: 25,
+        tipoAcao: 'passiva',
+        custo: 'Passiva',
+        alcance: 'Arma à distância',
         tipoDano: '',
         escalaDano: false,
         atributoEscala: 'DES',
         descricao:
-          'Quando um inimigo termina o movimento adjacente a você, recua 3m (2 quadrados) sem provocar reação e ganha +2 em Esquiva até o próximo turno.'
+          'Seus disparos ignoram cobertura leve e cobertura média, além de receber +2 fixo permanente em jogadas de acerto à distância.'
+      },
+      {
+        id: 'hab_arq_rajada_suprema',
+        nome: 'Rajada Suprema',
+        nivel: 30,
+        nivelDesbloqueio: 30,
+        tipoAcao: 'acao',
+        custo: '18 EST',
+        alcance: 'Arma à distância',
+        tipoDano: 'Perfurante',
+        escalaDano: true,
+        atributoEscala: 'DES',
+        descricao:
+          'Dispara até 3 flechas rápidas no mesmo turno. Cada disparo contra o alvo sob sua Marca do Caçador soma +1d20 de dano adicional.'
       }
     ],
     progressao: [
-      { nivel: 1, marco: 'Olho de Falcão, Disparo Perfurante e Marca da Presa.' },
-      { nivel: 3, marco: 'Salto Evasivo e +1 em testes de Esquiva.' },
-      { nivel: 5, marco: 'Desbloqueio de Especialização (Atirador de Elite ou Caçador Espectral).' },
-      { nivel: 7, marco: 'Chuva Rápida: pode disparar uma flecha extra como Ação Bônus (4 EST).' },
-      { nivel: 10, marco: 'Flecha do Destino: 1x por combate, um acerto contra alvo marcado torna-se Crítico.' }
+      { nivel: 1, marco: 'Olhos de Caça: Marca do Caçador (Bônus, 4 EST, 3t: +1d20 ou +2 acerto/rastreio) + Passo Ligeiro (+1,5m no Recuo).' },
+      { nivel: 5, marco: 'Tiro Múltiplo / Rajada (Ação, 6 EST): 2 flechas até 18m (mesmo alvo ou distintos).' },
+      { nivel: 10, marco: 'Especialização de Caça (Marco Permanente): Arqueiro Mágico ou Caçador.' },
+      { nivel: 15, marco: 'Disparo Debilitante (Ação, 8 EST): ao acertar, aplica 1 efeito por 1t (−3m mov., Desvantagem no próx. ataque ou −2 Defesa).' },
+      { nivel: 20, marco: 'Chuva de Flechas (Ação, 12 EST): raio 3m a 24m (Reflexos = metade). Arq. Mágico (+4 PM ignora Res. física); Caçador (Vantagem pós-Intangibilidade).' },
+      { nivel: 25, marco: 'Olho de Falcão (Passiva): ignora cobertura leve/média e +2 fixo em acerto à distância.' },
+      { nivel: 30, marco: 'Rajada Suprema (Ação, 18 EST): até 3 flechas rápidas no mesmo turno (+1d20 vs. marcado). Pós-Nív. 30: +1 carga/descanso a cada 20 níveis.' }
     ],
+    progressaoPos30: '+1 carga por descanso nas habilidades limitadas a cada 20 níveis (Nív. 50, 70, 90...).',
     especializacoes: [
       {
-        id: 'atirador_elite',
-        nome: 'Atirador de Elite',
-        nivelMinimo: 5,
-        resumo: 'Especialista em disparos letais de longa distância e anulação de chefes.',
-        bonus: { acerto: 2 },
+        id: 'arqueiro_magico',
+        nome: 'Arqueiro Mágico',
+        nivel: 10,
+        nivelMinimo: 10,
+        eixo: 'DES + INT',
+        resumo: '+5 MEN (+15 PM) e +10 de dano fixo em acertos críticos.',
+        descricao:
+          'Atirador que infunde energia mística na corda do arco para maximizar golpes letais. Recebe +5 MEN permanente (+15 PM base) e soma +10 de dano fixo sempre que obtém um acerto crítico.',
+        bonusStats: { MEN: 5 },
+        bonus: { stats: { MEN: 5 } },
         habilidades: [
           {
-            id: 'esp_ati_tiro_letal',
-            nome: 'Tiro de Aniquilação',
-            tipoAcao: 'acao',
-            custo: '6 EST',
+            id: 'esp_arq_critico_arcano',
+            nome: 'Flecha Crítica Arcana',
+            nivel: 10,
+            nivelDesbloqueio: 10,
+            tipoAcao: 'passiva',
+            custo: 'Passiva',
             alcance: 'Arma à distância',
-            tipoDano: 'Perfurante',
-            escalaDano: true,
-            atributoEscala: 'DES',
+            tipoDano: 'Arcano / Perfurante',
+            escalaDano: false,
+            atributoEscala: 'INT',
             descricao:
-              'Se não tiver se movido neste turno, dispara com +2d8 de dano extra e ignora 4 pontos de proteção/armadura.'
+              'Concede +5 MEN (+15 PM) permanente e adiciona +10 de dano fixo em todos os seus acertos críticos. No Nível 20, pode gastar +4 PM na Chuva de Flechas para ignorar Resistência física.'
           }
         ]
       },
       {
-        id: 'cacador_espectral',
-        nome: 'Caçador Espectral',
-        nivelMinimo: 5,
-        resumo: 'Imbui flechas com cinzas arcanas para atingir múltiplos alvos e prender inimigos.',
-        bonus: { pm: 6 },
+        id: 'cacador',
+        nome: 'Caçador',
+        nivel: 10,
+        nivelMinimo: 10,
+        eixo: 'DES + FTD',
+        resumo: '+2 em FOR, DES, FTD e VIG. Intangibilidade por 1 turno (1x/DC; +1 uso a cada 10 níveis).',
+        descricao:
+          'Predador incansável de condicionamento superior. Recebe +2 permanente em FOR, DES, FTD e VIG e domina a técnica de Intangibilidade para atravessar ataques letais.',
+        bonusStats: { FOR: 2, DES: 2, FTD: 2, VIG: 2 },
+        bonus: { stats: { FOR: 2, DES: 2, FTD: 2, VIG: 2 } },
         habilidades: [
           {
-            id: 'esp_cac_flecha_cinza',
-            nome: 'Salva de Cinzas',
-            tipoAcao: 'acao',
-            custo: '5 PM + 3 EST',
-            alcance: '18m (12 quadrados)',
-            tipoDano: 'Arcano / Perfurante',
-            escalaDano: true,
+            id: 'esp_arq_intangibilidade',
+            nome: 'Intangibilidade',
+            nivel: 10,
+            nivelDesbloqueio: 10,
+            tipoAcao: 'reacao',
+            custo: '1x/DC (+1 uso a cada 10 níveis)',
+            alcance: 'Pessoal',
+            tipoDano: '',
+            escalaDano: false,
             atributoEscala: 'DES',
             descricao:
-              'Dispara uma flecha que se divide em até 3 alvos próximos (3m entre si), causando 2d6 + modificador de DES em cada.'
+              'Torna-se intangível por 1 turno completo, evitando golpes físicos e travessias de inimigos. Recarga: 1x por Descanso Curto no Nível 10, ganhando +1 uso por Descanso Curto a cada 10 níveis (Nív. 20: 2x/DC; Nív. 30: 3x/DC...). No Nível 20, recebe Vantagem no ataque após usar Intangibilidade.'
           }
         ]
       }
