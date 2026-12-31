@@ -1,8 +1,8 @@
 /* =========================================================
-   N.O.V.A • COROA DE CINZAS — CLASSE BASE: GUERREIRO (v4.4)
+   N.O.V.A • COROA DE CINZAS — CLASSE BASE: GUERREIRO (v5.0)
    Arquivo: dados/classes/guerreiro.js
-   Nota v4.4: Paladino migrado para Especialização do Guerreiro
-              (com +10% PV Máximo e habilidades consagradas).
+   80 pts fixos | FOR/DES/FTD • Especialização Nív. 15
+   Inclui Paladino como Especialização oficial do Guerreiro.
    ========================================================= */
 
 (function () {
@@ -13,142 +13,250 @@
   window.NOVA_CLASSES.registrar({
     id: 'guerreiro',
     nome: 'Guerreiro',
+    versao: '5.0',
     temporadaId: 'temp1',
-    papel: 'Vanguarda Marcial • Controle de Posição & Versatilidade',
+    papel: 'Vanguarda Marcial • Controle de Posição, Versatilidade & Linha de Frente',
     dificuldade: 'Iniciante',
-    atributosChave: ['FOR', 'VIG', 'FTD'],
-    bonusIniciais: { FOR: 1, VIG: 1, FTD: 1 },
+    atributosChave: ['FOR', 'DES', 'FTD'],
+    statsBase: {
+      VIG: 12,
+      MEN: 8,
+      FTD: 13,
+      FOR: 13,
+      DES: 13,
+      INT: 7,
+      FE: 7,
+      ARC: 7
+    },
+    nivelEspecializacao: 15,
     proficiencias: 'Todas as Armas Simples e Marciais, Todas as Armaduras e Escudos.',
-    periciasSugeridas: ['Atletismo', 'Tática', 'Intimidação', 'Percepção'],
+    periciasSugeridas: ['Luta', 'Atletismo', 'Postura / Bloqueio', 'Intimidação'],
     equipamentoInicial: [
       'Espada Longa de Aço Temperado',
       'Escudo Redondo de Ferro',
       'Cota de Malha Cinzenta'
     ],
+    resumo:
+      'Mestre da disciplina marcial e das manobras de combate, evoluindo no Nível 15 para Espadachim Mágico, Mestre Espadachim, Paladino ou Cavaleiro.',
     descricao:
-      'Mestre da disciplina marcial e das posições de combate, capaz de alternar entre muralha intransponível e lâmina implacável.',
+      'Combatente completo da linha de frente, capaz de sustentar longas batalhas com Retomar Fôlego, Surto de Ação e Manobras Táticas. No Nível 15 escolhe sua Especialização Marcial definitiva (incluindo o juramento consagrado do Paladino).',
     passiva: {
-      id: 'pas_postura_batalha',
-      nome: 'Maestria de Postura',
+      id: 'pas_gue_estilo_combate',
+      nome: 'Base Marcial: Estilo de Combate',
+      nivel: 1,
+      nivelDesbloqueio: 1,
       tipoAcao: 'passiva',
+      custo: 'Passiva',
       descricao:
-        'A primeira troca de Posição de Combate em cada encontro não consome Ação Bônus. Em Posição de Defesa recebe +1 extra em Bloqueio; em Posição de Ataque recebe +1 extra em Acerto.'
+        'Escolha um Estilo de Combate permanente: Defesa (+1 Defesa), Duelista (+2 dano com arma de 1 mão), Arma Grande (rerrola resultados 1–2 em dados de dano com armas de 2 mãos) ou Proteção (+2 em testes de Bloqueio).'
     },
     habilidadesIniciais: [
       {
-        id: 'hab_gue_estocada_tatica',
-        nome: 'Golpe Tático',
-        nivelDesbloqueio: 1,
-        tipoAcao: 'acao',
-        custo: '4 EST',
-        alcance: 'Corpo a corpo',
-        tipoDano: 'Cortante / Perfurante',
-        escalaDano: true,
-        atributoEscala: 'FOR',
-        descricao:
-          'Ataca com precisão calculada (+2 Acerto). Em caso de acerto, pode empurrar o alvo 1,5m (1 quadrado) ou reduzir a Defesa dele em 1 até o próximo turno.'
-      },
-      {
         id: 'hab_gue_retomar_folego',
-        nome: 'Retomar Fôlego',
+        nome: 'Base Marcial: Retomar Fôlego',
+        nivel: 1,
         nivelDesbloqueio: 1,
         tipoAcao: 'bonus',
-        custo: '3 EST',
+        custo: '1x/DC',
+        alcance: 'Pessoal',
+        tipoDano: 'Cura',
+        escalaDano: false,
+        atributoEscala: 'FTD',
+        descricao:
+          'Recupera 1d20 + FTD de PV como Ação Bônus (1x por Descanso Curto). No Nível 30 (Segundo Surto), sobe para 2d20 + FTD.'
+      },
+      {
+        id: 'hab_gue_surto_acao',
+        nome: 'Surto de Ação',
+        nivel: 5,
+        nivelDesbloqueio: 5,
+        tipoAcao: 'livre',
+        custo: '1x/DC',
         alcance: 'Pessoal',
         tipoDano: '',
         escalaDano: false,
-        atributoEscala: 'VIG',
+        atributoEscala: 'FTD',
         descricao:
-          'Recupera 1d10 + nível de PV imediatamente (1 vez por combate).'
+          'Ganha +1 Ação completa adicional neste turno (1x por Descanso Curto; sobe para 2 cargas/DC no Nível 30).'
       },
       {
-        id: 'hab_gue_contra_ataque',
-        nome: 'Riposta Marcial',
-        nivelDesbloqueio: 3,
-        tipoAcao: 'reacao',
-        custo: '4 EST',
+        id: 'hab_gue_manobras_taticas',
+        nome: 'Manobras Táticas',
+        nivel: 10,
+        nivelDesbloqueio: 10,
+        tipoAcao: 'acao',
+        custo: '4 EST (Ação / Reação)',
         alcance: 'Corpo a corpo',
-        tipoDano: 'Arma',
-        escalaDano: true,
+        tipoDano: '',
+        escalaDano: false,
         atributoEscala: 'FOR',
         descricao:
-          'Quando um inimigo adjacente erra um ataque contra você (ou você realiza um Bloqueio bem-sucedido), desfere imediatamente um contra-ataque.'
+          'Ao acertar um ataque (ou em reação a uma abertura), gasta 4 EST para tentar Derrubar, Desarmar ou Provocar o alvo (teste oposto de FTD ou FOR).'
+      },
+      {
+        id: 'hab_gue_ataque_extra',
+        nome: 'Ataque Extra',
+        nivel: 20,
+        nivelDesbloqueio: 20,
+        tipoAcao: 'passiva',
+        custo: 'Passiva',
+        alcance: 'Arma equipada',
+        tipoDano: '',
+        escalaDano: false,
+        atributoEscala: 'FOR',
+        descricao:
+          'Sempre que usar a ação Atacar no seu turno, executa 1 golpe básico adicional gratuitamente.'
+      },
+      {
+        id: 'hab_gue_indomavel_marca',
+        nome: 'Indomável & Marca da Especialização',
+        nivel: 25,
+        nivelDesbloqueio: 25,
+        tipoAcao: 'reacao',
+        custo: '1x/DL + Passiva',
+        alcance: 'Pessoal',
+        tipoDano: '',
+        escalaDano: false,
+        atributoEscala: 'FTD',
+        descricao:
+          'Reação (1x/DL): refaz 1 teste falho com Vantagem. Passiva (Marca): Espadachim Mágico (+3 Defesa e +3 PM com PV < 20%); Mestre Espadachim (crítico 19–20); Paladino (Fragmento soma +2d20 Luz e cura 1d20 em aliados a 3m); Cavaleiro (+2 Defesa e imune a Derrubado com PV > 80%).'
+      },
+      {
+        id: 'hab_gue_segundo_surto',
+        nome: 'Segundo Surto',
+        nivel: 30,
+        nivelDesbloqueio: 30,
+        tipoAcao: 'passiva',
+        custo: 'Passiva',
+        alcance: 'Pessoal',
+        tipoDano: '',
+        escalaDano: false,
+        atributoEscala: 'FTD',
+        descricao:
+          'Surto de Ação sobe para 2 cargas por Descanso Curto e Retomar Fôlego passa a restaurar 2d20 + FTD de PV.'
       }
     ],
     progressao: [
-      { nivel: 1, marco: 'Maestria de Postura, Golpe Tático e Retomar Fôlego.' },
-      { nivel: 3, marco: 'Riposta Marcial e +1 em testes de Bloqueio.' },
-      { nivel: 5, marco: 'Desbloqueio de Especialização (Paladino ou Campeão da Lâmina).' },
-      { nivel: 7, marco: 'Impulso de Combate: +1 Ação adicional uma vez por combate.' },
-      { nivel: 10, marco: 'Veterano das Cinzas: margem de crítico ampliada em 1 com armas marciais.' }
+      { nivel: 1, marco: 'Base Marcial: Retomar Fôlego (Bônus, 1x/DC: 1d20 + FTD PV) + Estilo de Combate (+1 Def, +2 1M, rerrolar 1–2 em 2M ou +2 Bloqueio).' },
+      { nivel: 5, marco: 'Surto de Ação (Livre, 1x/DC): +1 Ação completa adicional neste turno.' },
+      { nivel: 10, marco: 'Manobras Táticas (Ação/Reação, 4 EST): ao acertar, tenta Derrubar, Desarmar ou Provocar (teste FTD/FOR).' },
+      { nivel: 15, marco: 'Especialização Marcial (Marco Permanente): Espadachim Mágico, Mestre Espadachim, Paladino ou Cavaleiro.' },
+      { nivel: 20, marco: 'Ataque Extra (Passiva): ao usar Atacar, executa 1 golpe básico adicional grátis.' },
+      { nivel: 25, marco: 'Indomável (Reação, 1x/DL: refaz 1 teste c/ Vantagem) + Marca da Especialização.' },
+      { nivel: 30, marco: 'Segundo Surto (Passiva): Surto sobe para 2 cargas/DC; Retomar Fôlego sobe para 2d20 + FTD. Pós-Nív. 30: +1 carga/descanso a cada 20 níveis.' }
     ],
+    progressaoPos30: '+1 carga por descanso nas habilidades limitadas a cada 20 níveis (Nív. 50, 70, 90...).',
     especializacoes: [
+      {
+        id: 'espadachim_magico',
+        nome: 'Espadachim Mágico',
+        nivel: 15,
+        nivelMinimo: 15,
+        eixo: 'FOR + INT',
+        resumo: '+5 INT. Quando estiver com PV abaixo de 20%, soma FOR e INT no cálculo.',
+        descricao:
+          'Guerreiro que entrelaça aço e poder arcano no limite da sobrevivência. Recebe +5 INT permanente e, quando seus PV caírem abaixo de 20%, soma FOR e INT no cálculo de combate.',
+        bonusStats: { INT: 5 },
+        bonus: { stats: { INT: 5 } },
+        habilidades: [
+          {
+            id: 'esp_gue_ressonancia_limite',
+            nome: 'Lâmina no Limite',
+            nivel: 15,
+            nivelDesbloqueio: 15,
+            tipoAcao: 'passiva',
+            custo: 'Passiva',
+            alcance: 'Pessoal',
+            tipoDano: 'Arcano / Arma',
+            escalaDano: true,
+            atributoEscala: 'INT',
+            descricao:
+              'Concede +5 INT permanente. Sempre que estiver com PV < 20% do máximo, soma FOR e INT no cálculo. No Nível 25, ganha também +3 Defesa e recupera +3 PM enquanto estiver com PV < 20%.'
+          }
+        ]
+      },
+      {
+        id: 'mestre_espadachim',
+        nome: 'Mestre Espadachim',
+        nivel: 15,
+        nivelMinimo: 15,
+        eixo: 'FOR + DES',
+        resumo: '+5 DES. Causa +25% de dano contra inimigos Elite ou Boss.',
+        descricao:
+          'Duelista implacável treinado para desmantelar adversários lendários. Recebe +5 DES permanente e causa +25% de dano contra inimigos Elite ou Chefes (Boss).',
+        bonusStats: { DES: 5 },
+        bonus: { stats: { DES: 5 } },
+        habilidades: [
+          {
+            id: 'esp_gue_matador_elites',
+            nome: 'Corte de Maestria',
+            nivel: 15,
+            nivelDesbloqueio: 15,
+            tipoAcao: 'passiva',
+            custo: 'Passiva',
+            alcance: 'Pessoal',
+            tipoDano: '',
+            escalaDano: false,
+            atributoEscala: 'DES',
+            descricao:
+              'Concede +5 DES permanente e +25% de dano total contra inimigos Elite ou Boss. No Nível 25, amplia a margem de acerto crítico para 19–20.'
+          }
+        ]
+      },
       {
         id: 'paladino',
         nome: 'Paladino',
-        nivelMinimo: 5,
-        resumo:
-          'Cavaleiro juramentado que une vigor extraordinário (+10% PV Máximo) à chama sagrada da Graça para proteger aliados e punir o profano.',
+        nivel: 15,
+        nivelMinimo: 15,
+        eixo: 'FOR + FÉ',
+        resumo: '+5 FÉ, +10% PV máximo e acesso ao uso de Fragmentos de Graça.',
+        descricao:
+          'Cavaleiro juramentado que une vigor consagrado (+10% PV máximo) à chama sagrada de Azura. Recebe +5 FÉ permanente e desbloqueia o uso de Fragmentos de Graça (3/3).',
         bonusPercentualPv: 0.1,
-        bonus: { pvPercentual: 10 },
+        bonusStats: { FE: 5 },
+        bonus: { pvPercentual: 10, stats: { FE: 5 } },
         habilidades: [
           {
-            id: 'esp_pal_bencao_vigor',
-            nome: 'Corpo Consagrado',
+            id: 'esp_pal_juramento_graca',
+            nome: 'Juramento da Graça',
+            nivel: 15,
+            nivelDesbloqueio: 15,
             tipoAcao: 'passiva',
-            custo: '',
+            custo: 'Passiva (3/3 Fragmentos)',
+            alcance: 'Pessoal',
+            tipoDano: 'Luz',
+            escalaDano: true,
+            atributoEscala: 'FE',
+            descricao:
+              'Concede +5 FÉ permanente, aumenta seu PV Máximo em +10% e desbloqueia acesso aos Fragmentos de Graça (3/3). No Nível 25, gastar 1 Fragmento de Graça em um ataque soma +2d20 de dano de Luz e cura 1d20 PV em aliados a até 3m.'
+          }
+        ]
+      },
+      {
+        id: 'cavaleiro',
+        nome: 'Cavaleiro',
+        nivel: 15,
+        nivelMinimo: 15,
+        eixo: 'DES + VIG',
+        resumo: '+10 DES e +10 VIG. Causa +1d20 de dano enquanto estiver com PV acima de 80%.',
+        descricao:
+          'Bastão blindado de impecável postura ofensiva. Recebe +10 DES e +10 VIG permanentes e soma +1d20 de dano em seus ataques enquanto mantiver mais de 80% do PV máximo.',
+        bonusStats: { DES: 10, VIG: 10 },
+        bonus: { stats: { DES: 10, VIG: 10 } },
+        habilidades: [
+          {
+            id: 'esp_gue_vanguarda_intacta',
+            nome: 'Vanguarda Intacta',
+            nivel: 15,
+            nivelDesbloqueio: 15,
+            tipoAcao: 'passiva',
+            custo: 'Passiva',
             alcance: 'Pessoal',
             tipoDano: '',
             escalaDano: false,
             atributoEscala: 'VIG',
             descricao:
-              'Seu PV Máximo aumenta permanentemente em +10% (aplicado automaticamente na ficha e no painel do grupo).'
-          },
-          {
-            id: 'esp_pal_golpe_consagrado',
-            nome: 'Golpe Consagrado',
-            tipoAcao: 'acao',
-            custo: '5 PM + 3 EST',
-            alcance: 'Corpo a corpo',
-            tipoDano: 'Sagrado',
-            escalaDano: true,
-            atributoEscala: 'FE',
-            descricao:
-              'Imbui a arma com luz dourada da Graça, adicionando +2d6 de dano Sagrado ao ataque (+3d6 contra mortos-vivos e abissais).'
-          },
-          {
-            id: 'esp_pal_aura_juramento',
-            nome: 'Aura do Juramento',
-            tipoAcao: 'bonus',
-            custo: '6 PM',
-            alcance: '4,5m (3 quadrados)',
-            tipoDano: '',
-            escalaDano: false,
-            atributoEscala: 'FE',
-            descricao:
-              'Por 3 rodadas, você e aliados a até 4,5m recebem +2 em Defesa e +2 em testes de resistência contra medo e corrupção.'
-          }
-        ]
-      },
-      {
-        id: 'campeao_lamina',
-        nome: 'Campeão da Lâmina',
-        nivelMinimo: 5,
-        resumo:
-          'Duelista implacável focado em golpes críticos, quebra de postura e encadeamento de ataques.',
-        bonus: { acerto: 1 },
-        habilidades: [
-          {
-            id: 'esp_cam_golpe_decisivo',
-            nome: 'Corte Decisivo',
-            tipoAcao: 'acao',
-            custo: '6 EST',
-            alcance: 'Corpo a corpo',
-            tipoDano: 'Cortante',
-            escalaDano: true,
-            atributoEscala: 'FOR',
-            descricao:
-              'Desfere dois ataques rápidos ou um ataque único com margem de crítico 18–20 e +1d8 de dano extra.'
+              'Concede +10 DES e +10 VIG permanentes. Enquanto estiver com PV > 80%, seus ataques causam +1d20 de dano adicional. No Nível 25, também recebe +2 Defesa e imunidade à condição Derrubado enquanto estiver com PV > 80%.'
           }
         ]
       }
