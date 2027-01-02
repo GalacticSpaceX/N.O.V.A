@@ -1279,10 +1279,17 @@
 
       /* Ações do Cartão */
       const acoes = criarEl('div', 'linha');
-      const linkFicha = criarEl('a', 'btn btn-dourado btn-compacto', 'Abrir Ficha');
-      linkFicha.href = `ficha.html?id=${encodeURIComponent(maculado.id)}`;
-      linkFicha.style.flex = '1';
-      acoes.appendChild(linkFicha);
+      const btnFicha = criarEl('button', 'btn btn-dourado btn-compacto', 'Abrir Ficha');
+      btnFicha.type = 'button';
+      btnFicha.style.flex = '1';
+      btnFicha.addEventListener('click', () => {
+        if (typeof core.abrirFichaFlutuante === 'function') {
+          core.abrirFichaFlutuante(maculado.id, maculado.nome);
+        } else {
+          window.location.href = `ficha.html?id=${encodeURIComponent(maculado.id)}`;
+        }
+      });
+      acoes.appendChild(btnFicha);
 
       const btnTab = criarEl('button', 'btn btn-contorno btn-compacto', 'No Tabuleiro');
       btnTab.type = 'button';
