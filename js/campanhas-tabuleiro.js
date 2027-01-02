@@ -3,7 +3,7 @@
    Arquivo: js/campanhas-tabuleiro.js
    Motor leve via grade CSS (suporta até 600x600 no celular)
    Depende de: js/campanhas-core.js, js/maculados-lista.js,
-               dados/codice/temp1-camelot.js
+               dados/codice/carregador.js
    Exporta: window.NOVA_CAMP_TABULEIRO
    ========================================================= */
 
@@ -27,8 +27,16 @@
     { id: 'forte', nome: 'Grade Forte', corLinha: 'rgba(235, 208, 140, 0.82)' }
   ];
 
+  const TAMANHOS_TOKEN_OPCOES = [
+    { grid: 1, nome: 'Médio (1×1)' },
+    { grid: 2, nome: 'Grande (2×2)' },
+    { grid: 3, nome: 'Enorme (3×3)' },
+    { grid: 4, nome: 'Colossal (4×4)' }
+  ];
+
   const estadoLocal = {
     tokenSelecionadoId: null,
+    celulaSelecionada: null, // { x, y }
     zoomId: 'm',
     ultimaDistancia: '',
     cenarioScrollId: '',
@@ -36,7 +44,8 @@
     scrollTop: 0,
     viewportW: 320,
     viewportH: 360,
-    focarTokenId: null
+    focarTokenId: null,
+    buscaCodice: ''
   };
 
   function getCore() {
@@ -65,6 +74,71 @@
     const partes = String(nome || 'T').trim().split(/\s+/).filter(Boolean);
     if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
     return (partes[0].charAt(0) + partes[1].charAt(0)).toUpperCase();
+  }
+
+  function converterTamanhoTextoParaGrid(tamanhoTexto) {
+    const t = String(tamanhoTexto || '').trim().toLowerCase();
+    if (!t) return 1;
+    if (t.includes('colossal')) return 4;
+    if (t.includes('enorme') || t.includes('imenso') || t.includes('gigante')) return 3;
+    if (t.includes('grande')) return 2;
+    return 1;
+  }
+
+  function normalizarTamanhoGrid(tamanhoGrid, tamanhoTexto) {
+    const n = Math.floor(Number(tamanhoGrid));
+    if (Number.isFinite(n) && n >= 1) {
+      return Math.max(1, Math.min(12, n));
+    }
+    return converterTamanhoTextoParaGrid(tamanhoTexto);
+  }
+
+  function rotuloTamanhoGrid(grid, tamanhoTexto) {
+    if (tamanhoTexto) return `${tamanhoTexto} (${grid}×${grid})`;
+    if (grid === 1) return '1×1';
+    if (grid === 2) return 'Grande (2×2)';
+    if (grid === 3) return 'Enorme (3×3)';
+    return `Colossal (${grid}×${grid})`;
+  }
+
+  function resolverDadosVisuaisToken(tok) {
+    let imgUrl = tok?.imagem || '';
+    let tamanhoTexto = tok?.tamanho || '';
+    let tamanhoGrid = tok?.tamanhoGridManual
+      ? normalizarTamanhoGrid(tok.tamanhoGridManual)
+      : (tok?.tamanhoGrid ? normalizarTamanhoGrid(tok.tamanhoGrid) : 0);
+
+    if (tok?.tipo === 'maculado' && tok.refId) {
+      const mac = window.NOVA_MACULADOS?.obterPorId?.(tok.refId);
+      if (mac) {
+        if (!imgUrl) imgUrl = mac.tokenImagem || mac.retrato || '';
+        if (!tamanhoGrid) tamanhoGrid = normalizarTamanhoGrid(mac.tamanhoGrid, mac.tamanho);
+        if (!tamanhoTexto && mac.tamanho) tamanhoTexto = mac.tamanho;
+      }
+    } else if (tok?.refId) {
+      const reg = window.NOVA_CODICE_DADOS?.obterPorId?.(tok.refId);
+      if (reg) {
+        if (!imgUrl) imgUrl = reg.tokenImagem || reg.imagem || '';
+        if (!tamanhoTexto && reg.tamanho) tamanhoTexto = reg.tamanho;
+        if (!tok.tamanhoGridManual) {
+          tamanhoGrid = normalizarTamanhoGrid(reg.tamanhoGrid, reg.tamanho);
+        }
+      }
+    }
+
+    if (!tamanhoGrid) {
+      tamanhoGrid = normalizarTamanhoGrid(tok?.tamanhoGrid, tamanhoTexto);
+    }
+
+    const minusculo = String(tamanhoTexto || '').toLowerCase().includes('minús') ||
+      String(tamanhoTexto || '').toLowerCase().includes('minus');
+
+    return {
+      imgUrl,
+      tamanhoTexto,
+      tamanhoGrid,
+      minusculo
+    };
   }
 
   /* ---------- Compressor de Imagem ---------- */
@@ -174,6 +248,7 @@
   function trocarCenario(cenarioId) {
     const core = getCore();
     estadoLocal.tokenSelecionadoId = null;
+    estadoLocal.celulaSelecionada = null;
     estadoLocal.scrollLeft = 0;
     estadoLocal.scrollTop = 0;
     estadoLocal.cenarioScrollId = cenarioId;
@@ -201,16 +276,45 @@
     };
   }
 
-  function encontrarCelulaLivre(tab, prefX, prefY) {
+  function construirMapaOcupacao(tab) {
+    const ocupadas = new Set();
+    (tab.tokens || []).forEach((t) => {
+      const tam = resolverDadosVisuaisToken(t).tamanhoGrid || 1;
+      for (let dy = 0; dy < tam; dy += 1) {
+        for (let dx = 0; dx < tam; dx += 1) {
+          ocupadas.add(`${t.x + dx},${t.y + dy}`);
+        }
+      }
+    });
+    return ocupadas;
+  }
+
+  function areaLivre(ocupadas, x, y, tam, cols, lins) {
+    if (x < 0 || y < 0 || x + tam > cols || y + tam > lins) return false;
+    for (let dy = 0; dy < tam; dy += 1) {
+      for (let dx = 0; dx < tam; dx += 1) {
+        if (ocupadas.has(`${x + dx},${y + dy}`)) return false;
+      }
+    }
+    return true;
+  }
+
+  function encontrarCelulaLivre(tab, prefX, prefY, tam = 1) {
     const cols = tab.colunas || 10;
     const lins = tab.linhas || 8;
-    const ocupadas = new Set((tab.tokens || []).map((t) => `${t.x},${t.y}`));
+    const tamEfetivo = Math.max(1, Math.min(tam, cols, lins));
+    const ocupadas = construirMapaOcupacao(tab);
+    const maxX = Math.max(0, cols - tamEfetivo);
+    const maxY = Math.max(0, lins - tamEfetivo);
 
     const base = (prefX !== undefined && prefY !== undefined)
-      ? { x: Math.max(0, Math.min(cols - 1, Math.floor(prefX))), y: Math.max(0, Math.min(lins - 1, Math.floor(prefY))) }
+      ? {
+          x: Math.max(0, Math.min(maxX, Math.floor(prefX))),
+          y: Math.max(0, Math.min(maxY, Math.floor(prefY)))
+        }
       : { x: 0, y: 0 };
 
-    if (!ocupadas.has(`${base.x},${base.y}`)) return base;
+    if (areaLivre(ocupadas, base.x, base.y, tamEfetivo, cols, lins)) return base;
 
     /* Busca em espiral ao redor do ponto desejado (rápido mesmo em 600x600) */
     for (let raio = 1; raio <= 30; raio += 1) {
@@ -219,16 +323,16 @@
           if (Math.abs(dx) !== raio && Math.abs(dy) !== raio) continue;
           const nx = base.x + dx;
           const ny = base.y + dy;
-          if (nx >= 0 && nx < cols && ny >= 0 && ny < lins && !ocupadas.has(`${nx},${ny}`)) {
+          if (areaLivre(ocupadas, nx, ny, tamEfetivo, cols, lins)) {
             return { x: nx, y: ny };
           }
         }
       }
     }
 
-    for (let y = 0; y < lins; y += 1) {
-      for (let x = 0; x < cols; x += 1) {
-        if (!ocupadas.has(`${x},${y}`)) return { x, y };
+    for (let y = 0; y <= maxY; y += 1) {
+      for (let x = 0; x <= maxX; x += 1) {
+        if (areaLivre(ocupadas, x, y, tamEfetivo, cols, lins)) return { x, y };
       }
     }
     return base;
@@ -240,23 +344,61 @@
     const camp = core.getCampanhaAtiva();
     if (!camp || !dadosToken) return null;
 
+    /* Resolve imagem e tamanho caso venha do Códice ou Maculado apenas com refId */
+    const regCodice = (dadosToken.tipo !== 'maculado' && dadosToken.refId)
+      ? window.NOVA_CODICE_DADOS?.obterPorId?.(dadosToken.refId)
+      : null;
+    const regMac = (dadosToken.tipo === 'maculado' && dadosToken.refId)
+      ? window.NOVA_MACULADOS?.obterPorId?.(dadosToken.refId)
+      : null;
+
+    const imagemFinal = dadosToken.imagem ||
+      regCodice?.tokenImagem ||
+      regCodice?.imagem ||
+      regMac?.tokenImagem ||
+      regMac?.retrato ||
+      '';
+    const tamanhoTextoFinal = dadosToken.tamanho || regCodice?.tamanho || regMac?.tamanho || '';
+    const tamanhoGridFinal = normalizarTamanhoGrid(
+      dadosToken.tamanhoGrid || regCodice?.tamanhoGrid || regMac?.tamanhoGrid,
+      tamanhoTextoFinal
+    );
+
     let criado = null;
     core.atualizarCampanhaAtiva((c) => {
       normalizarEstruturaCenarios(c.tabuleiro);
-      const centro = obterCentroVisivel(c.tabuleiro);
-      const pos = (dadosToken.x !== undefined && dadosToken.y !== undefined)
-        ? { x: dadosToken.x, y: dadosToken.y }
-        : encontrarCelulaLivre(c.tabuleiro, centro.x, centro.y);
+      const cols = c.tabuleiro.colunas || 10;
+      const lins = c.tabuleiro.linhas || 8;
+      const maxX = Math.max(0, cols - Math.min(tamanhoGridFinal, cols));
+      const maxY = Math.max(0, lins - Math.min(tamanhoGridFinal, lins));
+
+      let pos;
+      if (dadosToken.x !== undefined && dadosToken.y !== undefined) {
+        pos = {
+          x: Math.max(0, Math.min(maxX, Math.floor(dadosToken.x))),
+          y: Math.max(0, Math.min(maxY, Math.floor(dadosToken.y)))
+        };
+      } else if (estadoLocal.celulaSelecionada) {
+        pos = {
+          x: Math.max(0, Math.min(maxX, estadoLocal.celulaSelecionada.x)),
+          y: Math.max(0, Math.min(maxY, estadoLocal.celulaSelecionada.y))
+        };
+      } else {
+        const centro = obterCentroVisivel(c.tabuleiro);
+        pos = encontrarCelulaLivre(c.tabuleiro, centro.x, centro.y, tamanhoGridFinal);
+      }
 
       criado = {
         id: core.gerarId('tok'),
         tipo: dadosToken.tipo || 'inimigo',
         refId: dadosToken.refId || '',
         nome: (dadosToken.nome || 'Token').trim(),
-        imagem: dadosToken.imagem || '',
+        imagem: imagemFinal,
         borda: dadosToken.borda || '',
-        x: Math.max(0, Math.min((c.tabuleiro.colunas || 10) - 1, pos.x)),
-        y: Math.max(0, Math.min((c.tabuleiro.linhas || 8) - 1, pos.y)),
+        tamanho: tamanhoTextoFinal,
+        tamanhoGrid: tamanhoGridFinal,
+        x: pos.x,
+        y: pos.y,
         oculto: Boolean(dadosToken.oculto)
       };
 
@@ -264,9 +406,12 @@
       salvarAtivoNaLista(c.tabuleiro);
     }, {
       reRenderSala: !abrirAba,
-      mensagemToast: silencioso ? '' : `Token "${dadosToken.nome}" adicionado ao Tabuleiro.`
+      mensagemToast: silencioso
+        ? ''
+        : `Token "${dadosToken.nome}" adicionado em (${(criado?.x ?? 0) + 1}, ${(criado?.y ?? 0) + 1}).`
     });
 
+    estadoLocal.celulaSelecionada = null;
     if (criado) estadoLocal.focarTokenId = criado.id;
     if (abrirAba) core.setAbaAtiva('tabuleiro');
     return criado;
@@ -276,14 +421,17 @@
     const core = getCore();
     const ids = Array.isArray(camp.maculadosIds) ? camp.maculadosIds : [];
     const existentes = new Set((tabAlvo.tokens || []).map((t) => t.refId));
-    const base = usarCentro ? obterCentroVisivel(tabAlvo) : { x: 0, y: 0 };
+    const base = estadoLocal.celulaSelecionada
+      ? { ...estadoLocal.celulaSelecionada }
+      : (usarCentro ? obterCentroVisivel(tabAlvo) : { x: 0, y: 0 });
     let adicionados = 0;
 
     ids.forEach((id) => {
       if (existentes.has(id)) return;
       const mac = window.NOVA_MACULADOS?.obterPorId?.(id);
       if (!mac) return;
-      const pos = encontrarCelulaLivre(tabAlvo, base.x, base.y);
+      const tam = normalizarTamanhoGrid(mac.tamanhoGrid, mac.tamanho);
+      const pos = encontrarCelulaLivre(tabAlvo, base.x, base.y, tam);
       tabAlvo.tokens.push({
         id: core.gerarId('tok'),
         tipo: 'maculado',
@@ -291,6 +439,8 @@
         nome: mac.nome,
         imagem: mac.tokenImagem || mac.retrato || '',
         borda: mac.tokenBorda || '#c9a255',
+        tamanho: mac.tamanho || 'Médio',
+        tamanhoGrid: tam,
         x: pos.x,
         y: pos.y,
         oculto: false
@@ -316,7 +466,7 @@
       salvarAtivoNaLista(c.tabuleiro);
     }, {
       mensagemToast: adicionados > 0
-        ? `${adicionados} ${adicionados === 1 ? 'Maculado posicionado' : 'Maculados posicionados'} na área visível.`
+        ? `${adicionados} ${adicionados === 1 ? 'Maculado posicionado' : 'Maculados posicionados'} no mapa.`
         : 'Todos os Maculados do grupo já estão neste cenário.'
     });
   }
@@ -534,6 +684,7 @@
           const mostrarGrade = Boolean(chkGrade.checked);
 
           estadoLocal.tokenSelecionadoId = null;
+          estadoLocal.celulaSelecionada = null;
 
           if (criando) {
             estadoLocal.scrollLeft = 0;
@@ -563,11 +714,16 @@
           } else {
             core.atualizarCampanhaAtiva((c) => {
               const ativo = normalizarEstruturaCenarios(c.tabuleiro);
-              const tokensAjustados = (c.tabuleiro.tokens || []).map((t) => ({
-                ...t,
-                x: Math.min(cols - 1, Math.max(0, t.x)),
-                y: Math.min(lins - 1, Math.max(0, t.y))
-              }));
+              const tokensAjustados = (c.tabuleiro.tokens || []).map((t) => {
+                const tam = resolverDadosVisuaisToken(t).tamanhoGrid || 1;
+                const maxX = Math.max(0, cols - Math.min(tam, cols));
+                const maxY = Math.max(0, lins - Math.min(tam, lins));
+                return {
+                  ...t,
+                  x: Math.min(maxX, Math.max(0, t.x)),
+                  y: Math.min(maxY, Math.max(0, t.y))
+                };
+              });
 
               const editado = {
                 ...ativo,
@@ -610,6 +766,7 @@
     if (!ok) return;
 
     estadoLocal.tokenSelecionadoId = null;
+    estadoLocal.celulaSelecionada = null;
     estadoLocal.scrollLeft = 0;
     estadoLocal.scrollTop = 0;
     core.atualizarCampanhaAtiva((c) => {
@@ -628,9 +785,31 @@
     const souMestre = core.isMestre(camp);
     let abaModal = 'maculados';
 
+    const celAlvo = estadoLocal.celulaSelecionada;
+    const tituloModal = celAlvo
+      ? `Adicionar Token em (${celAlvo.x + 1}, ${celAlvo.y + 1})`
+      : 'Adicionar Token ao Cenário';
+
     core.abrirModal({
-      titulo: 'Adicionar Token ao Cenário',
+      titulo: tituloModal,
       montarCorpo: (corpo) => {
+        if (celAlvo) {
+          const avisoDestino = criarEl(
+            'div',
+            'selo selo-dourado',
+            `Destino marcado: quadrado (${celAlvo.x + 1}, ${celAlvo.y + 1})`
+          );
+          corpo.appendChild(avisoDestino);
+        } else {
+          corpo.appendChild(
+            criarEl(
+              'p',
+              'texto-suave',
+              'Dica: toque em qualquer quadrado vazio do mapa antes de clicar "+ Token" para escolher a posição exata.'
+            )
+          );
+        }
+
         const tabs = criarEl('div', 'roll-chips');
         const painel = criarEl('div', 'pilha-sm');
 
@@ -670,6 +849,17 @@
             macs.forEach((mac) => {
               const jaEsta = (camp.tabuleiro.tokens || []).some((t) => t.refId === mac.id);
               const box = criarEl('div', 'catalogo-opcao');
+
+              const imgPreview = mac.tokenImagem || mac.retrato || '';
+              if (imgPreview) {
+                const thumb = document.createElement('img');
+                thumb.src = imgPreview;
+                thumb.alt = mac.nome;
+                thumb.className = 'tab-codice-thumb';
+                thumb.addEventListener('error', () => { thumb.remove(); }, { once: true });
+                box.appendChild(thumb);
+              }
+
               const info = criarEl('div', 'pilha-sm');
               info.style.flex = '1';
               info.appendChild(criarEl('strong', '', mac.nome));
@@ -677,7 +867,9 @@
                 criarEl(
                   'span',
                   'texto-suave',
-                  jaEsta ? 'Já está neste cenário (você pode duplicar)' : 'Entrará na área visível do mapa'
+                  celAlvo
+                    ? `Será colocado em (${celAlvo.x + 1}, ${celAlvo.y + 1})`
+                    : (jaEsta ? 'Já está neste cenário (você pode duplicar)' : 'Entrará na área visível do mapa')
                 )
               );
 
@@ -690,6 +882,8 @@
                   nome: mac.nome,
                   imagem: mac.tokenImagem || mac.retrato || '',
                   borda: mac.tokenBorda || '#c9a255',
+                  tamanho: mac.tamanho || 'Médio',
+                  tamanhoGrid: normalizarTamanhoGrid(mac.tamanhoGrid, mac.tamanho),
                   oculto: false
                 });
                 core.fecharModal();
@@ -703,57 +897,109 @@
           }
 
           if (abaModal === 'codice') {
-            const registros = window.NOVA_CODICE_DADOS?.listarTodos?.() || [];
-            if (registros.length === 0) {
+            const todosRegistros = window.NOVA_CODICE_DADOS?.listarTodos?.() || [];
+            if (todosRegistros.length === 0) {
               painel.appendChild(criarEl('div', 'estado-vazio', 'Nenhum registro carregado no Códice.'));
               return;
             }
 
-            registros.forEach((reg) => {
-              const isNpc = reg.tipo === 'npc';
-              const box = criarEl('div', 'catalogo-opcao');
-              const info = criarEl('div', 'pilha-sm');
-              info.style.flex = '1';
-              info.appendChild(criarEl('strong', '', reg.nome));
-              info.appendChild(
-                criarEl(
-                  'span',
-                  'texto-suave',
-                  `${isNpc ? 'NPC' : 'Ameaça'} • Nív. ${reg.nivel || 1} • PV ${reg.pvMax || 30} • Def ${reg.defesa || 10}`
-                )
-              );
+            const inpBusca = document.createElement('input');
+            inpBusca.type = 'search';
+            inpBusca.placeholder = 'Filtrar por nome, tipo ou tamanho...';
+            inpBusca.value = estadoLocal.buscaCodice || '';
 
-              const acoes = criarEl('div', 'pilha-sm');
-              const btnVis = criarEl('button', 'btn btn-dourado btn-compacto', 'Visível');
-              btnVis.type = 'button';
-              btnVis.addEventListener('click', () => {
-                posicionarToken({
-                  tipo: isNpc ? 'npc' : 'inimigo',
-                  refId: reg.id,
-                  nome: reg.nome,
-                  oculto: false
+            const listaCod = criarEl('div', 'pilha-sm');
+
+            function renderListaCodice() {
+              const termo = (estadoLocal.buscaCodice || '').trim().toLowerCase();
+              const filtrados = termo
+                ? todosRegistros.filter((r) => {
+                    const txt = `${r.nome || ''} ${r.tipo || ''} ${r.tamanho || ''} ${r.local || ''}`.toLowerCase();
+                    return txt.includes(termo);
+                  })
+                : todosRegistros;
+
+              listaCod.textContent = '';
+
+              if (filtrados.length === 0) {
+                listaCod.appendChild(criarEl('div', 'estado-vazio', 'Nenhum registro encontrado para essa busca.'));
+                return;
+              }
+
+              filtrados.forEach((reg) => {
+                const isNpc = reg.tipo === 'npc';
+                const imgReg = reg.tokenImagem || reg.imagem || '';
+                const tamGrid = normalizarTamanhoGrid(reg.tamanhoGrid, reg.tamanho);
+
+                const box = criarEl('div', 'catalogo-opcao');
+
+                if (imgReg) {
+                  const thumb = document.createElement('img');
+                  thumb.src = imgReg;
+                  thumb.alt = reg.nome;
+                  thumb.className = 'tab-codice-thumb';
+                  thumb.addEventListener('error', () => { thumb.remove(); }, { once: true });
+                  box.appendChild(thumb);
+                }
+
+                const info = criarEl('div', 'pilha-sm');
+                info.style.flex = '1';
+                info.appendChild(criarEl('strong', '', reg.nome));
+                info.appendChild(
+                  criarEl(
+                    'span',
+                    'texto-suave',
+                    `${isNpc ? 'NPC' : (reg.chefe ? 'Chefe' : 'Ameaça')} • ${rotuloTamanhoGrid(tamGrid, reg.tamanho)} • Nív. ${reg.nivel || 1} • PV ${reg.pvMax || 30}`
+                  )
+                );
+
+                const acoes = criarEl('div', 'pilha-sm');
+                const btnVis = criarEl('button', 'btn btn-dourado btn-compacto', 'Visível');
+                btnVis.type = 'button';
+                btnVis.addEventListener('click', () => {
+                  posicionarToken({
+                    tipo: isNpc ? 'npc' : 'inimigo',
+                    refId: reg.id,
+                    nome: reg.nome,
+                    imagem: imgReg,
+                    tamanho: reg.tamanho || 'Médio',
+                    tamanhoGrid: tamGrid,
+                    oculto: false
+                  });
+                  core.fecharModal();
                 });
-                core.fecharModal();
-              });
 
-              const btnOcu = criarEl('button', 'btn btn-fantasma btn-compacto', 'Oculto');
-              btnOcu.type = 'button';
-              btnOcu.addEventListener('click', () => {
-                posicionarToken({
-                  tipo: isNpc ? 'npc' : 'inimigo',
-                  refId: reg.id,
-                  nome: reg.nome,
-                  oculto: true
+                const btnOcu = criarEl('button', 'btn btn-fantasma btn-compacto', 'Oculto');
+                btnOcu.type = 'button';
+                btnOcu.addEventListener('click', () => {
+                  posicionarToken({
+                    tipo: isNpc ? 'npc' : 'inimigo',
+                    refId: reg.id,
+                    nome: reg.nome,
+                    imagem: imgReg,
+                    tamanho: reg.tamanho || 'Médio',
+                    tamanhoGrid: tamGrid,
+                    oculto: true
+                  });
+                  core.fecharModal();
                 });
-                core.fecharModal();
-              });
 
-              acoes.appendChild(btnVis);
-              acoes.appendChild(btnOcu);
-              box.appendChild(info);
-              box.appendChild(acoes);
-              painel.appendChild(box);
+                acoes.appendChild(btnVis);
+                acoes.appendChild(btnOcu);
+                box.appendChild(info);
+                box.appendChild(acoes);
+                listaCod.appendChild(box);
+              });
+            }
+
+            inpBusca.addEventListener('input', () => {
+              estadoLocal.buscaCodice = inpBusca.value || '';
+              renderListaCodice();
             });
+
+            painel.appendChild(inpBusca);
+            painel.appendChild(listaCod);
+            renderListaCodice();
             return;
           }
 
@@ -764,15 +1010,27 @@
 
           const selTipo = document.createElement('select');
           [
-            { id: 'inimigo', nome: 'Inimigo / Ameaça (Borda Rubi)' },
-            { id: 'npc', nome: 'NPC / Objeto (Borda Azul)' },
-            { id: 'maculado', nome: 'Aliado / Maculado (Borda Dourada)' }
+            { id: 'inimigo', nome: 'Inimigo / Ameaça (Rubi)' },
+            { id: 'npc', nome: 'NPC / Objeto (Azul)' },
+            { id: 'maculado', nome: 'Aliado / Maculado (Dourado)' }
           ].forEach((o) => {
             const opt = document.createElement('option');
             opt.value = o.id;
             opt.textContent = o.nome;
             selTipo.appendChild(opt);
           });
+
+          const selTamanho = document.createElement('select');
+          TAMANHOS_TOKEN_OPCOES.forEach((o) => {
+            const opt = document.createElement('option');
+            opt.value = String(o.grid);
+            opt.textContent = o.nome;
+            selTamanho.appendChild(opt);
+          });
+
+          const inpImgLivre = document.createElement('input');
+          inpImgLivre.type = 'text';
+          inpImgLivre.placeholder = 'Opcional: assets/tokens/arquivo.webp ou URL';
 
           const lblOcu = criarEl('label', 'linha');
           lblOcu.style.cursor = 'pointer';
@@ -786,9 +1044,20 @@
           g1.appendChild(criarEl('label', '', 'Nome do Token *'));
           g1.appendChild(inpNome);
 
-          const g2 = criarEl('div', 'pilha-sm');
-          g2.appendChild(criarEl('label', '', 'Tipo'));
-          g2.appendChild(selTipo);
+          const g2 = criarEl('div', 'modal-grid-2');
+          const gTipo = criarEl('div', 'pilha-sm');
+          gTipo.appendChild(criarEl('label', '', 'Tipo'));
+          gTipo.appendChild(selTipo);
+
+          const gTam = criarEl('div', 'pilha-sm');
+          gTam.appendChild(criarEl('label', '', 'Tamanho na Grade'));
+          gTam.appendChild(selTamanho);
+          g2.appendChild(gTipo);
+          g2.appendChild(gTam);
+
+          const gImg = criarEl('div', 'pilha-sm');
+          gImg.appendChild(criarEl('label', '', 'Imagem do Token (opcional)'));
+          gImg.appendChild(inpImgLivre);
 
           const btnCriar = criarEl('button', 'btn btn-dourado btn-bloco', 'Posicionar Token');
           btnCriar.type = 'button';
@@ -798,9 +1067,12 @@
               window.NOVA?.toast?.('Informe um nome para o token.');
               return;
             }
+            const gridEsc = normalizarTamanhoGrid(selTamanho.value);
             posicionarToken({
               tipo: selTipo.value,
               nome,
+              imagem: inpImgLivre.value.trim(),
+              tamanhoGrid: gridEsc,
               oculto: chkOcu.checked
             });
             core.fecharModal();
@@ -808,6 +1080,7 @@
 
           painel.appendChild(g1);
           painel.appendChild(g2);
+          painel.appendChild(gImg);
           painel.appendChild(lblOcu);
           painel.appendChild(btnCriar);
         }
@@ -831,8 +1104,17 @@
     const token = (camp.tabuleiro.tokens || []).find((t) => t.id === estadoLocal.tokenSelecionadoId);
     if (!token || !podeMoverToken(camp, token)) return;
 
-    const dx = Math.abs(destX - token.x);
-    const dy = Math.abs(destY - token.y);
+    const cols = camp.tabuleiro.colunas || 10;
+    const lins = camp.tabuleiro.linhas || 8;
+    const tam = resolverDadosVisuaisToken(token).tamanhoGrid || 1;
+    const maxX = Math.max(0, cols - Math.min(tam, cols));
+    const maxY = Math.max(0, lins - Math.min(tam, lins));
+
+    const alvoX = Math.max(0, Math.min(maxX, destX));
+    const alvoY = Math.max(0, Math.min(maxY, destY));
+
+    const dx = Math.abs(alvoX - token.x);
+    const dy = Math.abs(alvoY - token.y);
     const quadrados = Math.max(dx, dy);
     if (quadrados === 0) return;
 
@@ -842,7 +1124,7 @@
     core.atualizarCampanhaAtiva((c) => {
       normalizarEstruturaCenarios(c.tabuleiro);
       c.tabuleiro.tokens = (c.tabuleiro.tokens || []).map((t) =>
-        t.id === token.id ? { ...t, x: destX, y: destY } : t
+        t.id === token.id ? { ...t, x: alvoX, y: alvoY } : t
       );
       salvarAtivoNaLista(c.tabuleiro);
     }, { mensagemToast: estadoLocal.ultimaDistancia });
@@ -865,8 +1147,16 @@
 
     if (estadoLocal.cenarioScrollId !== cenarioAtivo.id) {
       estadoLocal.cenarioScrollId = cenarioAtivo.id;
+      estadoLocal.celulaSelecionada = null;
       estadoLocal.scrollLeft = 0;
       estadoLocal.scrollTop = 0;
+    }
+
+    if (
+      estadoLocal.celulaSelecionada &&
+      (estadoLocal.celulaSelecionada.x >= cols || estadoLocal.celulaSelecionada.y >= lins)
+    ) {
+      estadoLocal.celulaSelecionada = null;
     }
 
     const tokensVisiveis = (cenarioAtivo.tokens || []).filter((t) => souMestre || !t.oculto);
@@ -947,7 +1237,12 @@
     /* Controles de Tokens e Zoom */
     const ctrls = criarEl('div', 'tab-controles');
 
-    const btnAddToken = criarEl('button', 'btn btn-dourado btn-compacto', '+ Token');
+    const celSel = estadoLocal.celulaSelecionada;
+    const btnAddToken = criarEl(
+      'button',
+      'btn btn-dourado btn-compacto',
+      celSel ? `+ Token (${celSel.x + 1},${celSel.y + 1})` : '+ Token'
+    );
     btnAddToken.type = 'button';
     btnAddToken.addEventListener('click', () => abrirModalAdicionarToken(camp));
     ctrls.appendChild(btnAddToken);
@@ -1010,6 +1305,36 @@
 
     container.appendChild(ctrls);
 
+    /* Aviso de Quadrado Selecionado para Inserir Token */
+    if (!tokenSel && celSel) {
+      const barraCel = criarEl('div', 'tab-token-barra');
+      const linhaCel = criarEl('div', 'linha-espacada');
+      const txtCel = criarEl('div', '');
+      txtCel.appendChild(criarEl('strong', '', `Quadrado selecionado: (${celSel.x + 1}, ${celSel.y + 1})`));
+      txtCel.appendChild(
+        criarEl('div', 'texto-suave', 'Clique em "+ Token" para posicionar o personagem exatamente nesta casa.')
+      );
+
+      const acoesCel = criarEl('div', 'linha');
+      const btnAddAqui = criarEl('button', 'btn btn-dourado btn-compacto', '+ Token Aqui');
+      btnAddAqui.type = 'button';
+      btnAddAqui.addEventListener('click', () => abrirModalAdicionarToken(camp));
+
+      const btnLimparCel = criarEl('button', 'btn btn-fantasma btn-compacto', 'Limpar');
+      btnLimparCel.type = 'button';
+      btnLimparCel.addEventListener('click', () => {
+        estadoLocal.celulaSelecionada = null;
+        core.renderizarConteudoAba();
+      });
+
+      acoesCel.appendChild(btnAddAqui);
+      acoesCel.appendChild(btnLimparCel);
+      linhaCel.appendChild(txtCel);
+      linhaCel.appendChild(acoesCel);
+      barraCel.appendChild(linhaCel);
+      container.appendChild(barraCel);
+    }
+
     /* Atalho Rápido de Câmera para Localizar Tokens em Mapas Grandes */
     if (tokensVisiveis.length > 0) {
       const chipsTok = criarEl('div', 'roll-chips');
@@ -1022,6 +1347,7 @@
         b.type = 'button';
         b.title = 'Selecionar e centralizar câmera neste token';
         b.addEventListener('click', () => {
+          estadoLocal.celulaSelecionada = null;
           estadoLocal.tokenSelecionadoId = tok.id;
           estadoLocal.focarTokenId = tok.id;
           core.renderizarConteudoAba();
@@ -1035,6 +1361,7 @@
     if (tokenSel) {
       const barra = criarEl('div', 'tab-token-barra');
       const topoSel = criarEl('div', 'linha-espacada');
+      const infoVisSel = resolverDadosVisuaisToken(tokenSel);
 
       let movTxt = '';
       if (tokenSel.tipo === 'maculado' && tokenSel.refId) {
@@ -1051,10 +1378,18 @@
         criarEl(
           'div',
           'texto-suave',
-          `Posição (${tokenSel.x + 1}, ${tokenSel.y + 1})${movTxt} • Toque em qualquer ponto do mapa para mover.`
+          `Posição (${tokenSel.x + 1}, ${tokenSel.y + 1}) • ${rotuloTamanhoGrid(infoVisSel.tamanhoGrid, infoVisSel.tamanhoTexto)}${movTxt} • Toque no mapa para mover.`
         )
       );
       topoSel.appendChild(infoSel);
+
+      const acoesTopoSel = criarEl('div', 'linha');
+      if (tokenSel.tipo === 'maculado' && tokenSel.refId && typeof core.abrirFichaFlutuante === 'function') {
+        const btnFicha = criarEl('button', 'btn btn-dourado btn-compacto', 'Abrir Ficha');
+        btnFicha.type = 'button';
+        btnFicha.addEventListener('click', () => core.abrirFichaFlutuante(tokenSel.refId, tokenSel.nome));
+        acoesTopoSel.appendChild(btnFicha);
+      }
 
       const btnDesel = criarEl('button', 'btn btn-fantasma btn-compacto', 'Soltar');
       btnDesel.type = 'button';
@@ -1062,11 +1397,47 @@
         estadoLocal.tokenSelecionadoId = null;
         core.renderizarConteudoAba();
       });
-      topoSel.appendChild(btnDesel);
+      acoesTopoSel.appendChild(btnDesel);
+      topoSel.appendChild(acoesTopoSel);
       barra.appendChild(topoSel);
 
       if (souMestre) {
         const acoesSel = criarEl('div', 'linha');
+
+        const selTamRapido = document.createElement('select');
+        selTamRapido.style.width = 'auto';
+        selTamRapido.style.padding = '0.35rem 0.5rem';
+        selTamRapido.style.fontSize = '0.78rem';
+        selTamRapido.title = 'Ajustar tamanho na grade';
+        TAMANHOS_TOKEN_OPCOES.forEach((o) => {
+          const opt = document.createElement('option');
+          opt.value = String(o.grid);
+          opt.textContent = o.nome;
+          if (infoVisSel.tamanhoGrid === o.grid) opt.selected = true;
+          selTamRapido.appendChild(opt);
+        });
+        selTamRapido.addEventListener('change', () => {
+          const novoGrid = normalizarTamanhoGrid(selTamRapido.value);
+          core.atualizarCampanhaAtiva((c) => {
+            normalizarEstruturaCenarios(c.tabuleiro);
+            const maxX = Math.max(0, (c.tabuleiro.colunas || 10) - novoGrid);
+            const maxY = Math.max(0, (c.tabuleiro.linhas || 8) - novoGrid);
+            c.tabuleiro.tokens = (c.tabuleiro.tokens || []).map((t) =>
+              t.id === tokenSel.id
+                ? {
+                    ...t,
+                    tamanhoGrid: novoGrid,
+                    tamanhoGridManual: novoGrid,
+                    x: Math.min(maxX, Math.max(0, t.x)),
+                    y: Math.min(maxY, Math.max(0, t.y))
+                  }
+                : t
+            );
+            salvarAtivoNaLista(c.tabuleiro);
+          }, { mensagemToast: `Tamanho de "${tokenSel.nome}" ajustado para ${novoGrid}×${novoGrid}.` });
+        });
+        acoesSel.appendChild(selTamRapido);
+
         const btnVis = criarEl(
           'button',
           'btn btn-contorno btn-compacto',
@@ -1118,7 +1489,7 @@
     superficie.style.backgroundColor = '#141419';
     superficie.style.overflow = 'hidden';
     superficie.style.userSelect = 'none';
-    superficie.style.cursor = (tokenSel && podeMoverToken(camp, tokenSel)) ? 'crosshair' : 'default';
+    superficie.style.cursor = (tokenSel && podeMoverToken(camp, tokenSel)) ? 'crosshair' : 'pointer';
 
     /* 1. Camada de Imagem do Cenário */
     if (cenarioAtivo.fundoImagem) {
@@ -1149,51 +1520,71 @@
       superficie.appendChild(gradeOverlay);
     }
 
-    /* 3. Camada de Tokens (renderiza apenas os tokens ativos) */
+    /* 2.5. Camada do Quadrado Alvo Selecionado */
+    if (!tokenSel && celSel) {
+      const alvoEl = criarEl('div', 'tab-celula-alvo');
+      alvoEl.style.left = `${celSel.x * celPx}px`;
+      alvoEl.style.top = `${celSel.y * celPx}px`;
+      alvoEl.style.width = `${celPx}px`;
+      alvoEl.style.height = `${celPx}px`;
+      if (celPx >= 28) {
+        alvoEl.appendChild(criarEl('span', 'tab-celula-alvo-coord', `${celSel.x + 1},${celSel.y + 1}`));
+      }
+      superficie.appendChild(alvoEl);
+    }
+
+    /* 3. Camada de Tokens (renderiza respeitando tamanhoGrid e personagem recortado sem moldura) */
     tokensVisiveis.forEach((tok) => {
+      const vis = resolverDadosVisuaisToken(tok);
+      const tam = vis.tamanhoGrid || 1;
+      const ladoPx = tam * celPx;
+
       const slot = document.createElement('div');
+      slot.className = 'tab-token-slot';
       slot.style.position = 'absolute';
       slot.style.left = `${tok.x * celPx}px`;
       slot.style.top = `${tok.y * celPx}px`;
-      slot.style.width = `${celPx}px`;
-      slot.style.height = `${celPx}px`;
+      slot.style.width = `${ladoPx}px`;
+      slot.style.height = `${ladoPx}px`;
       slot.style.display = 'flex';
       slot.style.alignItems = 'center';
       slot.style.justifyContent = 'center';
-      slot.style.zIndex = tok.id === estadoLocal.tokenSelecionadoId ? '4' : '2';
+      slot.style.cursor = 'pointer';
+      slot.style.zIndex = tok.id === estadoLocal.tokenSelecionadoId ? '6' : String(Math.max(2, 5 - Math.min(tam, 3)));
 
       const tokEl = criarEl('div', 'tab-token');
-      tokEl.style.width = '84%';
-      tokEl.style.height = '84%';
-      tokEl.style.fontSize = `${Math.max(8, Math.round(celPx * 0.28))}px`;
+      tokEl.style.fontSize = `${Math.max(8, Math.round(ladoPx * 0.26))}px`;
       if (tok.tipo === 'inimigo') tokEl.classList.add('inimigo');
       else if (tok.tipo === 'npc') tokEl.classList.add('npc');
+      else tokEl.classList.add('maculado');
+
       if (tok.oculto) tokEl.classList.add('oculto-jogadores');
       if (tok.id === estadoLocal.tokenSelecionadoId) tokEl.classList.add('selecionado');
-      if (tok.borda && tok.tipo === 'maculado') tokEl.style.borderColor = tok.borda;
-      tokEl.title = `${tok.nome} (${tok.x + 1}, ${tok.y + 1})`;
+      if (vis.minusculo) tokEl.classList.add('minusculo');
+      tokEl.title = `${tok.nome} • ${rotuloTamanhoGrid(tam, vis.tamanhoTexto)} • (${tok.x + 1}, ${tok.y + 1})`;
 
-      let imgUrl = tok.imagem || '';
-      if (!imgUrl && tok.tipo === 'maculado' && tok.refId) {
-        const mac = window.NOVA_MACULADOS?.obterPorId?.(tok.refId);
-        if (mac) imgUrl = mac.tokenImagem || mac.retrato || '';
-      }
-
-      if (imgUrl) {
+      if (vis.imgUrl) {
+        tokEl.classList.add('com-imagem');
         const img = document.createElement('img');
-        img.src = imgUrl;
+        img.src = vis.imgUrl;
         img.alt = tok.nome;
         img.draggable = false;
         img.addEventListener('error', () => {
+          tokEl.classList.remove('com-imagem');
+          tokEl.classList.add('sem-imagem');
+          if (tok.borda && tok.tipo === 'maculado') tokEl.style.borderColor = tok.borda;
           tokEl.textContent = iniciaisNome(tok.nome);
         }, { once: true });
         tokEl.appendChild(img);
       } else {
+        tokEl.classList.add('sem-imagem');
+        if (tok.borda && tok.tipo === 'maculado') tokEl.style.borderColor = tok.borda;
         tokEl.textContent = iniciaisNome(tok.nome);
       }
 
       slot.addEventListener('click', (evt) => {
         evt.stopPropagation();
+        estadoLocal.celulaSelecionada = null;
         estadoLocal.tokenSelecionadoId = estadoLocal.tokenSelecionadoId === tok.id ? null : tok.id;
         core.renderizarConteudoAba();
       });
@@ -1202,13 +1593,27 @@
       superficie.appendChild(slot);
     });
 
-    /* Clique na superfície move o token selecionado para a casa exata */
+    /* Clique na superfície: move token selecionado OU marca quadrado para "+ Token" */
     superficie.addEventListener('click', (evt) => {
-      if (!tokenSel) return;
       const rect = superficie.getBoundingClientRect();
       const x = Math.max(0, Math.min(cols - 1, Math.floor((evt.clientX - rect.left) / celPx)));
       const y = Math.max(0, Math.min(lins - 1, Math.floor((evt.clientY - rect.top) / celPx)));
-      moverTokenSelecionado(camp, x, y);
+
+      if (tokenSel) {
+        if (podeMoverToken(camp, tokenSel)) {
+          moverTokenSelecionado(camp, x, y);
+        }
+        return;
+      }
+
+      if (estadoLocal.celulaSelecionada &&
+        estadoLocal.celulaSelecionada.x === x &&
+        estadoLocal.celulaSelecionada.y === y) {
+        estadoLocal.celulaSelecionada = null;
+      } else {
+        estadoLocal.celulaSelecionada = { x, y };
+      }
+      core.renderizarConteudoAba();
     });
 
     viewport.appendChild(superficie);
@@ -1230,8 +1635,11 @@
         const alvo = tokensVisiveis.find((t) => t.id === estadoLocal.focarTokenId);
         estadoLocal.focarTokenId = null;
         if (alvo) {
-          viewport.scrollLeft = Math.max(0, alvo.x * celPx - viewport.clientWidth / 2 + celPx / 2);
-          viewport.scrollTop = Math.max(0, alvo.y * celPx - viewport.clientHeight / 2 + celPx / 2);
+          const tamAlvo = resolverDadosVisuaisToken(alvo).tamanhoGrid || 1;
+          const centroX = (alvo.x + tamAlvo / 2) * celPx;
+          const centroY = (alvo.y + tamAlvo / 2) * celPx;
+          viewport.scrollLeft = Math.max(0, centroX - viewport.clientWidth / 2);
+          viewport.scrollTop = Math.max(0, centroY - viewport.clientHeight / 2);
           estadoLocal.scrollLeft = viewport.scrollLeft;
           estadoLocal.scrollTop = viewport.scrollTop;
           return;
@@ -1247,11 +1655,20 @@
     legenda.appendChild(criarEl('span', '', '• Dourado: Maculados'));
     legenda.appendChild(criarEl('span', '', '• Rubi: Ameaças'));
     legenda.appendChild(criarEl('span', '', '• Azul: NPCs'));
+    legenda.appendChild(criarEl('span', '', '• Toque num quadrado vazio + "+ Token" para escolher onde nasce'));
     if (estadoLocal.ultimaDistancia) {
       legenda.appendChild(criarEl('span', '', `• Último mov.: ${estadoLocal.ultimaDistancia}`));
     }
     container.appendChild(legenda);
   }
+
+  /* Atualiza tokens do Códice automaticamente assim que o carregador JSON terminar */
+  window.addEventListener('nova:codice-carregado', () => {
+    const core = getCore();
+    if (core && core.getCampanhaAtiva && core.getCampanhaAtiva()) {
+      core.renderizarConteudoAba();
+    }
+  });
 
   window.NOVA_CAMP_TABULEIRO = {
     renderizar,
