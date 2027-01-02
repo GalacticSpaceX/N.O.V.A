@@ -457,13 +457,32 @@
   box-shadow: inset 0 0 0 1px rgba(235, 208, 140, 0.35);
 }
 
+.tab-celula-alvo {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  border: 2px dashed var(--dourado-claro);
+  background: rgba(201, 162, 85, 0.2);
+  box-shadow: inset 0 0 12px rgba(235, 208, 140, 0.35);
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 2px;
+}
+
+.tab-celula-alvo-coord {
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 1px 3px;
+  border-radius: 3px;
+  background: rgba(11, 11, 12, 0.85);
+  color: var(--dourado-claro);
+}
+
 .tab-token {
-  width: 82%;
-  height: 82%;
-  border-radius: 50%;
-  border: 2.5px solid var(--dourado);
-  background: var(--bg-elevado);
-  overflow: hidden;
+  width: 96%;
+  height: 96%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -471,37 +490,93 @@
   font-size: 0.78rem;
   font-weight: 700;
   color: var(--dourado-claro);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.12s ease;
 }
 
-.tab-token img {
+/* Personagem recortado sem moldura circular nem fundo */
+.tab-token.com-imagem {
+  width: 98%;
+  height: 98%;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.82))
+          drop-shadow(0 0 2px rgba(201, 162, 85, 0.75));
+}
+
+.tab-token.com-imagem.minusculo {
+  width: 72%;
+  height: 72%;
+}
+
+.tab-token.com-imagem img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
+  pointer-events: none;
 }
 
-.tab-token.inimigo {
+.tab-token.com-imagem.inimigo {
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.85))
+          drop-shadow(0 0 2.5px rgba(217, 83, 79, 0.85));
+}
+
+.tab-token.com-imagem.npc {
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.85))
+          drop-shadow(0 0 2.5px rgba(92, 164, 214, 0.85));
+}
+
+.tab-token.com-imagem.selecionado {
+  transform: scale(1.07);
+  filter: drop-shadow(0 0 4px rgba(235, 208, 140, 0.98))
+          drop-shadow(0 0 11px rgba(235, 208, 140, 0.7));
+}
+
+/* Fallback circular limpo apenas para tokens sem imagem */
+.tab-token.sem-imagem {
+  width: 82%;
+  height: 82%;
+  border-radius: 50%;
+  border: 2.5px solid var(--dourado);
+  background: var(--bg-elevado);
+  overflow: hidden;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+
+.tab-token.sem-imagem.inimigo {
   border-color: #d9534f;
   color: #ffb8ba;
   background: #2b1417;
 }
 
-.tab-token.npc {
+.tab-token.sem-imagem.npc {
   border-color: #5ca4d6;
   color: #b7dcf5;
   background: #14222c;
 }
 
+.tab-token.sem-imagem.selecionado {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 3px rgba(235, 208, 140, 0.75), 0 0 14px rgba(235, 208, 140, 0.45);
+}
+
 .tab-token.oculto-jogadores {
-  opacity: 0.55;
+  opacity: 0.52;
+}
+
+.tab-token.sem-imagem.oculto-jogadores {
   border-style: dashed;
 }
 
-.tab-token.selecionado {
-  transform: scale(1.1);
-  box-shadow: 0 0 0 3px rgba(235, 208, 140, 0.75), 0 0 14px rgba(235, 208, 140, 0.45);
+.tab-codice-thumb {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.75));
 }
 
 .tab-token-barra {
