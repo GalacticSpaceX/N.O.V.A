@@ -37,6 +37,21 @@
     }
   };
 
+  /* ---------- Estado da Janela Flutuante de Ficha ---------- */
+  const fichaJanela = {
+    aberta: false,
+    minimizada: false,
+    maculadoId: '',
+    nome: '',
+    overlay: null,
+    iframe: null,
+    tituloEl: null,
+    badgeRollEl: null,
+    linkNovaAbaEl: null,
+    pillEl: null,
+    pillTextoEl: null
+  };
+
   /* ---------- Utilitários Base ---------- */
   function criarEl(tag, classe, texto) {
     const el = document.createElement(tag);
@@ -236,6 +251,362 @@
     return registro;
   }
 
+  /* ---------- Janela Flutuante de Ficha Sobreposta à Campanha ---------- */
+  function injetarEstilosJanelaFicha() {
+    if (document.getElementById('nova-ficha-janela-css')) return;
+    const style = document.createElement('style');
+    style.id = 'nova-ficha-janela-css';
+    style.textContent = `
+      .nova-ficha-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 1200;
+        background: rgba(5, 5, 7, 0.78);
+        backdrop-filter: blur(4px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.75rem;
+      }
+      .nova-ficha-overlay.oculto {
+        display: none !important;
+      }
+      .nova-ficha-janela {
+        width: min(1080px, 96vw);
+        height: min(92vh, 880px);
+        background: #0b0b0c;
+        border: 1px solid rgba(201, 162, 85, 0.55);
+        border-radius: 14px;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.8);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .nova-ficha-cab {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.65rem;
+        padding: 0.6rem 0.9rem;
+        background: linear-gradient(180deg, #18161a 0%, #111014 100%);
+        border-bottom: 1px solid rgba(201, 162, 85, 0.35);
+        flex-wrap: wrap;
+      }
+      .nova-ficha-cab-esq {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        min-width: 0;
+        flex: 1;
+        flex-wrap: wrap;
+      }
+      .nova-ficha-cab-titulo {
+        margin: 0;
+        font-family: 'Cinzel', Georgia, serif;
+        font-size: 1rem;
+        color: #ebd08c;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .nova-ficha-roll-badge {
+        font-size: 0.78rem;
+        padding: 0.18rem 0.55rem;
+        border-radius: 999px;
+        border: 1px solid rgba(201, 162, 85, 0.45);
+        background: rgba(201, 162, 85, 0.12);
+        color: #ebd08c;
+        white-space: nowrap;
+      }
+      .nova-ficha-roll-badge.oculto {
+        display: none;
+      }
+      .nova-ficha-cab-acoes {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        flex-shrink: 0;
+      }
+      .nova-ficha-frame {
+        flex: 1;
+        width: 100%;
+        border: 0;
+        background: #0b0b0c;
+      }
+      .nova-ficha-pill-min {
+        position: fixed;
+        right: 1rem;
+        bottom: 1rem;
+        z-index: 1190;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 0.8rem;
+        background: #141216;
+        border: 1px solid #c9a255;
+        border-radius: 999px;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+        color: #ebd08c;
+      }
+      .nova-ficha-pill-min.oculto {
+        display: none !important;
+      }
+      @media (max-width: 640px) {
+        .nova-ficha-overlay {
+          padding: 0.3rem;
+        }
+        .nova-ficha-janela {
+          width: 100vw;
+          height: 94vh;
+          border-radius: 10px;
+        }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function garantirDomJanelaFicha() {
+    if (fichaJanela.overlay) return;
+    injetarEstilosJanelaFicha();
+
+    const overlay = criarEl('div', 'nova-ficha-overlay oculto');
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', 'Ficha do Maculado na Campanha');
+
+    const janela = criarEl('div', 'nova-ficha-janela');
+
+    const cab = criarEl('div', 'nova-ficha-cab');
+    const esq = criarEl('div', 'nova-ficha-cab-esq');
+    const titulo = criarEl('h3', 'nova-ficha-cab-titulo', 'Ficha do Maculado');
+    const badgeRoll = criarEl('span', 'nova-ficha-roll-badge oculto', '');
+    esq.appendChild(titulo);
+    esq.appendChild(badgeRoll);
+
+    const acoes = criarEl('div', 'nova-ficha-cab-acoes');
+
+    const btnMin = criarEl('button', 'btn btn-contorno btn-compacto', 'Minimizar');
+    btnMin.type = 'button';
+    btnMin.title = 'Minimiza a ficha para consultar o tabuleiro sem perder o que estava aberto';
+    btnMin.addEventListener('click', minimizarFichaFlutuante);
+
+    const linkNovaAba = criarEl('a', 'btn btn-fantasma btn-compacto', '↗ Aba');
+    linkNovaAba.target = '_blank';
+    linkNovaAba.rel = 'noopener noreferrer';
+    linkNovaAba.title = 'Abrir ficha separada em nova aba';
+
+    const btnFechar = criarEl('button', 'btn btn-perigo btn-compacto', 'Fechar');
+    btnFechar.type = 'button';
+    btnFechar.addEventListener('click', fecharFichaFlutuante);
+
+    acoes.appendChild(btnMin);
+    acoes.appendChild(linkNovaAba);
+    acoes.appendChild(btnFechar);
+
+    cab.appendChild(esq);
+    cab.appendChild(acoes);
+
+    const iframe = document.createElement('iframe');
+    iframe.className = 'nova-ficha-frame';
+    iframe.title = 'Ficha do Maculado';
+
+    janela.appendChild(cab);
+    janela.appendChild(iframe);
+    overlay.appendChild(janela);
+
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) minimizarFichaFlutuante();
+    });
+
+    /* Pílula de restauração quando minimizada */
+    const pill = criarEl('div', 'nova-ficha-pill-min oculto');
+    const pillTexto = criarEl('span', '', 'Ficha minimizada');
+    pillTexto.style.fontWeight = '600';
+    pillTexto.style.fontSize = '0.88rem';
+
+    const btnRestaurar = criarEl('button', 'btn btn-dourado btn-compacto', 'Abrir');
+    btnRestaurar.type = 'button';
+    btnRestaurar.addEventListener('click', restaurarFichaFlutuante);
+
+    const btnPillFechar = criarEl('button', 'btn btn-fantasma btn-compacto', '✕');
+    btnPillFechar.type = 'button';
+    btnPillFechar.setAttribute('aria-label', 'Fechar ficha minimizada');
+    btnPillFechar.addEventListener('click', fecharFichaFlutuante);
+
+    pill.appendChild(pillTexto);
+    pill.appendChild(btnRestaurar);
+    pill.appendChild(btnPillFechar);
+
+    document.body.appendChild(overlay);
+    document.body.appendChild(pill);
+
+    fichaJanela.overlay = overlay;
+    fichaJanela.iframe = iframe;
+    fichaJanela.tituloEl = titulo;
+    fichaJanela.badgeRollEl = badgeRoll;
+    fichaJanela.linkNovaAbaEl = linkNovaAba;
+    fichaJanela.pillEl = pill;
+    fichaJanela.pillTextoEl = pillTexto;
+  }
+
+  function abrirFichaFlutuante(maculadoId, nomeOverride = '') {
+    if (!maculadoId) {
+      window.NOVA?.toast?.('Maculado inválido.');
+      return;
+    }
+
+    garantirDomJanelaFicha();
+
+    const mac = window.NOVA_MACULADOS?.obterPorId?.(maculadoId);
+    const nome = (nomeOverride || mac?.nome || 'Maculado').trim();
+    const campId = estado.campanhaAtivaId || '';
+
+    fichaJanela.tituloEl.textContent = `Ficha • ${nome}`;
+    fichaJanela.pillTextoEl.textContent = `Ficha: ${nome}`;
+    fichaJanela.linkNovaAbaEl.href = `ficha.html?id=${encodeURIComponent(maculadoId)}`;
+
+    const precisaCarregar = !fichaJanela.aberta || fichaJanela.maculadoId !== maculadoId;
+    fichaJanela.maculadoId = maculadoId;
+    fichaJanela.nome = nome;
+    fichaJanela.aberta = true;
+    fichaJanela.minimizada = false;
+
+    if (precisaCarregar) {
+      fichaJanela.badgeRollEl.classList.add('oculto');
+      fichaJanela.badgeRollEl.textContent = '';
+      fichaJanela.iframe.src =
+        `ficha.html?id=${encodeURIComponent(maculadoId)}&embed=1&campanhaId=${encodeURIComponent(campId)}`;
+    }
+
+    fichaJanela.pillEl.classList.add('oculto');
+    fichaJanela.overlay.classList.remove('oculto');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function minimizarFichaFlutuante() {
+    if (!fichaJanela.aberta || !fichaJanela.overlay) return;
+    fichaJanela.minimizada = true;
+    fichaJanela.overlay.classList.add('oculto');
+    fichaJanela.pillEl.classList.remove('oculto');
+    if (!els.modalBackdrop || els.modalBackdrop.classList.contains('oculto')) {
+      document.body.style.overflow = '';
+    }
+  }
+
+  function restaurarFichaFlutuante() {
+    if (!fichaJanela.aberta || !fichaJanela.overlay) return;
+    fichaJanela.minimizada = false;
+    fichaJanela.pillEl.classList.add('oculto');
+    fichaJanela.overlay.classList.remove('oculto');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function fecharFichaFlutuante() {
+    if (!fichaJanela.overlay) return;
+    fichaJanela.aberta = false;
+    fichaJanela.minimizada = false;
+    fichaJanela.maculadoId = '';
+    fichaJanela.nome = '';
+    fichaJanela.overlay.classList.add('oculto');
+    fichaJanela.pillEl.classList.add('oculto');
+    fichaJanela.iframe.src = 'about:blank';
+    if (!els.modalBackdrop || els.modalBackdrop.classList.contains('oculto')) {
+      document.body.style.overflow = '';
+    }
+    if (estado.campanhaAtivaId && (estado.abaAtiva === 'grupo' || estado.abaAtiva === 'combate')) {
+      renderizarConteudoAba();
+    }
+  }
+
+  function abrirSeletorFichaRapida(camp) {
+    if (!camp) return;
+    const ids = Array.isArray(camp.maculadosIds) ? camp.maculadosIds : [];
+    const disponiveis = ids
+      .map((id) => window.NOVA_MACULADOS?.obterPorId?.(id))
+      .filter(Boolean);
+
+    if (disponiveis.length === 0) {
+      window.NOVA?.toast?.('Nenhum Maculado vinculado nesta campanha ainda.');
+      return;
+    }
+
+    if (disponiveis.length === 1) {
+      abrirFichaFlutuante(disponiveis[0].id, disponiveis[0].nome);
+      return;
+    }
+
+    const uidAtual = getUidAtual();
+    if (!isMestre(camp) && uidAtual !== 'visitante') {
+      const meus = disponiveis.filter((m) => m.donoUid === uidAtual);
+      if (meus.length === 1) {
+        abrirFichaFlutuante(meus[0].id, meus[0].nome);
+        return;
+      }
+    }
+
+    abrirModal({
+      titulo: 'Abrir Ficha na Campanha',
+      montarCorpo: (corpo) => {
+        corpo.appendChild(
+          criarEl(
+            'p',
+            'texto-suave',
+            'Escolha qual Maculado abrir sobre a campanha. Todas as rolagens feitas na ficha entram direto no histórico da mesa.'
+          )
+        );
+        const lista = criarEl('div', 'pilha-sm');
+        disponiveis.forEach((mac) => {
+          const box = criarEl('div', 'catalogo-opcao');
+          const info = criarEl('div', 'pilha-sm');
+          info.style.flex = '1';
+          info.appendChild(criarEl('strong', '', mac.nome));
+          info.appendChild(
+            criarEl('span', 'texto-suave', `${mac.classeNome || mac.classeId || 'Maculado'} • Nív. ${mac.nivel || 1}`)
+          );
+          const btn = criarEl('button', 'btn btn-dourado btn-compacto', 'Abrir');
+          btn.type = 'button';
+          btn.addEventListener('click', () => {
+            fecharModal();
+            abrirFichaFlutuante(mac.id, mac.nome);
+          });
+          box.appendChild(info);
+          box.appendChild(btn);
+          lista.appendChild(box);
+        });
+        corpo.appendChild(lista);
+      }
+    });
+  }
+
+  function escutarMensagensFichaEmbed(event) {
+    if (!fichaJanela.iframe || event.source !== fichaJanela.iframe.contentWindow) return;
+    const dados = event.data;
+    if (!dados || dados.canal !== 'NOVA_FICHA_EMBED') return;
+
+    if (dados.tipo === 'rolagem' && dados.resultado) {
+      const autor = (dados.autor || fichaJanela.nome || getUsuarioAtual().nome || 'Maculado').trim();
+      const reg = registrarRolagemCampanha(dados.resultado, autor);
+      if (reg && fichaJanela.badgeRollEl) {
+        const extra = reg.critico ? ' ★' : (reg.falhaCritica ? ' !' : '');
+        fichaJanela.badgeRollEl.textContent = `Log da mesa: ${reg.rotulo} = ${reg.total}${extra}`;
+        fichaJanela.badgeRollEl.classList.remove('oculto');
+      }
+      window.NOVA?.toast?.(`Salvo no log da campanha: ${autor} — ${dados.resultado.rotulo || 'Rolagem'}: ${dados.resultado.total}`);
+      return;
+    }
+
+    if (dados.tipo === 'maculado-atualizado') {
+      if (estado.campanhaAtivaId && (estado.abaAtiva === 'grupo' || estado.abaAtiva === 'combate')) {
+        renderizarConteudoAba();
+      }
+      return;
+    }
+
+    if (dados.tipo === 'fechar') {
+      fecharFichaFlutuante();
+    }
+  }
+
   /* ---------- Modal Reutilizável ---------- */
   function abrirModal({ titulo = '', montarCorpo = null } = {}) {
     if (!els.modalBackdrop || !els.modalTitulo || !els.modalCorpo) return;
@@ -253,7 +624,9 @@
   function fecharModal() {
     if (!els.modalBackdrop) return;
     els.modalBackdrop.classList.add('oculto');
-    document.body.style.overflow = '';
+    if (!fichaJanela.aberta || fichaJanela.minimizada) {
+      document.body.style.overflow = '';
+    }
   }
 
   /* ---------- Modais de Criação / Entrada / Edição ---------- */
@@ -493,6 +866,7 @@
 
   /* ---------- Tela 2: Sala da Campanha ---------- */
   function mostrarLista() {
+    fecharFichaFlutuante();
     estado.campanhaAtivaId = null;
     if (els.telaSala) els.telaSala.classList.add('oculto');
     if (els.telaLista) els.telaLista.classList.remove('oculto');
@@ -513,6 +887,10 @@
       window.NOVA?.toast?.('Campanha não encontrada.');
       mostrarLista();
       return;
+    }
+
+    if (estado.campanhaAtivaId && estado.campanhaAtivaId !== camp.id) {
+      fecharFichaFlutuante();
     }
 
     estado.campanhaAtivaId = camp.id;
@@ -563,6 +941,14 @@
       }
     });
     dir.appendChild(codBox);
+
+    if ((camp.maculadosIds || []).length > 0) {
+      const btnFichaRapida = criarEl('button', 'btn btn-dourado btn-compacto', 'Ficha Rápida');
+      btnFichaRapida.type = 'button';
+      btnFichaRapida.title = 'Abre a ficha do Maculado por cima da campanha sem sair da aba';
+      btnFichaRapida.addEventListener('click', () => abrirSeletorFichaRapida(camp));
+      dir.appendChild(btnFichaRapida);
+    }
 
     if (souMestre) {
       const btnEdit = criarEl('button', 'btn btn-contorno btn-compacto', 'Editar');
@@ -838,6 +1224,10 @@
     registrarRolagemCampanha,
     abrirModal,
     fecharModal,
+    abrirFichaFlutuante,
+    minimizarFichaFlutuante,
+    restaurarFichaFlutuante,
+    fecharFichaFlutuante,
     abrirSala,
     mostrarLista,
     renderizarSala,
@@ -901,8 +1291,17 @@
     }
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') fecharModal();
+      if (e.key !== 'Escape') return;
+      if (els.modalBackdrop && !els.modalBackdrop.classList.contains('oculto')) {
+        fecharModal();
+        return;
+      }
+      if (fichaJanela.aberta && !fichaJanela.minimizada) {
+        minimizarFichaFlutuante();
+      }
     });
+
+    window.addEventListener('message', escutarMensagensFichaEmbed);
 
     window.addEventListener('nova:auth-mudou', () => {
       if (estado.campanhaAtivaId) renderizarSala();
